@@ -13,12 +13,57 @@
  * - Extracts budget constraints, target states, and craft categories from natural language inputs
  * 
  * HOW TO EXPLAIN THIS FILE IN AN INTERVIEW / VIVA:
- * "This route powers Parampara Mitra, our shopping assistant. It uses fuzzy matching and budget parsing to recommend authentic crafts directly to buyers."
+ * "This route powers Parampara Mitra, our shopping assistant. It uses the shared catalogService for strict/inclusive budget parsing, database-side filtering, and session-isolated conversational follow-ups."
  * ============================================================================
  */
 
 const express = require('express');
 const router = express.Router();
+const path = require('path');
+const fs = require('fs');
+const {
+  parseBudgetQuery,
+  resolveBudgetConstraints,
+  normalizeProduct,
+  buildMongoQuery,
+  queryCatalogItems
+} = require('../services/catalogService');
+const shippingPolicy = require('../services/shippingPolicy');
+
+// Bounded per-session search context store (keyed strictly by sessionId)
+const MAX_SESSIONS = 500;
+const sessionContexts = new Map();
+let catalogOverrideFn = null;
+
+function createEmptySearchContext() {
+  return {
+    state: null,
+    craft: null,
+    queryText: '',
+    minPrice: null,
+    minInclusive: true,
+    maxPrice: null,
+    maxInclusive: true,
+    alreadyShownCount: 0
+  };
+}
+
+function getFallbackCatalog() {
+  if (typeof catalogOverrideFn === 'function') {
+    return catalogOverrideFn();
+  }
+  const dataPath = path.join(__dirname, '../data/gi-database.json');
+  return JSON.parse(fs.readFileSync(dataPath, 'utf-8'));
+}
+
+router._resetForTests = function () {
+  sessionContexts.clear();
+  catalogOverrideFn = null;
+};
+
+router._setCatalogOverride = function (fn) {
+  catalogOverrideFn = fn;
+};
 
 /**
  * @route   POST /api/chat
@@ -28,15 +73,19 @@ const router = express.Router();
 // Parampara Mitra Chatbot Endpoint (Connected to MongoDB Product, Order & Store Knowledge Base)
 router.post('/', async (req, res) => {
   const { message, history, cart } = req.body;
-  if (!message || typeof message !== 'string') {
+  const rawMessage = typeof message === 'string' ? message.trim() : '';
+  if (!rawMessage) {
     return res.status(400).json({ error: 'Message query is required' });
   }
 
-  const query = message.trim().toLowerCase();
+  const query = rawMessage.toLowerCase();
   const Product = require('../models/Product');
   const Order = require('../models/Order');
   const mongoose = require('mongoose');
   const isDbConnected = mongoose.connection.readyState === 1;
+  const sessionId = (typeof req.body.sessionId === 'string' && req.body.sessionId.trim())
+    || (typeof req.headers['x-session-id'] === 'string' && req.headers['x-session-id'].trim())
+    || null;
 
   let reply = '';
   let suggestions = [];
@@ -86,7 +135,7 @@ router.post('/', async (req, res) => {
     'channapatna': 'Channapatna', 'chanapatna': 'Channapatna', 'channapatana': 'Channapatna',
     'rosewood': 'Rosewood', 'sheesham': 'Rosewood', 'sandalwood': 'Wood', 'sandal': 'Wood', 'chandan': 'Wood',
     'banarasi': 'Banarasi', 'banaras': 'Banarasi', 'kashi': 'Banarasi',
-    'blue pottery': 'Pottery', 'bluepottery': 'Pottery', 'quartz pottery': 'Quartz Pottery',
+    'blue pottery': 'Blue Pottery', 'bluepottery': 'Blue Pottery', 'quartz pottery': 'Quartz Pottery',
     'kantha': 'Kantha', 'kanta': 'Kantha',
     'madhubani': 'Madhubani', 'mithila': 'Madhubani',
     'chikankari': 'Chikankari', 'chikan': 'Chikankari',
@@ -118,50 +167,225 @@ router.post('/', async (req, res) => {
     'warli': 'Warli'
   };
 
-  // ── Helper: Extract recent conversation context & track shown products for pagination ──
-  function getRecentContext() {
-    let state = null;
-    let craft = null;
-    let category = null;
-    let alreadyShownCount = 0;
-    const shownIds = new Set();
+  const canonicalStates = [
+    'Andhra Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Gujarat',
+    'Himachal Pradesh', 'Jammu and Kashmir', 'Karnataka', 'Kerala',
+    'Madhya Pradesh', 'Maharashtra', 'Odisha', 'Punjab', 'Rajasthan',
+    'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'West Bengal'
+  ];
 
-    if (Array.isArray(history) && history.length > 0) {
-      for (let i = history.length - 1; i >= 0; i--) {
-        const h = history[i];
-        const text = (h.content || '').toLowerCase();
+  const CHAT_FILLER_WORDS = new Set([
+    'what', 'products', 'product', 'items', 'item', 'famous', 'best', 'tell', 'show', 'list',
+    'about', 'some', 'give', 'good', 'crafts', 'craft', 'from', 'with', 'have', 'there', 'please',
+    'where', 'when', 'which', 'made', 'make', 'makes', 'maker', 'who', 'how', 'much', 'cost', 'price',
+    'buy', 'shop', 'order', 'want', 'need', 'looking', 'find', 'get', 'help', 'can', 'you', 'are',
+    'policy', 'return', 'returns', 'refund', 'shipping', 'delivery', 'they', 'them', 'these', 'those',
+    'work', 'works', 'does', 'the', 'a', 'an', 'and', 'for', 'in', 'on', 'at', 'to', 'is', 'it',
+    'under', 'below', 'above', 'upto', 'within', 'dikhao', 'batao', 'chahiye', 'hoga', 'milega', 'aur',
+    'more', 'only', 'just', 'again', 'all', 'states', 'state', 'india', 'any', 'every',
+    'gift', 'gifts', 'present', 'presents', 'tohfa', 'something', 'anything', 'stuff', 'things',
+    'budget', 'rupees', 'rupee', 'rupaye', 'rupay', 'rs', 'inr', 'ke', 'se', 'andar', 'kam', 'tak', 'ka', 'ki',
+    'me', 'my', 'now', 'currently', 'available'
+  ]);
 
-        // 1. Extract already shown product card IDs from assistant turns
-        if (h.role === 'assistant') {
-          const cardMatches = text.matchAll(/\[action:product-card\|([^|]+)\|/g);
-          for (const m of cardMatches) {
-            shownIds.add(m[1]);
-            alreadyShownCount++;
+  function isPaymentMethodQuery(textLower) {
+    const hasCurrencyContext = /\d\s*rupay(?:e)?\b/i.test(textLower)
+      || /\b(?:ke\s+andar|se\s+kam|tak|dikhao)\b/i.test(textLower);
+    const hasRuPayNetwork = !hasCurrencyContext && /\brupay\b/i.test(textLower);
+    return /\b(payments?|upi|cod|credit\s+cards?|debit\s+cards?|netbanking|payment\s+methods?|how\s+to\s+pay)\b/i.test(textLower)
+      || hasRuPayNetwork;
+  }
+
+  function isNonSearchUtilityTurn(textLower) {
+    return textLower.includes('database') || textLower.includes('db connected')
+      || /\b(return|refund|exchange)\b/i.test(textLower)
+      || /\b(shipping|delivery|courier)\b/i.test(textLower)
+      || isPaymentMethodQuery(textLower) || textLower.includes('70%')
+      || textLower.includes('fair trade') || textLower.includes('gi tag') || textLower.includes('authenticity')
+      || textLower.includes('what is in my bag') || textLower.includes('in my bag') || textLower.includes('clear bag')
+      || textLower.includes('who made') || textLower.includes('provenance') || textLower.includes('how to buy');
+  }
+
+  function extractTurnIntent(turnText) {
+    const raw = (turnText || '').trim();
+    const lower = raw.toLowerCase();
+
+    const isReset = /\b(start\s+over|clear\s+(?:my\s+)?(?:previous\s+)?search|reset\s+(?:my\s+)?search|new\s+search|clear\s+filters?)\b/i.test(lower);
+    const clearState = /\b(all\s+states|any\s+state|all\s+india|remove\s+state(?:\s+filter)?|clear\s+state|every\s+state)\b/i.test(lower);
+    const isPagination = /^(show more|what else|more crafts|next|more items|show next|aur dikhao|aur batao|aur kya hai|other items|what other crafts)[\s.?!]*$/i.test(lower)
+      || lower.includes('show more') || lower.includes('what else') || lower.includes('more crafts') || lower.includes('aur dikhao') || lower.includes('other crafts');
+
+    // Match state alias (longest first to handle "west bengal" before "bengal")
+    let matchedState = null;
+    let matchedStateAlias = null;
+    const sortedStateAliases = Object.entries(stateAliases).sort((a, b) => b[0].length - a[0].length);
+    for (const [alias, realState] of sortedStateAliases) {
+      if (new RegExp('\\b' + alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(lower)) {
+        matchedState = realState;
+        matchedStateAlias = alias;
+        break;
+      }
+    }
+
+    // Fuzzy Levenshtein fallback for state typos (skip stop/filler words like 'dikhao')
+    if (!matchedState && !clearState && !isReset) {
+      const queryWords = lower
+        .replace(/[^a-z\s]/g, '')
+        .split(/\s+/)
+        .filter(w => w.length >= 4 && !CHAT_FILLER_WORDS.has(w));
+      for (const w of queryWords) {
+        for (const realState of canonicalStates) {
+          const stateLower = realState.toLowerCase();
+          const maxDist = stateLower.length >= 7 ? 2 : 1;
+          const dist = getLevenshtein(w, stateLower);
+          if (dist <= maxDist) {
+            matchedState = realState;
+            matchedStateAlias = w;
+            break;
           }
         }
+        if (matchedState) break;
+      }
+    }
 
-        // 2. Extract search criteria ONLY from user's explicit queries
-        if (h.role === 'user') {
-          if (!state) {
-            for (const [alias, realState] of Object.entries(stateAliases)) {
-              if (new RegExp('\\b' + alias + '\\b', 'i').test(text)) {
-                state = realState;
-                break;
-              }
-            }
+    // Match craft alias
+    let matchedCraft = null;
+    const sortedCraftAliases = Object.entries(craftAliases).sort((a, b) => b[0].length - a[0].length);
+    for (const [alias, realCraft] of sortedCraftAliases) {
+      if (new RegExp('\\b' + alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(lower)) {
+        matchedCraft = realCraft;
+        break;
+      }
+    }
+
+    const hasNegativePrice = /(?:under|below|less\s+than|at\s+most|up\s+to|upto|above|over|min(?:imum)?|max(?:imum)?)\s*(?:rs\.?|inr|₹)?\s*-\s*\d+/i.test(lower);
+    const parsedBudget = parseBudgetQuery(raw);
+    const hasBudget = parsedBudget.minPrice !== null || parsedBudget.maxPrice !== null;
+    const budgetCheck = resolveBudgetConstraints({ q: raw });
+
+    // Extract remaining meaningful search keywords (excluding state aliases, budget clauses, and filler)
+    let remaining = parsedBudget.cleanedQuery || '';
+    if (matchedStateAlias) {
+      remaining = remaining.replace(new RegExp('\\b' + matchedStateAlias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'ig'), ' ');
+    }
+    if (clearState) {
+      remaining = remaining.replace(/\b(all\s+states|any\s+state|all\s+india|remove\s+state(?:\s+filter)?|clear\s+state|every\s+state)\b/ig, ' ');
+    }
+    const cleanTokens = remaining
+      .replace(/[^\w\s-]/g, ' ')
+      .split(/\s+/)
+      .map(t => t.trim())
+      .filter(t => t.length > 2 && !CHAT_FILLER_WORDS.has(t.toLowerCase()) && !/^\d+$/.test(t));
+
+    const cleanedKeywords = cleanTokens.join(' ');
+    const isPureRefinement = !isReset && (
+      isPagination
+      || clearState
+      || (Boolean(matchedState) && !cleanedKeywords && !matchedCraft)
+      || (hasBudget && !cleanedKeywords && !matchedState && !matchedCraft)
+    );
+
+    return {
+      isReset,
+      clearState,
+      isPagination,
+      matchedState,
+      matchedCraft,
+      hasNegativePrice,
+      parsedBudget,
+      hasBudget,
+      impossibleRange: budgetCheck.impossibleRange,
+      conflictNotice: budgetCheck.conflictNotice,
+      cleanedKeywords,
+      isPureRefinement
+    };
+  }
+
+  function applyTurnToContext(ctx, turn) {
+    if (turn.isReset) {
+      return createEmptySearchContext();
+    }
+
+    const next = { ...ctx };
+    if (!turn.isPagination) {
+      next.alreadyShownCount = 0;
+    }
+
+    if (turn.clearState) {
+      next.state = null;
+    } else if (turn.matchedState) {
+      next.state = turn.matchedState;
+    } else if (!turn.isPureRefinement) {
+      next.state = null;
+    }
+
+    if (turn.hasBudget) {
+      next.minPrice = turn.parsedBudget.minPrice;
+      next.minInclusive = turn.parsedBudget.minInclusive;
+      next.maxPrice = turn.parsedBudget.maxPrice;
+      next.maxInclusive = turn.parsedBudget.maxInclusive;
+    }
+
+    if (!turn.isPureRefinement) {
+      next.craft = turn.matchedCraft;
+      next.queryText = turn.cleanedKeywords;
+    }
+
+    return next;
+  }
+
+  function buildSearchContextFromSession() {
+    let ctx = createEmptySearchContext();
+    let shownFromHistory = 0;
+
+    if (Array.isArray(history) && history.length > 0) {
+      for (let i = 0; i < history.length; i++) {
+        const h = history[i];
+        if (!h || !h.content) continue;
+        const text = String(h.content);
+        if (h.role === 'assistant') {
+          if (/cleared your previous search/i.test(text)) {
+            shownFromHistory = 0;
+          } else {
+            const cardMatches = text.match(/\[action:product-card\|/g);
+            if (cardMatches) shownFromHistory += cardMatches.length;
           }
-          if (!craft) {
-            for (const [alias, realCraft] of Object.entries(craftAliases)) {
-              if (new RegExp('\\b' + alias + '\\b', 'i').test(text)) {
-                craft = realCraft;
-                break;
-              }
-            }
+        } else if (h.role === 'user') {
+          if (isNonSearchUtilityTurn(text.toLowerCase())) continue;
+          const t = extractTurnIntent(text);
+          ctx = applyTurnToContext(ctx, t);
+          if (t.isReset || !t.isPagination) {
+            shownFromHistory = 0;
           }
         }
       }
+      ctx.alreadyShownCount = shownFromHistory;
+      return ctx;
     }
-    return { state, craft, category, alreadyShownCount, shownIds: Array.from(shownIds) };
+
+    if (sessionId && sessionContexts.has(sessionId)) {
+      return { ...sessionContexts.get(sessionId) };
+    }
+
+    return ctx;
+  }
+
+  function saveSessionContext(ctx) {
+    if (!sessionId) return;
+    if (sessionContexts.size >= MAX_SESSIONS && !sessionContexts.has(sessionId)) {
+      const oldestKey = sessionContexts.keys().next().value;
+      sessionContexts.delete(oldestKey);
+    }
+    sessionContexts.set(sessionId, { ...ctx });
+  }
+
+  function getRecentContext() {
+    const ctx = buildSearchContextFromSession();
+    return {
+      state: ctx.state,
+      craft: ctx.craft,
+      alreadyShownCount: ctx.alreadyShownCount
+    };
   }
 
   // ── 1. Database Status Query ──
@@ -185,7 +409,7 @@ router.post('/', async (req, res) => {
   const isOrderQuery = query.includes('track') || query.includes('order') || query.includes('where is my order')
     || query.includes('order status') || query.includes('mera order') || query.includes('order kab aayega');
 
-  const orderIdMatch = message.match(/\b([a-f0-9]{24}|(?:PRM|PAR|ORD)[-_]?[0-9]+[a-z0-9_-]*|order_[a-z0-9_]+)\b/i);
+  const orderIdMatch = rawMessage.match(/\b([a-f0-9]{24}|(?:PRM|PAR|ORD)[-_]?[0-9]+[a-z0-9_-]*|order_[a-z0-9_]+)\b/i);
 
   if (isOrderQuery && (orderIdMatch || query.includes('track order') || query.includes('where is my order') || query.includes('order status') || query.includes('mera order'))) {
     if (orderIdMatch) {
@@ -244,6 +468,7 @@ router.post('/', async (req, res) => {
     if (rawTarget.length > 2) {
       try {
         const prodToAdd = await Product.findOne({
+          inStock: { $ne: false },
           $or: [
             { craft: new RegExp(rawTarget, 'i') },
             { name: new RegExp(rawTarget, 'i') },
@@ -289,10 +514,13 @@ router.post('/', async (req, res) => {
       return `${idx + 1}. **${item.name}** × ${qty} — ₹${itemTotal.toLocaleString('en-IN')}`;
     }).join('\n');
 
-    const isFreeShipping = subtotal >= 1999;
+    const shipQuote = shippingPolicy.calculateStandardShipping({ subtotal });
     const artisanShare = Math.round(subtotal * 0.7);
+    const shippingLine = shipQuote.isFree
+      ? 'FREE Insured Standard Delivery ✓'
+      : `₹${shippingPolicy.STANDARD_SHIPPING_FEE_INR} (Add ${shippingPolicy.formatINR(shipQuote.remainingForFree)} more for Free Standard Delivery at ₹${shippingPolicy.FREE_SHIPPING_THRESHOLD_INR.toLocaleString('en-IN')}+)`;
 
-    reply = `🛍️ **Your Current Shopping Bag (${itemCount} ${itemCount === 1 ? 'item' : 'items'}):**\n\n${itemsList}\n\n• **Subtotal:** ₹${subtotal.toLocaleString('en-IN')}\n• **Shipping:** ${isFreeShipping ? 'FREE Insured Delivery ✓' : '₹99 (Free on orders > ₹1,999)'}\n• **70% Direct Artisan Payout:** ₹${artisanShare.toLocaleString('en-IN')}\n\n[action:cart-summary|${subtotal}]`;
+    reply = `🛍️ **Your Current Shopping Bag (${itemCount} ${itemCount === 1 ? 'item' : 'items'}):**\n\n${itemsList}\n\n• **Subtotal:** ₹${subtotal.toLocaleString('en-IN')}\n• **Shipping:** ${shippingLine}\n• **70% Direct Artisan Payout:** ₹${artisanShare.toLocaleString('en-IN')}\n\n[action:cart-summary|${subtotal}]`;
     suggestions = ['Proceed to Checkout', 'Clear Bag', 'More Karnataka Crafts', 'Shipping Policy'];
     return res.json({ reply, suggestions });
   }
@@ -307,12 +535,13 @@ router.post('/', async (req, res) => {
 
   if (query.includes('shipping') || query.includes('delivery') || query.includes('courier') || query.includes('dispatch')
     || query.includes('how long') || query.includes('kab tak') || query.includes('kitne din')) {
-    reply = `📦 **Shipping & Delivery Details:**\n\n• **Delivery Timeline:** Standard insured delivery takes **3 to 5 business days** across India.\n• **Free Shipping:** Complimentary shipping on all orders above **₹1,999** (₹99 flat delivery for smaller orders).\n• **Tamper-Proof Heritage Packaging:** Every item is packed with museum-grade protective cushioning and a sealed GI provenance hologram.\n• **Tracking:** Real-time SMS and email tracking links are sent upon dispatch.`;
+    const z = shippingPolicy.DELIVERY_ZONES;
+    reply = `📦 **Shipping & Delivery Details:**\n\n• **Standard Insured Delivery (India Post Speed Post):** **₹${shippingPolicy.STANDARD_SHIPPING_FEE_INR}** on orders below **₹${shippingPolicy.FREE_SHIPPING_THRESHOLD_INR.toLocaleString('en-IN')}**; **FREE** on merchandise subtotals of **₹${shippingPolicy.FREE_SHIPPING_THRESHOLD_INR.toLocaleString('en-IN')} or above** (after valid discounts, excluding packaging/GST/COD).\n• **Estimated Delivery Windows (by Destination Zone):** Intra-City **${z.intra_city.standardMinDays}–${z.intra_city.standardMaxDays}**, Regional **${z.regional.standardMinDays}–${z.regional.standardMaxDays}**, National **${z.national.standardMinDays}–${z.national.standardMaxDays}**, Remote Himalayan/Northeast **${z.remote.standardMinDays}–${z.remote.standardMaxDays} business days**.\n• **Express Air Delivery:** **₹${shippingPolicy.EXPRESS_SHIPPING_FEE_INR}** (separate priority air tier; 1–4 business days by zone).\n• **Imperial White-Glove & Gift Box:** White-Glove Museum Escort **₹${shippingPolicy.WHITE_GLOVE_FEE_INR}** (est. ${z.white_glove.minDays}–${z.white_glove.maxDays} business days); optional Raw Silk Gift Box **₹${shippingPolicy.RAW_SILK_BOX_FEE_INR}**; COD handling **₹${shippingPolicy.COD_SURCHARGE_INR}**.\n• **Tracking:** Real-time SMS and email tracking links are sent upon dispatch.`;
     suggestions = ['Return Policy', 'Payment Methods', 'How to buy?', 'Browse Shop'];
     return res.json({ reply, suggestions });
   }
 
-  if (query.includes('payment') || query.includes('upi') || query.includes('cod') || query.includes('credit card') || query.includes('pay') || query.includes('paise')) {
+  if (isPaymentMethodQuery(query)) {
     reply = `💳 **Payment Methods Accepted:**\n\n• **Instant UPI:** Google Pay, PhonePe, Paytm, BHIM.\n• **Cards & NetBanking:** Visa, MasterCard, RuPay, American Express, and all major Indian banks.\n• **Cash on Delivery (COD):** Available for orders up to ₹10,000.\n• **Direct Fair-Trade Payout:** 70% of your payment is credited directly into the master artisan's cluster bank account via automated payment splits.`;
     suggestions = ['70% Artisan Share', 'Shipping Info', 'Browse Shop', 'How to buy?'];
     return res.json({ reply, suggestions });
@@ -337,6 +566,7 @@ router.post('/', async (req, res) => {
         const craftKeywords = query.replace(/who|made|makes|artisan|for|the|of|this|piece|craft|kisne|banaya/gi, '').trim();
         if (craftKeywords.length > 2) {
           const product = await Product.findOne({
+            inStock: { $ne: false },
             $or: [
               { craft: new RegExp(craftKeywords, 'i') },
               { name: new RegExp(craftKeywords, 'i') },
@@ -345,7 +575,7 @@ router.post('/', async (req, res) => {
           });
           if (product && product.artisan) {
             const masterpieceUrl = `masterpiece.html?id=${product._id}`;
-            const safeImg = product.imageUrl || 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=400&q=80';
+            const safeImg = product.imageUrl || 'assets/products/blue_pottery_vase.webp';
             reply = `🎨 **Master Artisan Profile:**\n\n• **Craft:** ${product.craft} (${product.state})\n• **Master Artisan:** **${product.artisan}**\n• **Signature Piece:** [${product.name}](${masterpieceUrl})\n• **Price:** ₹${product.price.toLocaleString('en-IN')}\n\nUnder Parampara's direct fair-trade model, 70% of the purchase goes straight into this master artisan's cluster bank account.\n\n[action:product-card|${product._id}|${product.name.replace(/\|/g, '-')}|${product.price}|${product.state}|${product.craft.replace(/\|/g, '-')}|${product.artisan.replace(/\|/g, '-')}|${product.giTagged ? '1' : '0'}|${safeImg}|${masterpieceUrl}]`;
             suggestions = [`View ${product.craft}`, '70% Artisan Share', 'GI Authenticity', 'Other Crafts'];
             return res.json({ reply, suggestions });
@@ -369,22 +599,39 @@ router.post('/', async (req, res) => {
     const ctx = getRecentContext();
     const stateCapitalized = ctx.state || '';
     const stateMention = stateCapitalized ? ` for **${stateCapitalized}** crafts` : '';
-    const stateUrl = ctx.state && ctx.state.toLowerCase() === 'karnataka' ? 'karnataka.html' : `state_categories.html?name=${encodeURIComponent(stateCapitalized || 'Karnataka')}`;
     reply = `🛍️ **How to Buy on Parampara${stateMention}:**\n\n1. **Direct from Chat:** Simply click the **➕ Add to Bag** button under any product card in this chat!\n2. **Explore Masterpiece Details:** Click any product title or card to view high-resolution photos, 360 viewer, and GI certificate details.\n3. **View Bag & Checkout:** Click the shopping bag icon in the top header or proceed directly to **[Checkout](checkout.html)**.\n\nEvery order includes an official physical GI Certificate and guarantees a 70% direct payment to the artisan!`;
     suggestions = ['View Shopping Bag', 'Payment Methods', 'Shipping Policy', 'Browse Shop'];
     return res.json({ reply, suggestions });
   }
 
-  // ── 9. Pagination / "Show More" Intent Across Turns ──
-  const isPaginationQuery = /^(show more|what else|more crafts|next|more items|show next|aur dikhao|aur batao|aur kya hai|other items|what other crafts)[\s.?!]*$/i.test(query)
-    || query.includes('show more') || query.includes('what else') || query.includes('more crafts') || query.includes('aur dikhao') || query.includes('other crafts');
+  // ── 9. Search Reset & Conversational Context Resolution ──
+  const turn = extractTurnIntent(rawMessage);
 
-  // ── 10. Affirmative Follow-Ups ("yes", "sure", "show me", "take me there", "view them") ──
+  if (turn.isReset) {
+    if (sessionId) sessionContexts.delete(sessionId);
+    reply = `🔄 **I have cleared your previous search filters** so we can start fresh.\n\nTell me a state (e.g., *Karnataka*, *Rajasthan*), a craft (*Blue Pottery*, *Channapatna*), or a budget (*crafts under ₹3,000*) to explore!`;
+    suggestions = ['Crafts under ₹3,000', 'Karnataka crafts', 'Rajasthan Blue Pottery', 'Browse Shop'];
+    return res.json({ reply, suggestions, contextReset: true });
+  }
+
+  if (turn.hasNegativePrice) {
+    reply = `Please enter a valid positive budget amount in INR (for example, *"crafts under ₹1,000"* or *"between ₹500 and ₹2,000"*).`;
+    suggestions = ['Crafts under ₹3,000', 'Crafts under ₹1,000', 'Browse Shop'];
+    return res.json({ reply, suggestions });
+  }
+
+  if (turn.impossibleRange) {
+    reply = `⚠️ **Conflicting price bounds:** ${turn.conflictNotice}\n\nPlease adjust either your minimum or maximum budget so I can search available crafts accurately.`;
+    suggestions = ['Crafts between ₹500 and ₹2,000', 'Crafts under ₹3,000', 'Start over'];
+    return res.json({ reply, suggestions });
+  }
+
+  // ── 10. Affirmative Follow-Ups ("yes", "show in shop", "browse") ──
   const isAffirmative = /^(yes|yeah|yep|sure|ok|okay|show me|take me there|view them|view in shop|browse|tell me more|yes please|show|see more|haan|dikhao)[\s.?!]*$/i.test(query)
     || query.includes('show in shop') || query.includes('view in shop') || query.includes('take me to') || query.includes('view these');
 
-  if (isAffirmative && !isPaginationQuery) {
-    const ctx = getRecentContext();
+  if (isAffirmative && !turn.isPagination) {
+    const ctx = buildSearchContextFromSession();
     if (ctx.state) {
       const statePage = ctx.state.toLowerCase() === 'karnataka' ? 'karnataka.html' : `state_categories.html?name=${encodeURIComponent(ctx.state)}`;
       reply = `✨ **Exploring ${ctx.state} Crafts:**\n\nYou can view all certified masterpieces from ${ctx.state} directly in our shop:\n\n• 🛍️ **[Browse ${ctx.state} Collection](${statePage})**\n• 🔍 **[Search all ${ctx.state} Crafts](search.html?state=${encodeURIComponent(ctx.state)})**\n\nEach order comes with an official GI Authenticity Certificate and guarantees a 70% direct payment to the master artisan!`;
@@ -396,209 +643,171 @@ router.post('/', async (req, res) => {
     return res.json({ reply, suggestions });
   }
 
-  // ── 11. Intelligent Product Search in MongoDB Database with Typo Tolerance, Negation & Pagination ──
-  if (isDbConnected) {
-    try {
-      const canonicalStates = [
-        'Andhra Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Gujarat',
-        'Himachal Pradesh', 'Jammu and Kashmir', 'Karnataka', 'Kerala',
-        'Madhya Pradesh', 'Maharashtra', 'Odisha', 'Punjab', 'Rajasthan',
-        'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'West Bengal'
-      ];
+  // ── 11. Shared Catalogue Search (MongoDB + Local GI Fallback + Outage Handling) ──
+  const baseCtx = buildSearchContextFromSession();
+  const activeCtx = applyTurnToContext(baseCtx, turn);
+  const hasSearchCriteria = Boolean(
+    activeCtx.state
+    || activeCtx.craft
+    || activeCtx.queryText
+    || activeCtx.minPrice !== null
+    || activeCtx.maxPrice !== null
+    || turn.isPagination
+  );
 
-      // Step A: Typo & Alias Matching for State
-      let matchedState = null;
-      for (const [alias, realState] of Object.entries(stateAliases)) {
-        if (new RegExp('\\b' + alias + '\\b', 'i').test(query)) {
-          matchedState = realState;
-          break;
-        }
-      }
+  if (hasSearchCriteria) {
+    saveSessionContext(activeCtx);
 
-      // Step B: Fuzzy Levenshtein Distance Fallback for State Typos (e.g. "karnatka" -> "Karnataka")
-      if (!matchedState) {
-        const queryWords = query.replace(/[^a-z\s]/g, '').split(/\s+/).filter(w => w.length >= 4);
-        for (const w of queryWords) {
-          for (const realState of canonicalStates) {
-            const stateLower = realState.toLowerCase();
-            const dist = getLevenshtein(w, stateLower);
-            if (dist <= 2 || (w.length >= 6 && dist <= 3)) {
-              matchedState = realState;
-              break;
-            }
-          }
-          if (matchedState) break;
-        }
-      }
-
-      // If user asks "show more" or "what else", inherit state from previous conversation context
-      const ctx = getRecentContext();
-      if (!matchedState && isPaginationQuery && ctx.state) {
-        matchedState = ctx.state;
-      }
-
-      // Step C: Typo & Alias Matching for Craft
-      let matchedCraft = null;
-      for (const [alias, realCraft] of Object.entries(craftAliases)) {
-        if (new RegExp('\\b' + alias + '\\b', 'i').test(query)) {
-          matchedCraft = realCraft;
-          break;
-        }
-      }
-      if (!matchedCraft && isPaginationQuery && ctx.craft) {
-        matchedCraft = ctx.craft;
-      }
-
-      // Step D: Budget & Price Constraints Extraction
-      let maxPrice = null;
-      let minPrice = null;
-      let sortCriteria = { _id: -1 };
-
-      const underMatch = query.match(/(?:under|below|less than|within|cheaper than|upto|up to|sasta|max)\s*(?:rs\.?|inr|₹)?\s*([0-9]+(?:,[0-9]+)?)/i);
-      if (underMatch) {
-        maxPrice = parseInt(underMatch[1].replace(/,/g, ''), 10);
-        sortCriteria = { price: 1 };
-      }
-
-      const aboveMatch = query.match(/(?:above|over|more than|expensive than|costlier than|min|mehenga)\s*(?:rs\.?|inr|₹)?\s*([0-9]+(?:,[0-9]+)?)/i);
-      if (aboveMatch) {
-        minPrice = parseInt(aboveMatch[1].replace(/,/g, ''), 10);
-        sortCriteria = { price: -1 };
-      }
-
-      const betweenMatch = query.match(/(?:between|from)\s*(?:rs\.?|inr|₹)?\s*([0-9]+(?:,[0-9]+)?)\s*(?:and|to|-)\s*(?:rs\.?|inr|₹)?\s*([0-9]+(?:,[0-9]+)?)/i);
-      if (betweenMatch) {
-        minPrice = parseInt(betweenMatch[1].replace(/,/g, ''), 10);
-        maxPrice = parseInt(betweenMatch[2].replace(/,/g, ''), 10);
-        sortCriteria = { price: 1 };
-      }
-
-      if (query.includes('cheapest') || query.includes('lowest price') || query.includes('budget') || query.includes('sasta')) {
-        sortCriteria = { price: 1 };
-      } else if (query.includes('most expensive') || query.includes('luxury') || query.includes('premium') || query.includes('highest price') || query.includes('mehenga')) {
-        sortCriteria = { price: -1 };
-      }
-
-      // Step E: Occasion / Category Keywords
-      let categoryMatch = null;
-      if (query.includes('wedding') || query.includes('shaadi') || query.includes('gift') || query.includes('tohfa')) {
-        categoryMatch = ['Textiles & Weaves', 'Jewelry & Metalcraft', 'Home & Living'];
-      } else if (query.includes('decor') || query.includes('home') || query.includes('living')) {
-        categoryMatch = ['Home & Living', 'Woodcraft', 'Metalcraft', 'Pottery & Ceramics', 'Metal Art & Decor', 'Wooden Craft & Toys'];
-      } else if (query.includes('saree') || query.includes('shawl') || query.includes('silk') || query.includes('textile') || query.includes('cloth') || query.includes('wear')) {
-        categoryMatch = ['Textiles & Weaves', 'Handloom & Wearable Art', 'Textile Art & Home Decor'];
-      } else if (query.includes('toy') || query.includes('doll') || query.includes('kid') || query.includes('bachhe')) {
-        categoryMatch = ['Woodcraft', 'Toys & Dolls', 'Wooden Craft & Toys', 'Wooden Sculpture'];
-      }
-
-      // Step F: Negative Constraints Handling ("not silk", "without wood", "bina metal")
-      const negationMatch = query.match(/(?:not|without|except|bina)\s+([a-z]+)/i);
-      const excludedTerm = negationMatch ? negationMatch[1].toLowerCase() : null;
-
-      const stopWords = new Set([
-        'what', 'products', 'product', 'items', 'item', 'famous', 'best', 'tell', 'show', 'list',
-        'about', 'some', 'give', 'good', 'crafts', 'craft', 'from', 'with', 'have', 'there', 'please',
-        'where', 'when', 'which', 'made', 'make', 'makes', 'maker', 'who', 'how', 'much', 'cost', 'price',
-        'buy', 'shop', 'order', 'want', 'need', 'looking', 'find', 'get', 'help', 'can', 'you', 'are',
-        'policy', 'return', 'returns', 'refund', 'shipping', 'delivery', 'they', 'them', 'these', 'those',
-        'work', 'works', 'does', 'the', 'a', 'an', 'and', 'for', 'in', 'on', 'at', 'to', 'is', 'it',
-        'under', 'below', 'above', 'upto', 'within', 'dikhao', 'batao', 'chahiye', 'hoga', 'milega', 'aur', 'more'
-      ]);
-
-      const words = message.replace(/[?!.,]/g, '').trim().split(/\s+/).filter(w => w.length > 2);
-      const meaningfulWords = words.filter(w => !stopWords.has(w.toLowerCase()) && !/^\d+$/.test(w) && w.toLowerCase() !== excludedTerm);
-
-      // Build MongoDB Query
-      const queryFilter = {};
-
-      if (matchedState) {
-        queryFilter.state = new RegExp(matchedState, 'i');
-      }
-
-      if (matchedCraft) {
-        queryFilter.$or = [
-          { craft: new RegExp(matchedCraft, 'i') },
-          { name: new RegExp(matchedCraft, 'i') }
-        ];
-      }
-
-      if (maxPrice !== null || minPrice !== null) {
-        queryFilter.price = {};
-        if (maxPrice !== null) queryFilter.price.$lte = maxPrice;
-        if (minPrice !== null) queryFilter.price.$gte = minPrice;
-      }
-
-      if (categoryMatch && categoryMatch.length > 0) {
-        queryFilter.category = { $in: categoryMatch.map(c => new RegExp(c, 'i')) };
-      } else if (meaningfulWords.length > 0 && !matchedState && !matchedCraft) {
-        queryFilter.$or = meaningfulWords.flatMap(w => [
-          { craft: new RegExp(w, 'i') },
-          { name: new RegExp(w, 'i') },
-          { state: new RegExp(w, 'i') },
-          { category: new RegExp(w, 'i') }
-        ]);
-      }
-
-      // Apply Negation Filter
-      if (excludedTerm) {
-        queryFilter.name = { ...(queryFilter.name || {}), $not: new RegExp(excludedTerm, 'i') };
-        queryFilter.craft = { ...(queryFilter.craft || {}), $not: new RegExp(excludedTerm, 'i') };
-      }
-
-      const hasCriteria = matchedState || matchedCraft || maxPrice !== null || minPrice !== null || categoryMatch || (meaningfulWords.length > 0 && queryFilter.$or) || isPaginationQuery;
-
-      let dbProducts = [];
-      let totalMatching = 0;
-      const skipOffset = isPaginationQuery ? ctx.alreadyShownCount : 0;
-
-      if (hasCriteria) {
-        totalMatching = await Product.countDocuments(queryFilter);
-        dbProducts = await Product.find(queryFilter)
-          .sort(sortCriteria)
-          .skip(skipOffset)
-          .limit(4)
-          .select('_id name state craft price artisan giTagged inStock imageUrl');
-      }
-
-      if (dbProducts && dbProducts.length > 0) {
-        const stateName = matchedState || dbProducts[0].state;
-        const productItemsText = dbProducts.map((p) => {
-          const masterpieceUrl = `masterpiece.html?id=${p._id}`;
-          const safeName = (p.name || '').replace(/\|/g, '-');
-          const safeCraft = (p.craft || '').replace(/\|/g, '-');
-          const safeArtisan = (p.artisan || 'Master Artisan Guild').replace(/\|/g, '-');
-          const safeImg = p.imageUrl || 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=400&q=80';
-          return `[action:product-card|${p._id}|${safeName}|${p.price}|${p.state}|${safeCraft}|${safeArtisan}|${p.giTagged ? '1' : '0'}|${safeImg}|${masterpieceUrl}]`;
-        }).join('\n\n');
-
-        let budgetPrefix = '';
-        if (maxPrice && minPrice) budgetPrefix = ` priced between ₹${minPrice.toLocaleString('en-IN')} and ₹${maxPrice.toLocaleString('en-IN')}`;
-        else if (maxPrice) budgetPrefix = ` under ₹${maxPrice.toLocaleString('en-IN')}`;
-        else if (minPrice) budgetPrefix = ` above ₹${minPrice.toLocaleString('en-IN')}`;
-
-        const pageNotice = isPaginationQuery ? ` (Showing ${skipOffset + 1}–${skipOffset + dbProducts.length} of ${totalMatching})` : '';
-
-        reply = `Here are certified heritage masterpieces${budgetPrefix} from our **live product catalog**${pageNotice}:\n\n${productItemsText}\n\nEvery piece guarantees a 70% direct payment to the master artisan. Click **View Piece** for 360° photos and the GI certificate, or tap **➕ Add to Bag** to collect!`;
-        suggestions = [
-          totalMatching > (skipOffset + dbProducts.length) ? 'Show more crafts' : `🛍️ View all ${stateName}`,
-          '📦 Shipping Details',
-          '🛡️ Return Policy',
-          '🏺 Explore Another State'
-        ];
-        return res.json({ reply, suggestions });
-      } else if (isPaginationQuery && totalMatching > 0 && skipOffset >= totalMatching) {
-        const stateName = matchedState || ctx.state || 'this collection';
-        reply = `🏺 **You have viewed all ${totalMatching} certified masterpieces from ${stateName}!**\n\nWould you like recommendations from neighboring heritage regions (e.g. **Kashmir**, **Rajasthan**, **West Bengal**) or explore our all-India catalog?`;
-        suggestions = ['Kashmir Pashmina', 'Rajasthan Crafts', 'Browse All Shop', 'What is in my bag?'];
-        return res.json({ reply, suggestions });
-      } else if (hasCriteria && (maxPrice !== null || minPrice !== null)) {
-        reply = `We couldn't find pieces matching that exact price range right now. Would you like to browse our complete collection or explore affordable GI-certified crafts?`;
-        suggestions = ['Karnataka crafts under ₹3,000', 'Browse All Shop', 'Return Policy'];
-        return res.json({ reply, suggestions });
-      }
-    } catch (dbErr) {
-      console.warn('MongoDB search fallback:', dbErr.message);
+    let sortOption = 'default';
+    if (query.includes('most expensive') || query.includes('luxury') || query.includes('premium') || query.includes('highest price') || query.includes('mehenga')) {
+      sortOption = 'price-desc';
+    } else if (activeCtx.minPrice !== null || activeCtx.maxPrice !== null || query.includes('cheapest') || query.includes('lowest price') || query.includes('sasta')) {
+      sortOption = 'price-asc';
     }
+
+    const skipOffset = turn.isPagination ? activeCtx.alreadyShownCount : 0;
+    const pageSize = 4;
+    const pageNumber = Math.floor(skipOffset / pageSize) + 1;
+
+    const filterOptions = {
+      q: activeCtx.queryText || activeCtx.craft || '',
+      state: activeCtx.state || '',
+      minPrice: activeCtx.minPrice,
+      minInclusive: activeCtx.minInclusive,
+      maxPrice: activeCtx.maxPrice,
+      maxInclusive: activeCtx.maxInclusive,
+      sort: sortOption,
+      page: pageNumber,
+      limit: pageSize
+    };
+
+    let matchedProducts = [];
+    let totalMatching = 0;
+    let usedFallback = false;
+    let catalogueFailed = false;
+
+    if (isDbConnected) {
+      try {
+        const dbHasProducts = await Product.estimatedDocumentCount().maxTimeMS(2000);
+        if (dbHasProducts > 0) {
+          const { mongoQuery, sortSpec } = buildMongoQuery(filterOptions);
+          totalMatching = await Product.countDocuments(mongoQuery).maxTimeMS(2000);
+          const rawDocs = await Product.find(mongoQuery)
+            .sort(sortSpec)
+            .skip(skipOffset)
+            .limit(pageSize)
+            .select('_id name state craft category price artisan giTagged inStock imageUrl')
+            .maxTimeMS(2000);
+          matchedProducts = rawDocs.map(normalizeProduct);
+        } else {
+          usedFallback = true;
+        }
+      } catch (dbErr) {
+        console.warn('MongoDB chat query failed, falling back to local GI archive:', dbErr.message);
+        usedFallback = true;
+      }
+    } else {
+      usedFallback = true;
+    }
+
+    if (usedFallback) {
+      try {
+        const fallbackItems = getFallbackCatalog();
+        if (!Array.isArray(fallbackItems) || fallbackItems.length === 0) {
+          catalogueFailed = true;
+        } else {
+          const fbResult = queryCatalogItems(fallbackItems, filterOptions);
+          matchedProducts = fbResult.products;
+          totalMatching = fbResult.total;
+        }
+      } catch (fbErr) {
+        console.warn('Local GI fallback catalog unavailable:', fbErr.message);
+        catalogueFailed = true;
+      }
+    }
+
+    if (catalogueFailed) {
+      reply = `⚠️ **Catalogue Temporarily Unavailable:** I couldn't reach our product catalogue to verify current items, prices, and availability.\n\nPlease retry in a moment, or visit the **[Shop Catalog](search.html)** directly.`;
+      suggestions = ['Retry search', 'Browse Shop', 'Return Policy'];
+      return res.json({ reply, suggestions, source: 'unavailable', catalogueUnavailable: true });
+    }
+
+    const formatBudgetSummary = () => {
+      if (activeCtx.minPrice !== null && activeCtx.maxPrice !== null) {
+        return ` priced between ₹${activeCtx.minPrice.toLocaleString('en-IN')} and ₹${activeCtx.maxPrice.toLocaleString('en-IN')}`;
+      }
+      if (activeCtx.maxPrice !== null) {
+        const word = activeCtx.maxInclusive ? 'at most' : 'under';
+        return ` ${word} ₹${activeCtx.maxPrice.toLocaleString('en-IN')}`;
+      }
+      if (activeCtx.minPrice !== null) {
+        const word = activeCtx.minInclusive ? 'at least' : 'above';
+        return ` ${word} ₹${activeCtx.minPrice.toLocaleString('en-IN')}`;
+      }
+      return '';
+    };
+
+    if (matchedProducts.length > 0) {
+      const stateName = activeCtx.state || matchedProducts[0].state;
+      const productItemsText = matchedProducts.map((p) => {
+        const prodId = String(p._id || p.id);
+        const masterpieceUrl = `masterpiece.html?id=${prodId}`;
+        const safeName = (p.name || '').replace(/\|/g, '-');
+        const safeCraft = (p.craft || 'Heritage Craft').replace(/\|/g, '-');
+        const safeArtisan = (p.artisan || 'Master Artisan Guild').replace(/\|/g, '-');
+        const safeImg = p.imageUrl || 'assets/products/blue_pottery_vase.webp';
+        return `[action:product-card|${prodId}|${safeName}|${p.price}|${p.state}|${safeCraft}|${safeArtisan}|${p.giTagged ? '1' : '0'}|${safeImg}|${masterpieceUrl}]`;
+      }).join('\n\n');
+
+      const budgetPrefix = formatBudgetSummary();
+      const statePrefix = activeCtx.state ? ` from **${activeCtx.state}**` : '';
+      const pageNotice = turn.isPagination ? ` (Showing ${skipOffset + 1}–${skipOffset + matchedProducts.length} of ${totalMatching})` : '';
+      const shopSearchParams = new URLSearchParams();
+      if (activeCtx.queryText) shopSearchParams.set('q', activeCtx.queryText);
+      if (activeCtx.state) shopSearchParams.set('state', activeCtx.state);
+      const shopLink = `search.html${shopSearchParams.toString() ? '?' + shopSearchParams.toString() : ''}`;
+
+      const fallbackNotice = usedFallback
+        ? `\n\n*Note: Live database is currently offline; showing verified items from our local GI archive (live stock availability cannot be verified).*`
+        : '';
+
+      reply = `Here are certified heritage masterpieces${statePrefix}${budgetPrefix} from our **${usedFallback ? 'local GI archive' : 'live product catalog'}**${pageNotice}:\n\n${productItemsText}${fallbackNotice}\n\nEvery piece guarantees a 70% direct payment to the master artisan. Click **View Piece** for GI provenance or **[Browse all ${totalMatching} matching results in Shop](${shopLink})**.`;
+      suggestions = [
+        totalMatching > (skipOffset + matchedProducts.length) ? 'Show more crafts' : `🛍️ View all ${stateName}`,
+        'Only from Karnataka',
+        'Show all states again',
+        'Clear my previous search'
+      ];
+      return res.json({
+        reply,
+        suggestions,
+        source: usedFallback ? 'fallback' : 'database',
+        total: totalMatching
+      });
+    }
+
+    if (turn.isPagination && totalMatching > 0 && skipOffset >= totalMatching) {
+      const stateName = activeCtx.state || 'this collection';
+      reply = `🏺 **You have viewed all ${totalMatching} certified masterpieces from ${stateName}!**\n\nWould you like to remove filters, explore another state, or start over?`;
+      suggestions = ['Show all states again', 'Clear my previous search', 'Browse Shop'];
+      return res.json({ reply, suggestions, source: usedFallback ? 'fallback' : 'database', total: totalMatching });
+    }
+
+    // Genuine empty search result (catalogue succeeded, 0 matches)
+    const criteriaDesc = [
+      activeCtx.queryText ? `"${activeCtx.queryText}"` : null,
+      activeCtx.state ? `in ${activeCtx.state}` : null,
+      formatBudgetSummary().trim() || null
+    ].filter(Boolean).join(' ');
+
+    reply = `I couldn't find any available crafts matching ${criteriaDesc || 'that request'} right now.\n\nI will not show items outside your budget. You can try broadening your budget, removing the state filter, or starting a fresh search.`;
+    suggestions = ['Show all states again', 'Crafts under ₹3,000', 'Clear my previous search', 'Browse Shop'];
+    return res.json({
+      reply,
+      suggestions,
+      source: usedFallback ? 'fallback' : 'database',
+      total: 0
+    });
   }
 
   // ── 12. Fallback Heritage Knowledge (Strict Parampara Mitra Identity) ──

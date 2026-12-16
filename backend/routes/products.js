@@ -24,6 +24,15 @@ const mongoose = require('mongoose');
 const path = require('path');
 const fs = require('fs');
 const Product = require('../models/Product');
+const {
+  normalizeProduct,
+  buildCatalogVocabulary,
+  suggestSpelling,
+  rankCatalogItems,
+  selectRelatedProducts,
+  buildMongoQuery,
+  queryCatalogItems
+} = require('../services/catalogService');
 
 // Master GI database as guaranteed catalog source
 let GI_DATA = [];
@@ -34,6 +43,8 @@ try {
 } catch (e) {
   console.warn('Could not load gi-database.json:', e.message);
 }
+
+const GI_VOCABULARY = buildCatalogVocabulary(GI_DATA);
 
 // Load Karnataka dataset
 let KARNATAKA_DATA = [];
@@ -46,41 +57,9 @@ try {
   console.warn('Could not load karnataka-products.json:', e.message);
 }
 
-// Format GI item or Karnataka product into full product schema
+// Format GI item or Karnataka product into full normalized product schema
 function giToProduct(item) {
-  const name = item.title || item.name;
-  const imageUrl = item.image || item.imageUrl;
-  const giTag = item.giTag || (item.giTagged ? 'GI Registered' : 'Heritage Craft');
-  const artisan = item.artisan || item.applicant || 'Master Artisan Guild';
-  const district = item.originHub || item.district || item.state;
-
-  return {
-    _id: item.id || item._id,
-    id: item.id || item._id,
-    title: name,
-    name: name,
-    state: item.state || 'Karnataka',
-    region: item.region || 'South India',
-    craft: item.craft || giTag,
-    category: item.category || 'Handicrafts',
-    price: item.price || 4200,
-    currency: item.currency || 'INR',
-    imageUrl: imageUrl,
-    image: imageUrl,
-    giTag: giTag,
-    badge: giTag,
-    description: item.description,
-    artisan: artisan,
-    originHub: item.originHub || district,
-    artisanCount: item.artisanCount || 2500,
-    district: district,
-    rating: item.rating || 4.8,
-    inStock: item.inStock !== false,
-    giNumber: item.giNumber || giTag,
-    registrationYear: item.registrationYear || 2015,
-    exportEligible: item.exportEligible !== false,
-    giTagged: true
-  };
+  return normalizeProduct(item);
 }
 
 // @desc    Get all products (with search/filters)
@@ -88,70 +67,202 @@ function giToProduct(item) {
 router.get('/', async (req, res) => {
   try {
     res.set('Cache-Control', 'public, max-age=120, stale-while-revalidate=600');
-    const { q, category, state, minPrice, maxPrice } = req.query;
+    const filterOptions = {
+      q: req.query.q,
+      category: req.query.category,
+      state: req.query.state,
+      region: req.query.region,
+      cert: req.query.cert,
+      minPrice: req.query.minPrice,
+      maxPrice: req.query.maxPrice,
+      sort: req.query.sort || 'relevance',
+      page: req.query.page,
+      limit: req.query.limit
+    };
 
-    // If MongoDB is connected and ready, query it
+    const { mongoQuery, sortSpec, page, limit, constraints, tokens } = buildMongoQuery(filterOptions);
+    const effectiveFilters = {
+      cleanedQuery: constraints.cleanedQuery,
+      minPrice: constraints.minPrice,
+      minInclusive: constraints.minInclusive,
+      maxPrice: constraints.maxPrice,
+      maxInclusive: constraints.maxInclusive,
+      hasConflict: constraints.hasConflict,
+      conflictNotice: constraints.conflictNotice
+    };
+
+    // Short-circuit impossible price ranges without hitting DB
+    if (constraints.impossibleRange) {
+      return res.json({
+        count: 0,
+        total: 0,
+        page: limit !== null ? page : 1,
+        limit,
+        totalPages: 1,
+        originalQuery: constraints.originalQuery,
+        didYouMean: null,
+        effectiveFilters,
+        products: [],
+        relatedProducts: []
+      });
+    }
+
+    // If MongoDB is connected and seeded, execute DB-side filtering, ranking & bounded related lookup
     if (mongoose.connection.readyState === 1) {
       try {
-        let query = {};
-        if (q) query.$text = { $search: q };
-        if (category) {
-          const regexStr = '^' + category.replace(/[eé]/g, '[eé]') + '$';
-          query.category = { $regex: regexStr, $options: 'i' };
-        }
-        if (state) {
-          const statePattern = state.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\b(and|&)\b/gi, '(and|&)');
-          query.state = { $regex: statePattern, $options: 'i' };
-        }
-        if (minPrice || maxPrice) {
-          query.price = {};
-          if (minPrice) query.price.$gte = Number(minPrice);
-          if (maxPrice) query.price.$lte = Number(maxPrice);
-        }
+        const dbHasProducts = await Product.estimatedDocumentCount().maxTimeMS(2000);
+        if (dbHasProducts > 0) {
+          // Pure browse/filter without text search: run counting, sort & pagination directly in MongoDB
+          if (tokens.length === 0) {
+            const total = await Product.countDocuments(mongoQuery).maxTimeMS(2000);
+            let cursor = Product.find(mongoQuery).sort(sortSpec).maxTimeMS(2000);
+            if (limit !== null) {
+              cursor = cursor.skip((page - 1) * limit).limit(limit);
+            }
+            const rawProducts = await cursor;
+            const products = rawProducts.map(normalizeProduct);
+            const totalPages = limit !== null ? Math.max(1, Math.ceil(total / limit)) : 1;
 
-        const products = await Product.find(query).maxTimeMS(2000);
-        if (products && products.length > 0) {
-          return res.json({ count: products.length, products });
+            return res.json({
+              count: products.length,
+              total,
+              page: limit !== null ? page : 1,
+              limit,
+              totalPages,
+              originalQuery: constraints.originalQuery,
+              didYouMean: null,
+              effectiveFilters,
+              products,
+              relatedProducts: []
+            });
+          }
+
+          // Text search: narrow direct candidates in MongoDB first (never load full catalogue)
+          let rawDirect = await Product.find(mongoQuery).maxTimeMS(2000);
+          let activeQueryStr = constraints.cleanedQuery;
+          let activeTokens = tokens;
+          let didYouMean = null;
+          let isTypoFallback = false;
+
+          if (rawDirect.length === 0) {
+            const spelling = suggestSpelling(constraints.cleanedQuery, GI_VOCABULARY);
+            if (spelling.didYouMean) {
+              const correctedSpec = buildMongoQuery({
+                ...filterOptions,
+                overrideTokens: spelling.correctedTokens
+              });
+              const typoDocs = await Product.find(correctedSpec.mongoQuery).maxTimeMS(2000);
+              if (typoDocs.length > 0) {
+                rawDirect = typoDocs;
+                activeQueryStr = spelling.didYouMean;
+                activeTokens = spelling.correctedTokens;
+                didYouMean = spelling.didYouMean;
+                isTypoFallback = true;
+              } else {
+                activeQueryStr = spelling.didYouMean;
+                activeTokens = spelling.correctedTokens;
+                didYouMean = spelling.didYouMean;
+              }
+            }
+          }
+
+          const rankedDirect = rankCatalogItems(
+            rawDirect.map(normalizeProduct),
+            activeQueryStr,
+            activeTokens,
+            filterOptions.sort,
+            isTypoFallback
+          );
+
+          const total = rankedDirect.length;
+          let paginatedDirect = rankedDirect;
+          let totalPages = 1;
+          if (limit !== null) {
+            totalPages = Math.max(1, Math.ceil(total / limit));
+            const offset = (page - 1) * limit;
+            paginatedDirect = rankedDirect.slice(offset, offset + limit);
+          }
+
+          // Bounded lookup for "You May Also Like" (token matches prioritized first, then category/state)
+          let relatedProducts = [];
+          if (activeTokens.length > 0) {
+            const relatedSpec = buildMongoQuery({
+              ...filterOptions,
+              overrideTokens: activeTokens,
+              tokenMatchMode: 'any'
+            });
+            const tokenRelatedQuery = { ...relatedSpec.mongoQuery };
+            if (rawDirect.length > 0) {
+              tokenRelatedQuery._id = { $nin: rawDirect.map(d => d._id) };
+            }
+            let rawRelated = await Product.find(tokenRelatedQuery)
+              .sort({ rating: -1, name: 1 })
+              .limit(12)
+              .maxTimeMS(2000);
+
+            const topDirect = rankedDirect[0];
+            if (rawRelated.length < 12 && topDirect && (topDirect.category || topDirect.state)) {
+              const seenIds = [...rawDirect.map(d => d._id), ...rawRelated.map(d => d._id)];
+              const contextRelatedSpec = buildMongoQuery({
+                ...filterOptions,
+                overrideTokens: []
+              });
+              const contextQuery = { ...contextRelatedSpec.mongoQuery };
+              if (seenIds.length > 0) {
+                contextQuery._id = { $nin: seenIds };
+              }
+              const contextOr = [];
+              if (topDirect.category) contextOr.push({ category: topDirect.category });
+              if (topDirect.state) contextOr.push({ state: topDirect.state });
+              if (contextQuery.$or) {
+                contextQuery.$and = [{ $or: contextQuery.$or }, { $or: contextOr }];
+                delete contextQuery.$or;
+              } else if (contextQuery.$and) {
+                contextQuery.$and.push({ $or: contextOr });
+              } else {
+                contextQuery.$or = contextOr;
+              }
+              const extraRelated = await Product.find(contextQuery)
+                .sort({ rating: -1, name: 1 })
+                .limit(12 - rawRelated.length)
+                .maxTimeMS(2000);
+              rawRelated = [...rawRelated, ...extraRelated];
+            }
+
+            relatedProducts = selectRelatedProducts(
+              rawRelated.map(normalizeProduct),
+              rankedDirect,
+              activeQueryStr,
+              activeTokens,
+              4
+            );
+          }
+
+          if (total === 0 && relatedProducts.length === 0) {
+            didYouMean = null;
+          }
+
+          return res.json({
+            count: paginatedDirect.length,
+            total,
+            page: limit !== null ? page : 1,
+            limit,
+            totalPages,
+            originalQuery: constraints.originalQuery,
+            didYouMean,
+            effectiveFilters,
+            products: paginatedDirect,
+            relatedProducts
+          });
         }
       } catch (dbErr) {
         console.warn('DB query timed out or failed, falling back to GI master catalog:', dbErr.message);
       }
     }
 
-    // High-performance fallback from master catalog
-    let list = GI_DATA.map(giToProduct);
-
-    if (state && state.trim()) {
-      const statePattern = state.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\b(and|&)\b/gi, '(and|&)');
-      const stateRegex = new RegExp(statePattern, 'i');
-      list = list.filter(p => stateRegex.test(p.state));
-    }
-
-    if (category && category.trim() && category.toLowerCase() !== 'all') {
-      const catTerm = category.toLowerCase().trim();
-      list = list.filter(p => 
-        p.category.toLowerCase().includes(catTerm) ||
-        (catTerm.includes('textile') && p.category.toLowerCase().includes('textile')) ||
-        (catTerm.includes('pottery') && p.category.toLowerCase().includes('pottery')) ||
-        (catTerm.includes('jewel') && p.category.toLowerCase().includes('jewel')) ||
-        (catTerm.includes('paint') && p.category.toLowerCase().includes('paint')) ||
-        (catTerm.includes('wood') && p.category.toLowerCase().includes('wood')) ||
-        (catTerm.includes('metal') && p.category.toLowerCase().includes('metal'))
-      );
-    }
-
-    if (q && q.trim()) {
-      const qTerms = q.toLowerCase().trim().split(/\s+/);
-      list = list.filter(p => {
-        const text = `${p.name} ${p.craft} ${p.state} ${p.category} ${p.district} ${p.description}`.toLowerCase();
-        return qTerms.every(t => text.includes(t));
-      });
-    }
-
-    if (minPrice) list = list.filter(p => p.price >= Number(minPrice));
-    if (maxPrice) list = list.filter(p => p.price <= Number(maxPrice));
-
-    res.json({ count: list.length, products: list });
+    // Consistent fallback from master GI catalog using the exact same ranking & separation rules
+    const fallbackResult = queryCatalogItems(GI_DATA, filterOptions);
+    return res.json(fallbackResult);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
