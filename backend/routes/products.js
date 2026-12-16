@@ -164,6 +164,11 @@ router.get('/', async (req, res) => {
                 didYouMean = spelling.didYouMean;
               }
             }
+          } else {
+            const spelling = suggestSpelling(constraints.cleanedQuery, GI_VOCABULARY);
+            if (spelling.didYouMean && spelling.didYouMean.toLowerCase() !== constraints.cleanedQuery.toLowerCase()) {
+              didYouMean = spelling.didYouMean;
+            }
           }
 
           const rankedDirect = rankCatalogItems(

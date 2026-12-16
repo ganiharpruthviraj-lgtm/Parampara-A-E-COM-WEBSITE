@@ -69,12 +69,182 @@
     'gift collections': ['gift', 'decor', 'toy', 'jewel', 'textile']
   };
 
+  const NEGATION_WORDS = new Set(['not', 'no', 'without', 'nahi', 'nahin', 'mat', 'bina', 'except', 'excluding']);
+
   const STOP_WORDS = new Set([
-    'a', 'an', 'and', 'for', 'from', 'in', 'of', 'on', 'or', 'the', 'to', 'with',
-    'me', 'show', 'find', 'get', 'give', 'crafts', 'craft', 'products', 'product',
-    'items', 'item', 'price', 'budget', 'rupees', 'rupee', 'rupaye', 'rupay', 'rs', 'inr',
-    'ke', 'se', 'andar', 'kam', 'tak', 'ka', 'ki', 'dikhao'
+    'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'can', 'could', 'do', 'does', 'for',
+    'from', 'get', 'give', 'good', 'have', 'help', 'how', 'i', 'id', 'in', 'is', 'it', 'item', 'items',
+    'like', 'looking', 'made', 'make', 'me', 'my', 'need', 'of', 'on', 'or', 'please',
+    'present', 'presents', 'product', 'products', 'saw', 'see', 'show', 'some', 'someone', 'something', 'anything',
+    'stuff', 'tell', 'that', 'the', 'them', 'there', 'things', 'this', 'to', 'want', 'what', 'when', 'where', 'who', 'why',
+    'which', 'with', 'would', 'you', 'your', 'craft', 'crafts', 'gift', 'gifts', 'any',
+    'everything', 'find', 'price', 'budget', 'rupees', 'rupee', 'rs', 'inr', 'costing', 'priced', 'worth',
+    'detail', 'details', 'preferably', 'ideally', 'especially',
+    // Conversational occasion / recipient / room context (optional context, not product identity)
+    'birthday', 'housewarming', 'wedding', 'anniversary', 'festival', 'diwali',
+    'father', 'mother', 'mom', 'dad', 'maa', 'papa', 'niece', 'nephew', 'friend', 'family',
+    'mandir', 'temple', 'dining', 'drawing', 'living', 'room', 'table', 'home', 'decor',
+    // Hinglish conversational fillers
+    'aur', 'batao', 'behtar', 'bhi', 'chahie', 'chahiye', 'chaahiye', 'cheez', 'cheeze', 'cheezein', 'chiz',
+    'dekhni', 'dekhna', 'dene', 'dikha', 'dikhana', 'dikhao', 'dijiye', 'ek', 'hai', 'hain', 'ho', 'hoga',
+    'ka', 'kaam', 'ke', 'ki', 'ko', 'koi', 'kuch', 'kya', 'liye', 'me', 'mein', 'milega', 'milegi',
+    'milengi', 'mujhe', 'mujhko', 'par', 'pasand', 'pe', 'pehle', 'rupay', 'rupaye', 'sakte', 'se', 'tak',
+    'toh', 'achha', 'acha', 'wala', 'wale', 'wali'
   ]);
+
+  const STATE_EXTRACTION_MAP = [
+    ['himachal pradesh', 'Himachal Pradesh'],
+    ['andhra pradesh', 'Andhra Pradesh'],
+    ['uttar pradesh', 'Uttar Pradesh'],
+    ['madhya pradesh', 'Madhya Pradesh'],
+    ['jammu and kashmir', 'Jammu and Kashmir'],
+    ['west bengal', 'West Bengal'],
+    ['tamil nadu', 'Tamil Nadu'],
+    ['arunachal pradesh', 'Arunachal Pradesh'],
+    ['karnataka', 'Karnataka'],
+    ['rajasthan', 'Rajasthan'],
+    ['maharashtra', 'Maharashtra'],
+    ['gujarat', 'Gujarat'],
+    ['odisha', 'Odisha'],
+    ['orissa', 'Odisha'],
+    ['kerala', 'Kerala'],
+    ['punjab', 'Punjab'],
+    ['assam', 'Assam'],
+    ['bihar', 'Bihar'],
+    ['chhattisgarh', 'Chhattisgarh'],
+    ['telangana', 'Telangana'],
+    ['jharkhand', 'Jharkhand'],
+    ['uttarakhand', 'Uttarakhand'],
+    ['haryana', 'Haryana'],
+    ['goa', 'Goa'],
+    ['manipur', 'Manipur'],
+    ['meghalaya', 'Meghalaya'],
+    ['mizoram', 'Mizoram'],
+    ['nagaland', 'Nagaland'],
+    ['sikkim', 'Sikkim'],
+    ['tripura', 'Tripura'],
+    ['ladakh', 'Ladakh']
+  ];
+
+  const CITY_TO_STATE_MAP = [
+    ['jaipur', 'Rajasthan'],
+    ['jodhpur', 'Rajasthan'],
+    ['sanganer', 'Rajasthan'],
+    ['mysore', 'Karnataka'],
+    ['channapatna', 'Karnataka'],
+    ['bidar', 'Karnataka'],
+    ['kondagaon', 'Chhattisgarh'],
+    ['bastar', 'Chhattisgarh'],
+    ['sawantwadi', 'Maharashtra'],
+    ['kolhapur', 'Maharashtra'],
+    ['paithan', 'Maharashtra'],
+    ['hupari', 'Maharashtra'],
+    ['kullu', 'Himachal Pradesh'],
+    ['kinnaur', 'Himachal Pradesh'],
+    ['chamba', 'Himachal Pradesh'],
+    ['kangra', 'Himachal Pradesh'],
+    ['varanasi', 'Uttar Pradesh'],
+    ['banaras', 'Uttar Pradesh'],
+    ['lucknow', 'Uttar Pradesh'],
+    ['kanchipuram', 'Tamil Nadu'],
+    ['thanjavur', 'Tamil Nadu'],
+    ['madhubani', 'Bihar'],
+    ['darjeeling', 'West Bengal'],
+    ['santiniketan', 'West Bengal'],
+    ['kondapalli', 'Andhra Pradesh'],
+    ['pochampally', 'Telangana'],
+    ['bicholim', 'Goa']
+  ];
+
+  const IRREGULAR_MORPH = {
+    inlaid: 'inlay',
+    lacquered: 'lacquer',
+    lacquerware: 'lacquer',
+    patterns: 'pattern',
+    motifs: 'motif',
+    deities: 'deity',
+    figurines: 'figurine',
+    figures: 'figure',
+    ceramics: 'ceramic',
+    potteries: 'pottery',
+    paintings: 'painting',
+    carvings: 'carve',
+    carved: 'carve',
+    painted: 'paint',
+    embroidered: 'embroidery',
+    woven: 'weave',
+    handwoven: 'weave',
+    toys: 'toy',
+    dolls: 'doll',
+    stoles: 'stole',
+    sarees: 'saree',
+    shawls: 'shawl',
+    vases: 'vase',
+    caps: 'cap',
+    topis: 'topi',
+    musicians: 'musician',
+    children: 'child',
+    kids: 'child'
+  };
+
+  const BILINGUAL_SYNONYMS = {
+    neela: ['blue'],
+    neeli: ['blue'],
+    neele: ['blue'],
+    nila: ['blue'],
+    laal: ['red'],
+    lal: ['red'],
+    hara: ['green'],
+    hari: ['green'],
+    peela: ['yellow'],
+    pila: ['yellow'],
+    safed: ['white'],
+    kala: ['black'],
+    kaala: ['black'],
+    lakdi: ['wooden', 'wood', 'softwood'],
+    lakadi: ['wooden', 'wood', 'softwood'],
+    wooden: ['wood', 'softwood', 'wooden'],
+    wood: ['wooden', 'softwood', 'wood'],
+    khilona: ['toy', 'toys'],
+    khilone: ['toy', 'toys'],
+    khilauna: ['toy', 'toys'],
+    gudiya: ['doll', 'dolls'],
+    gudiyan: ['doll', 'dolls'],
+    mitti: ['pottery', 'clay', 'ceramic', 'terracotta'],
+    maati: ['pottery', 'clay', 'ceramic', 'terracotta'],
+    ceramic: ['pottery', 'quartz', 'ceramic'],
+    phool: ['floral'],
+    phoolon: ['floral'],
+    floral: ['floral', 'pattern', 'motif'],
+    pattern: ['motif', 'floral', 'design', 'pattern'],
+    design: ['motif', 'floral', 'pattern'],
+    chandi: ['silver'],
+    chaandi: ['silver'],
+    resham: ['silk'],
+    bachche: ['child', 'children', 'toy', 'doll'],
+    bachchon: ['child', 'children', 'toy', 'doll'],
+    murti: ['deity', 'figure', 'idol'],
+    moorti: ['deity', 'figure', 'idol'],
+    figure: ['figure', 'deity'],
+    haathi: ['elephant'],
+    hathi: ['elephant'],
+    jewellery: ['jewelry', 'ornament', 'choker', 'payal'],
+    jewelry: ['jewellery', 'ornament', 'choker', 'payal'],
+    topi: ['cap', 'headwear'],
+    cap: ['topi', 'headwear'],
+    lacquer: ['lacquered', 'lacquer'],
+    kulu: ['kullu'],
+    stoll: ['stole']
+  };
+
+  const PRODUCT_TYPE_GROUPS = [
+    ['vase', 'surahi', 'pottery', 'ceramic'],
+    ['topi', 'cap', 'headwear'],
+    ['stole', 'shawl', 'saree', 'dupatta'],
+    ['doll', 'toy', 'figurine', 'deity', 'musician']
+  ];
+
+  const INDEX_CACHE = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
 
   const DOMAIN_VOCAB_SEEDS = [
     'karnataka', 'rajasthan', 'kashmir', 'maharashtra', 'gujarat', 'odisha', 'assam',
@@ -134,7 +304,7 @@
       };
     }
 
-    let working = rawQuery;
+    let working = rawQuery.replace(/\bek\s+(rupaye|rupay|rupees?|rs\.?|inr)\b/gi, '1 $1');
     let minPrice = null;
     let minInclusive = true;
     let maxPrice = null;
@@ -144,6 +314,7 @@
     const unitSuffixGuard = '(?!\\s*(?:ml|l|litre|liters|g|gm|grams|kg|cm|mm|m|ft|inch|inches|in|x\\s*\\d|%|st|nd|rd|th|pcs|pieces|items|pack|sets|yr|yrs|years)\\b)';
     const numGroup = '(\\d[\\d,]*(?:\\.\\d+)?)' + unitSuffixGuard;
     const currencyOpt = '(?:(?:rs\\.?|inr|₹)\\s*)?';
+    const currWordOpt = '(?:\\s*(?:rupees?|rupaye|rupay|rs\\.?|inr))?';
 
     const applyMax = (val, inclusive, matchedText) => {
       const parsed = parsePriceNumber(val);
@@ -152,7 +323,7 @@
         maxPrice = parsed;
         maxInclusive = inclusive;
       }
-      extractedPhrases.push(matchedText.trim());
+      if (matchedText) extractedPhrases.push(matchedText.trim());
     };
 
     const applyMin = (val, inclusive, matchedText) => {
@@ -162,12 +333,28 @@
         minPrice = parsed;
         minInclusive = inclusive;
       }
-      extractedPhrases.push(matchedText.trim());
+      if (matchedText) extractedPhrases.push(matchedText.trim());
     };
 
-    // 1. Range: "between ₹500 and ₹2000" / "from 500 to 2000"
+    // 1a. Hinglish numeric ranges: "900 se 975 rupaye tak", "4100 se 4300 tak", "1800 se 1900"
+    const hinglishRangeRegex = new RegExp(
+      '(?:^|[\\s,;(])(' + currencyOpt + numGroup + currWordOpt + '\\s+se\\s+' + currencyOpt + numGroup + currWordOpt + '(?:\\s*(?:tak|ke\\s+beech|ke\\s+andar))?)(?=$|[\\s.,;!?()])',
+      'gi'
+    );
+    working = working.replace(hinglishRangeRegex, (full, clause, lowRaw, highRaw) => {
+      const low = parsePriceNumber(lowRaw);
+      const high = parsePriceNumber(highRaw);
+      if (low !== null && high !== null && low <= high) {
+        applyMin(low, true, clause);
+        applyMax(high, true, null);
+        return ' ';
+      }
+      return full;
+    });
+
+    // 1b. English range: "between ₹500 and ₹2000" / "from 500 to 2000"
     const rangeRegex = new RegExp(
-      '(?:^|[\\s,;(])((?:between|from)\\s+' + currencyOpt + numGroup + '\\s+(?:and|to|-)\\s+' + currencyOpt + numGroup + '(?:\\s*(?:rupees|rs\\.?|inr))?)(?=$|[\\s.,;!?()])',
+      '(?:^|[\\s,;(])((?:between|from)\\s+' + currencyOpt + numGroup + currWordOpt + '\\s+(?:and|to|-)\\s+' + currencyOpt + numGroup + currWordOpt + ')(?=$|[\\s.,;!?()])',
       'gi'
     );
     working = working.replace(rangeRegex, (full, clause, lowRaw, highRaw) => {
@@ -183,29 +370,9 @@
       return full;
     });
 
-    // 2. Strict upper bound: "under ₹3,000", "below Rs. 1000", "less than 2000"
-    const strictUpperRegex = new RegExp(
-      '(?:^|[\\s,;(])((?:under|below|less\\s+than|cheaper\\s+than|lower\\s+than)\\s+' + currencyOpt + numGroup + '(?:\\s*(?:rupees?|rupaye|rupay|rs\\.?|inr))?)(?=$|[\\s.,;!?()])',
-      'gi'
-    );
-    working = working.replace(strictUpperRegex, (full, clause, valRaw) => {
-      applyMax(valRaw, false, clause);
-      return ' ';
-    });
-
-    // 2b. Hinglish strict upper bound: "1000 rupaye ke andar", "1000 se kam", "₹1000 ke andar"
-    const hinglishStrictUpperRegex = new RegExp(
-      '(?:^|[\\s,;(])(' + currencyOpt + numGroup + '(?:\\s*(?:rupees?|rupaye|rupay|rs\\.?|inr))?\\s*(?:ke\\s+andar|se\\s+kam))(?=$|[\\s.,;!?()])',
-      'gi'
-    );
-    working = working.replace(hinglishStrictUpperRegex, (full, clause, valRaw) => {
-      applyMax(valRaw, false, clause);
-      return ' ';
-    });
-
-    // 3. Inclusive upper bound: "at most ₹950", "up to ₹1500", "upto 950", "within ₹1,000", "max 950"
+    // 2a. English inclusive upper FIRST so "no more than" is NOT hijacked by "more than"
     const inclusiveUpperRegex = new RegExp(
-      '(?:^|[\\s,;(])((?:at\\s+most|up\\s+to|upto|within|not\\s+more\\s+than|max(?:imum)?(?:\\s+price)?)\\s+' + currencyOpt + numGroup + '(?:\\s*(?:rupees?|rupaye|rupay|rs\\.?|inr))?)(?=$|[\\s.,;!?()])',
+      '(?:^|[\\s,;(])((?:at\\s+most|up\\s+to|upto|within|not\\s+more\\s+than|no\\s+more\\s+than|max(?:imum)?(?:\\s+price)?)\\s+' + currencyOpt + numGroup + currWordOpt + ')(?=$|[\\s.,;!?()])',
       'gi'
     );
     working = working.replace(inclusiveUpperRegex, (full, clause, valRaw) => {
@@ -213,9 +380,49 @@
       return ' ';
     });
 
-    // 3b. Hinglish inclusive upper bound: "1000 rupaye tak", "₹1000 tak"
+    // 2b. English inclusive lower FIRST so "no less than" is NOT hijacked by "less than"
+    const inclusiveLowerRegex = new RegExp(
+      '(?:^|[\\s,;(])((?:at\\s+least|not\\s+less\\s+than|no\\s+less\\s+than|min(?:imum)?(?:\\s+price)?|starting\\s+(?:at|from))\\s+' + currencyOpt + numGroup + currWordOpt + ')(?=$|[\\s.,;!?()])',
+      'gi'
+    );
+    working = working.replace(inclusiveLowerRegex, (full, clause, valRaw) => {
+      applyMin(valRaw, true, clause);
+      return ' ';
+    });
+
+    // 2c. Hinglish inclusive lower: "kam se kam 2800 rupaye"
+    const hinglishInclusiveLowerRegex = new RegExp(
+      '(?:^|[\\s,;(])(kam\\s+se\\s+kam\\s+' + currencyOpt + numGroup + currWordOpt + ')(?=$|[\\s.,;!?()])',
+      'gi'
+    );
+    working = working.replace(hinglishInclusiveLowerRegex, (full, clause, valRaw) => {
+      applyMin(valRaw, true, clause);
+      return ' ';
+    });
+
+    // 3a. English strict upper bound: "under ₹3,000", "below Rs. 1000", "less than 2000"
+    const strictUpperRegex = new RegExp(
+      '(?:^|[\\s,;(])((?:under|below|less\\s+than|cheaper\\s+than|lower\\s+than)\\s+' + currencyOpt + numGroup + currWordOpt + ')(?=$|[\\s.,;!?()])',
+      'gi'
+    );
+    working = working.replace(strictUpperRegex, (full, clause, valRaw) => {
+      applyMax(valRaw, false, clause);
+      return ' ';
+    });
+
+    // 3b. Hinglish strict upper bound: "1000 se kam", "1000 ke neeche", "1000 ke niche", "1000 ke andar"
+    const hinglishStrictUpperRegex = new RegExp(
+      '(?:^|[\\s,;(])(' + currencyOpt + numGroup + currWordOpt + '\\s*(?:se\\s+kam|ke\\s+neeche|ke\\s+niche|ke\\s+andar))(?=$|[\\s.,;!?()])',
+      'gi'
+    );
+    working = working.replace(hinglishStrictUpperRegex, (full, clause, valRaw) => {
+      applyMax(valRaw, false, clause);
+      return ' ';
+    });
+
+    // 3c. Hinglish inclusive upper bound: "1000 rupaye tak"
     const hinglishInclusiveUpperRegex = new RegExp(
-      '(?:^|[\\s,;(])(' + currencyOpt + numGroup + '(?:\\s*(?:rupees?|rupaye|rupay|rs\\.?|inr))?\\s*tak)(?=$|[\\s.,;!?()])',
+      '(?:^|[\\s,;(])(' + currencyOpt + numGroup + currWordOpt + '\\s*tak)(?=$|[\\s.,;!?()])',
       'gi'
     );
     working = working.replace(hinglishInclusiveUpperRegex, (full, clause, valRaw) => {
@@ -223,9 +430,9 @@
       return ' ';
     });
 
-    // 4. Strict lower bound: "above ₹1000", "over Rs. 1000", "more than 1000"
+    // 4a. English strict lower bound: "above ₹1000", "over Rs. 1000", "more than 1000"
     const strictLowerRegex = new RegExp(
-      '(?:^|[\\s,;(])((?:above|over|more\\s+than|greater\\s+than|costlier\\s+than|higher\\s+than)\\s+' + currencyOpt + numGroup + '(?:\\s*(?:rupees|rs\\.?|inr))?)(?=$|[\\s.,;!?()])',
+      '(?:^|[\\s,;(])((?:above|over|more\\s+than|greater\\s+than|costlier\\s+than|higher\\s+than)\\s+' + currencyOpt + numGroup + currWordOpt + ')(?=$|[\\s.,;!?()])',
       'gi'
     );
     working = working.replace(strictLowerRegex, (full, clause, valRaw) => {
@@ -233,13 +440,13 @@
       return ' ';
     });
 
-    // 5. Inclusive lower bound: "at least ₹1000", "min 500", "minimum 500"
-    const inclusiveLowerRegex = new RegExp(
-      '(?:^|[\\s,;(])((?:at\\s+least|min(?:imum)?(?:\\s+price)?|starting\\s+(?:at|from))\\s+' + currencyOpt + numGroup + '(?:\\s*(?:rupees|rs\\.?|inr))?)(?=$|[\\s.,;!?()])',
+    // 4b. Hinglish strict lower bound: "2900 rupaye se zyada", "se jyada", "se adhik", "se upar"
+    const hinglishStrictLowerRegex = new RegExp(
+      '(?:^|[\\s,;(])(' + currencyOpt + numGroup + currWordOpt + '\\s*(?:se\\s+zyada|se\\s+jyada|se\\s+adhik|se\\s+upar))(?=$|[\\s.,;!?()])',
       'gi'
     );
-    working = working.replace(inclusiveLowerRegex, (full, clause, valRaw) => {
-      applyMin(valRaw, true, clause);
+    working = working.replace(hinglishStrictLowerRegex, (full, clause, valRaw) => {
+      applyMin(valRaw, false, clause);
       return ' ';
     });
 
@@ -765,15 +972,241 @@
     return true;
   }
 
-  function matchesHardConstraints(item, options, constraints) {
+  function stemWord(w) {
+    const s = String(w || '').toLowerCase().trim();
+    if (!s) return '';
+    if (IRREGULAR_MORPH[s]) return IRREGULAR_MORPH[s];
+    if (s.length > 4 && s.endsWith('ies')) return s.slice(0, -3) + 'y';
+    if (s.length > 4 && s.endsWith('es') && !/(?:ses|xes|zes|ches|shes)$/.test(s)) {
+      return s.slice(0, -1);
+    }
+    if (s.length > 3 && s.endsWith('s') && !s.endsWith('ss')) return s.slice(0, -1);
+    return s;
+  }
+
+  function splitAndStemText(text) {
+    return String(text || '')
+      .toLowerCase()
+      .replace(/[\u2018\u2019']/g, '')
+      .replace(/[^\w\s-]/g, ' ')
+      .replace(/-/g, ' ')
+      .split(/\s+/)
+      .map(t => stemWord(t))
+      .filter(Boolean);
+  }
+
+  function getOrBuildCatalogIndex(normalizedItems) {
+    if (INDEX_CACHE && Array.isArray(normalizedItems) && INDEX_CACHE.has(normalizedItems)) {
+      return INDEX_CACHE.get(normalizedItems);
+    }
+    const docs = new Map();
+    const df = new Map();
+    const N = normalizedItems.length || 1;
+    for (const item of normalizedItems) {
+      const fieldsText = [
+        item.name,
+        item.craft,
+        item.giTag,
+        item.category,
+        item.state,
+        item.district,
+        item.originHub,
+        item.description
+      ].join(' ');
+      const terms = splitAndStemText(fieldsText);
+      const tfMap = new Map();
+      for (const t of terms) {
+        tfMap.set(t, (tfMap.get(t) || 0) + 1);
+      }
+      docs.set(String(item.id || item._id), { tfMap, length: terms.length });
+      for (const t of tfMap.keys()) {
+        df.set(t, (df.get(t) || 0) + 1);
+      }
+    }
+    const idf = new Map();
+    for (const [t, freq] of df.entries()) {
+      idf.set(t, Math.log((N - freq + 0.5) / (freq + 0.5) + 1));
+    }
+    const built = { docs, idf, vocab: [...idf.keys()].filter(t => t.length >= 3) };
+    if (INDEX_CACHE && Array.isArray(normalizedItems)) {
+      INDEX_CACHE.set(normalizedItems, built);
+    }
+    return built;
+  }
+
+  function expandExcludedTerm(term) {
+    const stemmed = stemWord(term);
+    if (!stemmed) return [];
+    const set = new Set([stemmed]);
+    const syns = BILINGUAL_SYNONYMS[stemmed] || [];
+    for (const s of syns) {
+      const st = stemWord(s);
+      if (st) set.add(st);
+    }
+    for (const grp of PRODUCT_TYPE_GROUPS) {
+      if (grp.includes(stemmed)) {
+        for (const g of grp) set.add(g);
+      }
+    }
+    return [...set];
+  }
+
+  function analyzeSearchQuery(cleanedQuery, options = {}) {
+    let working = String(cleanedQuery || '').trim();
+    const excludedRaw = [];
+
+    // 1. Extract explicit negations BEFORE stop-word or preference splitting
+    working = working.replace(/\b([a-zA-Z]+)\s+(?:nahi|nahin|mat)\b/gi, (_, term) => {
+      excludedRaw.push(term.toLowerCase());
+      return ' ';
+    });
+    working = working.replace(/\b(?:not|no|without|except|excluding|bina)\s+(?:a|an|the|any)?\s*([a-zA-Z]+)\b/gi, (_, term) => {
+      excludedRaw.push(term.toLowerCase());
+      return ' ';
+    });
+
+    const excludedTokens = [...new Set(excludedRaw.flatMap(expandExcludedTerm))];
+
+    // 2. Separate optional preference clause from mandatory query clause
+    let mandatoryText = working;
+    let preferenceText = '';
+
+    const prefMarkers = [
+      /,\s*(?:preferably|ideally|especially)\b([\s\S]*)$/i,
+      /\b(?:preferably|ideally|especially)\b([\s\S]*)$/i,
+      /,\s*([^,]*?\b(?:ho\s+toh\s+(?:behtar|achha|acha|pehle\s+dikhana)|wala\s+design\s+pasand\s+hai|pasand\s+hai)[\s\S]*)$/i
+    ];
+    for (const rx of prefMarkers) {
+      const m = mandatoryText.match(rx);
+      if (m) {
+        const before = mandatoryText.slice(0, m.index).trim();
+        const pref = (m[1] !== undefined ? m[1] : m[0]).trim();
+        const hasExternalConstraint = Boolean(
+          (options.state && String(options.state).trim())
+          || (options.category && String(options.category).trim() && String(options.category).toLowerCase() !== 'all')
+          || options.minPrice != null
+          || options.maxPrice != null
+        );
+        if (before || hasExternalConstraint) {
+          mandatoryText = before;
+          preferenceText = pref;
+          break;
+        }
+      }
+    }
+
+    // 3. Extract state (explicit state first, then well-known craft city -> state)
+    let detectedState = null;
+    for (const [alias, canonical] of STATE_EXTRACTION_MAP) {
+      const rx = new RegExp('\\b' + escapeRegex(alias) + '\\b', 'i');
+      if (rx.test(mandatoryText)) {
+        detectedState = canonical;
+        mandatoryText = mandatoryText.replace(new RegExp(rx.source, 'ig'), ' ');
+        break;
+      }
+    }
+
+    if (!detectedState) {
+      for (const [city, canonicalState] of CITY_TO_STATE_MAP) {
+        const rx = new RegExp('\\b' + escapeRegex(city) + '\\b', 'i');
+        if (rx.test(mandatoryText)) {
+          detectedState = canonicalState;
+          break;
+        }
+      }
+    }
+
+    const tokenizeClause = (txt) => {
+      const words = String(txt || '')
+        .toLowerCase()
+        .replace(/[\u2018\u2019']/g, '')
+        .replace(/[^\w\s-]/g, ' ')
+        .replace(/-/g, ' ')
+        .split(/\s+/)
+        .map(t => t.trim())
+        .filter(Boolean);
+      const out = [];
+      for (const w of words) {
+        if (NEGATION_WORDS.has(w)) continue;
+        if (STOP_WORDS.has(w)) continue;
+        const stemmed = stemWord(w);
+        if (stemmed && !STOP_WORDS.has(stemmed) && stemmed.length >= 2) {
+          out.push(stemmed);
+        }
+      }
+      return [...new Set(out)];
+    };
+
+    const tokens = tokenizeClause(mandatoryText);
+    const preferenceTokens = tokenizeClause(preferenceText);
+
+    return {
+      detectedState,
+      mandatoryText: mandatoryText.replace(/\s+/g, ' ').trim(),
+      preferenceText: preferenceText.replace(/\s+/g, ' ').trim(),
+      tokens,
+      preferenceTokens,
+      excludedTokens
+    };
+  }
+
+  function expandTokenVariants(tok, vocab, idf) {
+    const variants = [{ term: tok, weight: 1.0, isTypo: false }];
+    const syns = BILINGUAL_SYNONYMS[tok] || [];
+    for (const s of syns) {
+      const stemmed = stemWord(s);
+      if (stemmed && stemmed !== tok) {
+        variants.push({ term: stemmed, weight: 0.85, isTypo: false });
+      }
+    }
+
+    const hasExactOrSyn = (idf && idf.has(tok)) || syns.some(s => idf && idf.has(stemWord(s)));
+    if (!hasExactOrSyn && tok.length >= 4 && Array.isArray(vocab)) {
+      const maxDist = tok.length >= 7 ? 2 : 1;
+      let bestTerm = null;
+      let bestDist = Infinity;
+      for (const v of vocab) {
+        if (Math.abs(v.length - tok.length) > maxDist) continue;
+        const d = damerauLevenshtein(tok, v);
+        if (d > 0 && d <= maxDist && d < bestDist) {
+          bestDist = d;
+          bestTerm = v;
+        }
+      }
+      if (bestTerm) {
+        variants.push({ term: bestTerm, weight: 0.8, isTypo: true });
+      }
+    }
+
+    return variants;
+  }
+
+  function itemMatchesExcludedTerms(item, excludedTokens) {
+    if (!excludedTokens || excludedTokens.length === 0) return false;
+    const identityWords = new Set([
+      ...splitAndStemText(item.name),
+      ...splitAndStemText(item.craft),
+      ...splitAndStemText(item.category)
+    ]);
+    return excludedTokens.some(t => identityWords.has(t));
+  }
+
+  function matchesHardConstraints(item, options, constraints, analysis) {
     if (!item || item.inStock === false) return false;
     if (constraints.impossibleRange) return false;
     if (!matchesPriceBounds(item.price, constraints)) return false;
 
-    if (options.state && String(options.state).trim()) {
-      const statePattern = escapeRegex(String(options.state).trim()).replace(/\b(and|&)\b/gi, '(and|&)');
+    const effectiveState = (options.state && String(options.state).trim())
+      ? String(options.state).trim()
+      : (analysis && analysis.detectedState ? analysis.detectedState : '');
+    if (effectiveState && effectiveState.toLowerCase() !== 'all') {
+      const statePattern = escapeRegex(effectiveState).replace(/\b(and|&)\b/gi, '(and|&)');
       const stateRegex = new RegExp(statePattern, 'i');
       if (!stateRegex.test(item.state || '')) return false;
+    }
+
+    if (analysis && itemMatchesExcludedTerms(item, analysis.excludedTokens)) {
+      return false;
     }
 
     if (options.region && String(options.region).trim() && String(options.region).toLowerCase() !== 'all regions') {
@@ -822,7 +1255,7 @@
    * 5. Weighted per-token field matches (+45 name, +38 craft, +28 geo, +20 category, +8 desc)
    * 6. Controlled spelling match penalty (-30 if via typo fallback)
    */
-  function scoreProductMatch(item, queryStr, tokens, isTypoMatch = false) {
+  function scoreProductMatch(item, queryStr, tokens, isTypoMatch = false, preferenceTokens = []) {
     const qNorm = String(queryStr || '').toLowerCase().replace(/\s+/g, ' ').trim();
     const nameLower = String(item.name || '').toLowerCase();
     const craftLower = String(item.craft || '').toLowerCase();
@@ -882,6 +1315,22 @@
       score = Math.max(1, score - 30);
     }
 
+    // Soft preference boost (never filters out mandatory matches)
+    if (Array.isArray(preferenceTokens) && preferenceTokens.length > 0) {
+      const itemTerms = new Set([
+        ...splitAndStemText(item.name),
+        ...splitAndStemText(item.craft),
+        ...splitAndStemText(item.category),
+        ...splitAndStemText(item.description)
+      ]);
+      for (const pt of preferenceTokens) {
+        const variants = [pt, ...(BILINGUAL_SYNONYMS[pt] || []).map(stemWord)].filter(Boolean);
+        if (variants.some(v => itemTerms.has(v))) {
+          score += 120;
+        }
+      }
+    }
+
     return score;
   }
 
@@ -893,7 +1342,7 @@
     return String(a._id || a.id || '').localeCompare(String(b._id || b.id || ''));
   }
 
-  function rankCatalogItems(items, queryStr, tokens, sort = 'relevance', isTypoMatch = false) {
+  function rankCatalogItems(items, queryStr, tokens, sort = 'relevance', isTypoMatch = false, preferenceTokens = []) {
     const list = [...items];
     if (sort === 'price-asc') {
       return list.sort((a, b) => (a.price || 0) - (b.price || 0) || stableTieBreak(a, b));
@@ -910,7 +1359,7 @@
 
     // Default / 'relevance' deterministic scoring
     return list
-      .map(item => ({ item, score: scoreProductMatch(item, queryStr, tokens, isTypoMatch) }))
+      .map(item => ({ item, score: scoreProductMatch(item, queryStr, tokens, isTypoMatch, preferenceTokens) }))
       .sort((a, b) => (b.score - a.score) || stableTieBreak(a.item, b.item))
       .map(entry => entry.item);
   }
@@ -986,9 +1435,20 @@
       mongoQuery.price = priceFilter;
     }
 
-    if (options.state && String(options.state).trim()) {
-      const statePattern = escapeRegex(String(options.state).trim()).replace(/\b(and|&)\b/gi, '(and|&)');
+    const analysis = analyzeSearchQuery(constraints.cleanedQuery, options);
+    const effectiveState = (options.state && String(options.state).trim())
+      ? String(options.state).trim()
+      : (analysis.detectedState || '');
+
+    if (effectiveState && effectiveState.toLowerCase() !== 'all') {
+      const statePattern = escapeRegex(effectiveState).replace(/\b(and|&)\b/gi, '(and|&)');
       mongoQuery.state = { $regex: statePattern, $options: 'i' };
+    }
+
+    if (analysis.excludedTokens.length > 0) {
+      const exclPat = analysis.excludedTokens.map(escapeRegex).join('|');
+      const exclRx = { $regex: '\\b(?:' + exclPat + ')', $options: 'i' };
+      mongoQuery.$nor = [{ name: exclRx }, { craft: exclRx }, { category: exclRx }];
     }
 
     if (options.region && String(options.region).trim() && String(options.region).toLowerCase() !== 'all regions') {
@@ -1040,21 +1500,27 @@
 
     const tokens = Array.isArray(options.overrideTokens)
       ? options.overrideTokens
-      : extractSearchTokens(constraints.cleanedQuery);
+      : analysis.tokens;
 
     const matchMode = options.tokenMatchMode === 'any' ? 'any' : 'all';
+    const buildBilingualPattern = (tok) => {
+      const syns = (BILINGUAL_SYNONYMS[tok] || []).map(stemWord).filter(Boolean);
+      const allTerms = [...new Set([tok, ...syns])];
+      return allTerms.map(tokenToPattern).join('|');
+    };
+
     if (tokens.length > 0) {
       if (matchMode === 'any') {
         const anyOr = [];
         for (const tok of tokens) {
-          const pat = tokenToPattern(tok);
+          const pat = buildBilingualPattern(tok);
           const rx = { $regex: pat, $options: 'i' };
-          anyOr.push({ name: rx }, { craft: rx }, { state: rx }, { category: rx });
+          anyOr.push({ name: rx }, { craft: rx }, { state: rx }, { category: rx }, { description: rx });
         }
         andOrClauses.push({ $or: anyOr });
       } else {
         for (const tok of tokens) {
-          const pat = tokenToPattern(tok);
+          const pat = buildBilingualPattern(tok);
           const rx = { $regex: pat, $options: 'i' };
           andOrClauses.push({
             $or: [
@@ -1105,39 +1571,129 @@
       .map(normalizeProduct)
       .filter(Boolean);
 
-    const hardFiltered = normalized.filter(item => matchesHardConstraints(item, options, constraints));
-    const tokens = extractSearchTokens(constraints.cleanedQuery);
+    const analysis = analyzeSearchQuery(constraints.cleanedQuery, options);
+    const hardFiltered = normalized.filter(item => matchesHardConstraints(item, options, constraints, analysis));
+    const tokens = analysis.tokens;
 
-    let directMatches = hardFiltered.filter(item => itemMatchesAllTokens(item, tokens));
-    let activeQueryStr = constraints.cleanedQuery;
+    let directMatches = [];
+    let activeQueryStr = analysis.mandatoryText || constraints.cleanedQuery;
     let activeTokens = tokens;
     let didYouMean = null;
     let isTypoFallback = false;
 
-    if (tokens.length > 0 && directMatches.length === 0) {
-      const vocab = buildCatalogVocabulary(normalized);
-      const spelling = suggestSpelling(constraints.cleanedQuery, vocab);
-      if (spelling.didYouMean) {
-        const typoMatches = hardFiltered.filter(item => itemMatchesAllTokens(item, spelling.correctedTokens));
-        if (typoMatches.length > 0) {
-          directMatches = typoMatches;
-          activeQueryStr = spelling.didYouMean;
-          activeTokens = spelling.correctedTokens;
+    if (tokens.length === 0) {
+      directMatches = hardFiltered;
+    } else {
+      const index = getOrBuildCatalogIndex(normalized);
+      const expandedTokens = tokens.map(t => ({ orig: t, variants: expandTokenVariants(t, index.vocab, index.idf) }));
+      const TYPE_NOUNS = new Set(PRODUCT_TYPE_GROUPS.flat());
+
+      const requiredIdentityTokens = expandedTokens.filter(et =>
+        !et.variants.some(v => TYPE_NOUNS.has(v.term))
+        && et.variants.some(v => !v.isTypo && (index.idf.get(v.term) || 0) >= 3.15)
+      );
+
+      const unknownModifierCount = expandedTokens.filter(et =>
+        et.variants.every(v => !index.idf.has(v.term))
+      ).length;
+
+      const requestedTypeGroup = PRODUCT_TYPE_GROUPS.find(grp =>
+        expandedTokens.some(et => et.variants.some(v => grp.includes(v.term)))
+      );
+
+      const matchedEntries = [];
+      let usedTypoExpansion = false;
+
+      for (const item of hardFiltered) {
+        const doc = index.docs.get(String(item.id || item._id));
+        if (!doc) continue;
+
+        // 1. Named Craft/Origin Identity Gate
+        if (requiredIdentityTokens.length > 0) {
+          const matchesAllIdentities = requiredIdentityTokens.every(et =>
+            et.variants.some(v => doc.tfMap.has(v.term))
+          );
+          if (!matchesAllIdentities) continue;
+        }
+
+        // 2. Weighted meaningful token coverage
+        let totalWeight = 0;
+        let matchedWeight = 0;
+        let matchedCount = 0;
+        let hasStrongIdentity = false;
+
+        for (const et of expandedTokens) {
+          const exactIdf = Math.max(...et.variants.filter(v => !v.isTypo).map(v => index.idf.get(v.term) || 1.5), 1.5);
+          totalWeight += exactIdf;
+          const exactHit = et.variants.some(v => !v.isTypo && doc.tfMap.has(v.term));
+          const typoHit = !exactHit && et.variants.some(v => v.isTypo && doc.tfMap.has(v.term));
+          if (exactHit || typoHit) {
+            matchedCount++;
+            matchedWeight += exactIdf;
+            if (typoHit) usedTypoExpansion = true;
+            if (!et.variants.some(v => TYPE_NOUNS.has(v.term)) && exactIdf >= 3.15) {
+              hasStrongIdentity = true;
+            }
+          }
+        }
+
+        if (matchedCount === 0) continue;
+        if (unknownModifierCount >= 2 && !hasStrongIdentity) continue;
+        if (unknownModifierCount > 0 && !hasStrongIdentity && matchedCount / tokens.length < 0.67) continue;
+
+        const weightedCov = totalWeight > 0 ? matchedWeight / totalWeight : 0;
+        const passes = tokens.length === 1
+          ? matchedCount === 1
+          : (hasStrongIdentity || weightedCov >= 0.45);
+        if (!passes) continue;
+
+        // 3. Product-type consistency guard
+        if (requestedTypeGroup && tokens.length >= 2) {
+          const titleCraftCat = new Set([
+            ...splitAndStemText(item.name),
+            ...splitAndStemText(item.craft),
+            ...splitAndStemText(item.category)
+          ]);
+          const hasType = requestedTypeGroup.some(t => titleCraftCat.has(t));
+          if (!hasType) continue;
+        }
+
+        matchedEntries.push({ item, weightedCov });
+      }
+
+      directMatches = matchedEntries.map(e => e.item);
+
+      if (usedTypoExpansion && directMatches.length > 0) {
+        isTypoFallback = true;
+        const vocab = buildCatalogVocabulary(normalized);
+        const spelling = suggestSpelling(activeQueryStr, vocab);
+        if (spelling.didYouMean) {
           didYouMean = spelling.didYouMean;
-          isTypoFallback = true;
-        } else {
-          // Check if corrected tokens yield related partial matches (e.g., state + broad descriptor)
-          const partialOnCorrected = selectRelatedProducts(hardFiltered, [], spelling.didYouMean, spelling.correctedTokens, 4);
-          if (partialOnCorrected.length > 0) {
-            didYouMean = spelling.didYouMean;
+        }
+      } else if (directMatches.length === 0) {
+        const vocab = buildCatalogVocabulary(normalized);
+        const spelling = suggestSpelling(activeQueryStr, vocab);
+        if (spelling.didYouMean) {
+          const typoMatches = hardFiltered.filter(item => itemMatchesAllTokens(item, spelling.correctedTokens));
+          if (typoMatches.length > 0) {
+            directMatches = typoMatches;
             activeQueryStr = spelling.didYouMean;
             activeTokens = spelling.correctedTokens;
+            didYouMean = spelling.didYouMean;
+            isTypoFallback = true;
+          } else {
+            const partialOnCorrected = selectRelatedProducts(hardFiltered, [], spelling.didYouMean, spelling.correctedTokens, 4);
+            if (partialOnCorrected.length > 0) {
+              didYouMean = spelling.didYouMean;
+              activeQueryStr = spelling.didYouMean;
+              activeTokens = spelling.correctedTokens;
+            }
           }
         }
       }
     }
 
-    const rankedDirect = rankCatalogItems(directMatches, activeQueryStr, activeTokens, sortMode, isTypoFallback);
+    const rankedDirect = rankCatalogItems(directMatches, activeQueryStr, activeTokens, sortMode, isTypoFallback, analysis.preferenceTokens);
     const total = rankedDirect.length;
 
     let paginated = rankedDirect;
@@ -1149,6 +1705,14 @@
     }
 
     const relatedProducts = selectRelatedProducts(hardFiltered, rankedDirect, activeQueryStr, activeTokens, 4);
+
+    if (!didYouMean && activeQueryStr) {
+      const vocab = buildCatalogVocabulary(normalized);
+      const rawSpelling = suggestSpelling(constraints.cleanedQuery, vocab);
+      if (rawSpelling.didYouMean && rawSpelling.didYouMean.toLowerCase() !== constraints.cleanedQuery.toLowerCase()) {
+        didYouMean = rawSpelling.didYouMean;
+      }
+    }
 
     return {
       count: paginated.length,
