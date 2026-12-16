@@ -225,8 +225,50 @@ app.use('/api/shipping', apiLimiter, require('./routes/shipping'));
 // Parampara Mitra Chatbot Endpoint
 app.use('/api/chat', apiLimiter, require('./routes/chat'));
 
-// Serve Static Frontend Files
-app.use(express.static(path.join(__dirname, '..')));
+// Guard private/internal repository files from static serving while keeping public shared UMD modules accessible
+const PUBLIC_BACKEND_SHARED_FILES = new Set([
+  '/backend/services/catalogService.js',
+  '/backend/services/shippingPolicy.js'
+]);
+const BLOCKED_STATIC_PREFIXES = [
+  '/.planning',
+  '/.git',
+  '/.github',
+  '/backend',
+  '/tests',
+  '/scripts',
+  '/scratch',
+  '/node_modules'
+];
+const BLOCKED_STATIC_EXACT = new Set([
+  '/PARAMPARA_PLAN.md',
+  '/PARAMPARA_Tracker.html',
+  '/PARAMPARA_Tracker',
+  '/TECH_STACK_EXPLAINER.md',
+  '/.env',
+  '/.vercelignore',
+  '/package.json',
+  '/package-lock.json',
+  '/vercel.json'
+]);
+
+app.use((req, res, next) => {
+  const cleanPath = (req.path || '/').replace(/\/+$/, '') || '/';
+  if (PUBLIC_BACKEND_SHARED_FILES.has(cleanPath)) {
+    return next();
+  }
+  if (
+    BLOCKED_STATIC_EXACT.has(cleanPath) ||
+    BLOCKED_STATIC_PREFIXES.some(prefix => cleanPath === prefix || cleanPath.startsWith(prefix + '/')) ||
+    /\.(bak|log|env)$/i.test(cleanPath)
+  ) {
+    return res.status(404).json({ message: 'Not found' });
+  }
+  return next();
+});
+
+// Serve Static Frontend Files (cleanUrls extension resolution matches Vercel behavior)
+app.use(express.static(path.join(__dirname, '..'), { extensions: ['html'] }));
 
 // Fallback to index.html for root
 app.get('/', (req, res) => {
