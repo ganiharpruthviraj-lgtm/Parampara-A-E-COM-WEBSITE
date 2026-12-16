@@ -42,7 +42,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   <!-- Tailwind CSS with Custom Royal Palette -->
   <link href="css/tailwind.css" rel="stylesheet"/>
   <script id="tailwind-config">
-    tailwind.config = {
+    if (typeof tailwind !== 'undefined') tailwind.config = {
       darkMode: "class",
       theme: {
         extend: {
@@ -213,6 +213,11 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   <!-- ─── MAIN SALON DOSSIER CONTENT ─── -->
   <main class="w-full flex-grow pb-28 lg:pb-0">
     <div class="max-w-7xl mx-auto px-4 sm:px-8 py-8 lg:py-12">
+
+      <div id="demo-checkout-notice" class="mb-6 px-4 py-3 rounded-lg bg-[#FFF8E7] border border-[#B8860B]/50 text-[#7A1521] text-xs sm:text-sm font-serif font-semibold flex items-center gap-2.5 shadow-xs" role="status">
+        <span class="material-symbols-outlined text-base text-[#B8860B]">info</span>
+        <span>Demo checkout — No real payment will be processed.</span>
+      </div>
 
       <!-- ─── UNIFIED IMPERIAL BANNER SEAL ─── -->
       <div class="mb-10 p-6 sm:p-8 rounded-xl bg-gradient-to-r from-[#FAF7F2] via-[#FDFBF7] to-[#FAF7F2] border border-[#B8860B]/30 shadow-sm relative overflow-hidden">
@@ -781,7 +786,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
                           <div class="absolute bottom-1.5 right-1.5 w-3.5 h-3.5 border-b-2 border-r-2 border-[#785600]"></div>
                           
                           <div class="relative w-44 h-44 sm:w-48 sm:h-48 overflow-hidden flex items-center justify-center bg-white">
-                            <img id="inline-youpi-qr-image" src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=upi://pay?pa=9901402758@yespop%26pn=Parampara+Royal+Heritage%26am=19790.00%26cu=INR" alt="Parampara QR Code Payment" class="w-full h-full object-contain block"/>
+                            <img id="inline-youpi-qr-image" src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22240%22%20viewBox%3D%220%200%20240%20240%22%3E%3Crect%20width%3D%22240%22%20height%3D%22240%22%20fill%3D%22%23ffffff%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%22124%22%20text-anchor%3D%22middle%22%20font-family%3D%22serif%22%20font-size%3D%2214%22%20fill%3D%22%231A1715%22%3EParampara%20Demo%20QR%3C%2Ftext%3E%3C%2Fsvg%3E" alt="Parampara QR Code Payment" class="w-full h-full object-contain block"/>
                             <!-- Central Brown Seal with Gold Rupee Symbol -->
                             <div class="absolute inset-0 m-auto w-9 h-9 rounded-full bg-[#311116] border-2 border-[#D4AF37] flex items-center justify-center shadow-md">
                               <span class="text-xs font-bold text-[#FDE68A]">₹</span>
@@ -972,7 +977,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
                   <!-- Dynamic QR Display -->
                   <div class="md:col-span-5 flex flex-col items-center justify-center text-center p-4 bg-[#FAF7F2] rounded-xl border border-[#E6DFD5]">
                     <div class="relative w-44 h-44 bg-white p-2.5 rounded-xl border-2 border-[#B8860B] shadow-md flex items-center justify-center">
-                      <img id="upi-dynamic-qr" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=upi://pay?pa=9901402758@yespop%26pn=Parampara+Heritage+Ateliers%26cu=INR" alt="Scan to Pay via UPI" class="w-full h-full object-contain" onerror="this.src='assets/parampara_logo_crest.webp'"/>
+                      <img id="upi-dynamic-qr" src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22240%22%20height%3D%22240%22%20viewBox%3D%220%200%20240%20240%22%3E%3Crect%20width%3D%22240%22%20height%3D%22240%22%20fill%3D%22%23ffffff%22%2F%3E%3Ctext%20x%3D%22120%22%20y%3D%22124%22%20text-anchor%3D%22middle%22%20font-family%3D%22serif%22%20font-size%3D%2214%22%20fill%3D%22%231A1715%22%3EParampara%20Demo%20QR%3C%2Ftext%3E%3C%2Fsvg%3E" alt="Scan to Pay via UPI" class="w-full h-full object-contain" onerror="this.src='assets/parampara_logo_crest.webp'"/>
                       <div class="absolute inset-0 m-auto w-9 h-9 rounded-full bg-white p-1 shadow-md flex items-center justify-center border border-[#B8860B]">
                         <img src="assets/parampara_logo_crest.webp" alt="Parampara" class="w-full h-full object-contain"/>
                       </div>

@@ -25,6 +25,9 @@ const crypto = require('crypto');
  * Checks whether live or valid test Razorpay API keys are configured.
  */
 function isRazorpayConfigured() {
+  if (process.env.ENABLE_LIVE_PAYMENTS !== 'true') {
+    return false;
+  }
   const keyId = process.env.RAZORPAY_KEY_ID;
   const keySecret = process.env.RAZORPAY_KEY_SECRET;
   return Boolean(

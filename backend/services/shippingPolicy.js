@@ -251,17 +251,28 @@
       return {
         isEmptyCart: true,
         grossSubtotal: 0,
+        grossSubtotalPaise: 0,
         discountAmount: 0,
+        discountPaise: 0,
         eligibleSubtotal: 0,
+        eligibleSubtotalPaise: 0,
         isFreeStandard: false,
         remainingForFree: FREE_SHIPPING_THRESHOLD_INR,
+        remainingForFreePaise: FREE_SHIPPING_THRESHOLD_PAISE,
         progressPercent: 0,
         transitTier: tierKey,
         transitFee: 0,
+        transitFeePaise: 0,
         packaging: packKey,
         packagingFee: 0,
+        packagingFeePaise: 0,
         isCod: Boolean(options.isCod),
         codFee: 0,
+        codFeePaise: 0,
+        taxPrice: 0,
+        taxPaise: 0,
+        artisanShare: 0,
+        artisanSharePaise: 0,
         totalPayable: 0,
         totalPayablePaise: 0
       };
@@ -277,7 +288,9 @@
     const packagingFeePaise = packSpec.feePaise;
     const isCod = Boolean(options.isCod);
     const codFeePaise = isCod ? COD_SURCHARGE_PAISE : 0;
-    const totalPayablePaise = std.eligibleSubtotalPaise + transitFeePaise + packagingFeePaise + codFeePaise;
+    const taxPaise = 0;
+    const artisanSharePaise = Math.round(std.eligibleSubtotalPaise * 0.70);
+    const totalPayablePaise = std.eligibleSubtotalPaise + transitFeePaise + packagingFeePaise + codFeePaise + taxPaise;
 
     return {
       isEmptyCart: false,
@@ -302,6 +315,10 @@
       isCod,
       codFee: fromPaise(codFeePaise),
       codFeePaise,
+      taxPrice: 0,
+      taxPaise,
+      artisanShare: fromPaise(artisanSharePaise),
+      artisanSharePaise,
       totalPayable: fromPaise(totalPayablePaise),
       totalPayablePaise
     };

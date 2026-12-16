@@ -1,3 +1,36 @@
+function generateLocalDemoQrDataUri(text, size = 180) {
+  const n = 21;
+  const s = String(text || 'PARAMPARA_DEMO_UPI');
+  let seed = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    seed ^= s.charCodeAt(i);
+    seed = Math.imul(seed, 16777619);
+  }
+  const rects = [];
+  const cell = size / n;
+  const inFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+  const drawFinder = (r0, c0) => {
+    for (let dr = 0; dr < 7; dr++) {
+      for (let dc = 0; dc < 7; dc++) {
+        if (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)) {
+          rects.push(`<rect x="${(c0 + dc) * cell}" y="${(r0 + dr) * cell}" width="${cell}" height="${cell}"/>`);
+        }
+      }
+    }
+  };
+  drawFinder(0, 0); drawFinder(0, n - 7); drawFinder(n - 7, 0);
+  let state = seed >>> 0;
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (inFinder(r, c)) continue;
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      if ((state >>> 31) === 1) rects.push(`<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}"/>`);
+    }
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="#ffffff"/><g fill="#1A1715">${rects.join('')}</g></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
 /**
  * ============================================================================
  * FILE: js/youpi.js
@@ -307,12 +340,12 @@
       }
 
       // Build official NPCI standard UPI URI
-      const upiUri = `upi://pay?pa=${encodeURIComponent(session.merchantVpa)}&pn=${encodeURIComponent(session.merchantName)}&am=${session.amount}&cu=INR&tr=${encodeURIComponent(session.orderId)}&tn=${encodeURIComponent('GI Artisan Order #' + session.orderId)}`;
+      const upiUri = `parampara-demo://simulated-checkout?amount=${session.amount || 0}&note=Demo+Only`;
 
       // Update QR Code Image
       const qrImg = document.getElementById('youpi-qr-image');
       if (qrImg) {
-        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(upiUri)}`;
+        qrImg.src = generateLocalDemoQrDataUri(upiUri, 240);
       }
 
       // Update Intent App Links

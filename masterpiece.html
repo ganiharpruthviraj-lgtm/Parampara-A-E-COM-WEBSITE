@@ -140,7 +140,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     <!-- Left Column: Product Photography & Optional Genuine Gallery -->
     <div class="order-1 w-full">
      <div class="mp-media-stage shadow-lg" id="mp-media-stage">
-      <img decoding="async" alt="Parampara Heritage Masterpiece" class="opacity-100" id="main-product-image" src="https://images.unsplash.com/photo-1610701596007-11502861dcfa?ixlib=rb-4.0.3&amp;auto=format&amp;fit=crop&amp;w=800&amp;q=80" loading="eager"/>
+      <img decoding="async" alt="Parampara Heritage Masterpiece" class="opacity-100" id="main-product-image" onerror="this.onerror=null;this.src='assets/products/heritage_craft_placeholder.svg';" src="https://images.unsplash.com/photo-1610701596007-11502861dcfa?ixlib=rb-4.0.3&amp;auto=format&amp;fit=crop&amp;w=800&amp;q=80" loading="eager"/>
      </div>
      <div id="product-gallery-thumbs" class="mp-gallery-thumbs hidden" role="group" aria-label="Product image gallery"></div>
     </div>
@@ -744,7 +744,7 @@ document.addEventListener('DOMContentLoaded', () => {
   <aside id="mobile-bottom-action-bar" aria-label="Quick Purchase Action Bar" class="fixed bottom-0 left-0 right-0 z-40 bg-[#FAF9F6]/95 dark:bg-[#1C1C1C]/95 backdrop-blur-md border-t border-[#EADBCC] shadow-[0_-8px_30px_rgba(0,0,0,0.12)] px-4 py-2.5 flex md:hidden items-center justify-between gap-3 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))]">
     <!-- Left: Item Meta & Price -->
     <div class="flex items-center gap-2.5 min-w-0 flex-1">
-      <img id="mobile-bar-thumb" src="https://images.unsplash.com/photo-1610701596007-11502861dcfa?ixlib=rb-4.0.3&amp;auto=format&amp;fit=crop&amp;w=200&amp;q=80" alt="Masterpiece" class="w-11 h-11 rounded-lg object-cover border border-[#EADBCC] flex-shrink-0" loading="lazy"/>
+      <img id="mobile-bar-thumb" onerror="this.onerror=null;this.src='assets/products/heritage_craft_placeholder.svg';" src="https://images.unsplash.com/photo-1610701596007-11502861dcfa?ixlib=rb-4.0.3&amp;auto=format&amp;fit=crop&amp;w=200&amp;q=80" alt="Masterpiece" class="w-11 h-11 rounded-lg object-cover border border-[#EADBCC] flex-shrink-0" loading="lazy"/>
       <div class="min-w-0 flex-1">
         <div class="text-[0.70rem] font-bold text-brand-red uppercase tracking-wider flex items-center gap-1 truncate" id="mobile-bar-state">
           <i class="fa-solid fa-award text-[10px] text-brand-gold"></i> Heritage Certified

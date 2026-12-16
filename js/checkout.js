@@ -50,9 +50,19 @@ let currentPayMethod = 'youpi';
 let verifiedInlineUtr = null;
 let selectedTransit = 'standard'; // 'standard' | 'express' | 'white_glove'
 let selectedPackaging = 'lokta_paper'; // 'lokta_paper' | 'silk_coffer' (optional add-on)
-let promoApplied = true; // Default promo HERITAGE10 active as shown in Stitch design
-let activePromoCode = 'HERITAGE10';
-let promoDiscountRate = 0.10;
+let promoApplied = false;
+let activePromoCode = '';
+let promoDiscountRate = 0;
+try {
+  const savedPromo = (localStorage.getItem('parampara_promo') || '').trim().toUpperCase();
+  const sp = window.ParamparaShippingPolicy;
+  const promoRates = (sp && sp.PROMO_RATES) || { ARTISAN10: 10, HERITAGE10: 10, HERITAGE15: 15, PATRON10: 10, PARAMPARA: 10, ROYAL20: 20 };
+  if (savedPromo && promoRates[savedPromo]) {
+    promoApplied = true;
+    activePromoCode = savedPromo;
+    promoDiscountRate = promoRates[savedPromo] / 100;
+  }
+} catch (e) {}
 let activeOrderData = null;
 let activeZoneEstimate = { zoneLabel: 'National', standardDays: '4–6 Business Days', expressDays: '2–3 Business Days', whiteGloveDays: '2–3 Business Days', fromApi: false };
 
@@ -399,7 +409,7 @@ function recalculate() {
   const transitFee = quote.transitFee;
   const codFee = quote.codFee;
   const totalPayable = quote.totalPayable;
-  const artisanPayout = Math.round(craftSubtotal * 0.70);
+  const artisanPayout = quote.artisanShare !== undefined ? quote.artisanShare : Math.round(quote.eligibleSubtotal * 0.70);
 
   // Update Subtotal
   const subEl = document.getElementById('price-subtotal');
@@ -964,6 +974,39 @@ window.simulateRzpFailure = function() {
   }, 600);
 };
 
+function generateLocalDemoQrDataUri(text, size = 180) {
+  const n = 21;
+  const s = String(text || 'PARAMPARA_DEMO_UPI');
+  let seed = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    seed ^= s.charCodeAt(i);
+    seed = Math.imul(seed, 16777619);
+  }
+  const rects = [];
+  const cell = size / n;
+  const inFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+  const drawFinder = (r0, c0) => {
+    for (let dr = 0; dr < 7; dr++) {
+      for (let dc = 0; dc < 7; dc++) {
+        if (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)) {
+          rects.push(`<rect x="${(c0 + dc) * cell}" y="${(r0 + dr) * cell}" width="${cell}" height="${cell}"/>`);
+        }
+      }
+    }
+  };
+  drawFinder(0, 0); drawFinder(0, n - 7); drawFinder(n - 7, 0);
+  let state = seed >>> 0;
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (inFinder(r, c)) continue;
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      if ((state >>> 31) === 1) rects.push(`<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}"/>`);
+    }
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="#ffffff"/><g fill="#1A1715">${rects.join('')}</g></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
 window.updateUpiQr = function() {
   const quote = getCheckoutQuote();
   const total = quote.totalPayable;
@@ -972,10 +1015,10 @@ window.updateUpiQr = function() {
   const qrAmountEl = document.getElementById('upi-qr-amount-text');
   if (qrAmountEl) qrAmountEl.textContent = `Scan & Authorize ${formatINR(total)}`;
 
-  const upiUri = `upi://pay?pa=9901402758@yespop&pn=Parampara%20Heritage%20Ateliers&am=${total}&cu=INR&tn=Royal%20Patron%20Order`;
+  const upiUri = `parampara-demo://simulated-checkout?amount=${total}&note=Demo+Only`;
 
   if (qrImg) {
-    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(upiUri)}`;
+    qrImg.src = generateLocalDemoQrDataUri(upiUri, 180);
   }
 
   // Sync Stitch Inline Panel
@@ -984,12 +1027,12 @@ window.updateUpiQr = function() {
 
   const inlineQrImg = document.getElementById('inline-youpi-qr-image');
   if (inlineQrImg) {
-    inlineQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(upiUri)}`;
+    inlineQrImg.src = generateLocalDemoQrDataUri(upiUri, 240);
   }
 
   ['gpay', 'phonepe', 'paytm', 'bhim', 'cred'].forEach(app => {
     const el = document.getElementById(`inline-app-${app}`);
-    if (el) el.href = upiUri;
+    if (el) { el.href = '#demo-payment-disabled'; el.setAttribute('aria-disabled', 'true'); }
   });
 };
 

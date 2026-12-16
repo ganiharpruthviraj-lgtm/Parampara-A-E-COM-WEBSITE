@@ -204,7 +204,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
           </div>
 
           <div class="flex justify-between text-gray-600">
-            <span>Estimated GST (3% Handicraft Rate)</span>
+            <span>Demo Pricing (No Separate GST)</span>
             <span class="font-semibold text-[#1A1715]" id="cart-summary-tax">₹ 0</span>
           </div>
 
@@ -257,7 +257,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     let cart = [];
     let promoDiscountPercent = 0;
     let activePromoCode = '';
-    const GST_RATE = 0.03;
+    const GST_RATE = 0;
     const ShippingPolicy = window.ParamparaShippingPolicy;
     const PROMO_CODES = (ShippingPolicy && ShippingPolicy.PROMO_RATES) || {
       'ARTISAN10': 10,
@@ -267,6 +267,13 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
       'PARAMPARA': 10,
       'ROYAL20': 20
     };
+    try {
+      const savedPromo = (localStorage.getItem('parampara_promo') || '').trim().toUpperCase();
+      if (savedPromo && PROMO_CODES[savedPromo]) {
+        activePromoCode = savedPromo;
+        promoDiscountPercent = PROMO_CODES[savedPromo];
+      }
+    } catch (e) {}
 
     function loadCart() {
       try {
@@ -321,6 +328,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
       if (!code) {
         promoDiscountPercent = 0;
         activePromoCode = '';
+        try { localStorage.removeItem('parampara_promo'); } catch (e) {}
         msg.classList.add('hidden');
         renderCart();
         return;
@@ -329,6 +337,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
       if (PROMO_CODES[code]) {
         promoDiscountPercent = PROMO_CODES[code];
         activePromoCode = code;
+        try { localStorage.setItem('parampara_promo', code); } catch (e) {}
         msg.textContent = `✓ Code applied! ${promoDiscountPercent}% heritage discount active.`;
         msg.className = 'text-[11px] mt-1.5 font-medium text-emerald-700 block';
       } else {
@@ -380,7 +389,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
           <div class="p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div class="flex items-center gap-4 w-full sm:w-auto">
               <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden bg-[#FAF7F2] border border-[#EADBCC] flex-shrink-0">
-                <img src="${img}" alt="${item.name || 'Craft'}" class="w-full h-full object-cover" onerror="this.src='assets/parampara_logo.webp'" loading="lazy"/>
+                <img src="${img}" alt="${item.name || 'Craft'}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='assets/products/heritage_craft_placeholder.svg';" loading="lazy"/>
               </div>
               <div class="flex-grow">
                 <span class="text-[9px] font-bold uppercase tracking-wider text-[#B8860B] bg-[#FAF7F2] px-2 py-0.5 rounded-full border border-[#EADBCC]">
@@ -419,17 +428,20 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
       }).join('');
 
       // Calculations in integer paise via shared shippingPolicy
-      const shipQuote = ShippingPolicy.calculateStandardShipping({
+      const shipQuote = ShippingPolicy.calculateOrderQuote({
         subtotal,
-        promoCode: activePromoCode || undefined
+        promoCode: activePromoCode || undefined,
+        transitTier: 'standard',
+        packaging: 'none',
+        isCod: false
       });
       const discount = shipQuote.discountAmount;
       const discountedSubtotal = shipQuote.eligibleSubtotal;
-      const isFreeShipping = shipQuote.isFree;
-      const shipping = shipQuote.shippingFee;
-      const gst = Math.round(discountedSubtotal * GST_RATE);
-      const totalPayable = Number((discountedSubtotal + shipping + gst).toFixed(2));
-      const artisanShare = Math.round(discountedSubtotal * 0.70);
+      const isFreeShipping = shipQuote.isFreeStandard;
+      const shipping = shipQuote.transitFee;
+      const gst = shipQuote.taxPrice || 0;
+      const totalPayable = shipQuote.totalPayable;
+      const artisanShare = shipQuote.artisanShare;
 
       // Shipping progress meter
       const meterText = document.getElementById('shipping-threshold-text');

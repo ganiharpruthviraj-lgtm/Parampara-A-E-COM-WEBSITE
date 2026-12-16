@@ -935,7 +935,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
               <i class="fa-regular fa-heart"></i>
             </button>
           </div>
-          <img decoding="async" src="${escapeHtml(p.imageUrl || p.image)}" alt="${escapeHtml(p.name)}" loading="lazy">
+          <img decoding="async" src="${escapeHtml(p.imageUrl || p.image || 'assets/products/heritage_craft_placeholder.svg')}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.onerror=null;this.src='assets/products/heritage_craft_placeholder.svg';">
         </div>
         <div class="product-card-body">
           <p class="product-state">${escapeHtml(p.state)}</p>

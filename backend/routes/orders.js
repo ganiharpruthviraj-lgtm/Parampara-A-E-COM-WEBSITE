@@ -152,18 +152,13 @@ router.post('/', orderValidation, handleValidation, async (req, res) => {
         name: authoritativeName,
         qty: qtyNum,
         price: authoritativeUnitPrice,
-        image: trustedRecord.image || trustedRecord.imageUrl || rawItem.image || rawItem.imageUrl || 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61',
+        image: trustedRecord.image || trustedRecord.imageUrl || rawItem.image || rawItem.imageUrl || 'assets/products/heritage_craft_placeholder.svg',
         product: prodId,
-        artisanPayoutAmount: rawItem.artisanPayoutAmount || Math.round((authoritativeUnitPrice * qtyNum) * 0.7)
+        artisanPayoutAmount: Math.round((authoritativeUnitPrice * qtyNum) * 0.70)
       });
     }
 
-    let taxPaise = 0;
-    try {
-      taxPaise = shippingPolicy.toPaise(taxPrice === undefined ? 0 : taxPrice, 'taxPrice');
-    } catch (taxErr) {
-      return res.status(400).json({ message: taxErr.message });
-    }
+    const taxPaise = 0;
 
     let quoteInputDiscount;
     if (discountPrice !== undefined && discountPrice !== null && discountPrice !== '') {
@@ -188,7 +183,7 @@ router.post('/', orderValidation, handleValidation, async (req, res) => {
       quote = shippingPolicy.calculateOrderQuote({
         items: resolvedItems,
         promoCode,
-        discountAmount: quoteInputDiscount,
+        // Server-authoritative discount only via promoCode
         transitTier: effectiveTier,
         packaging: effectivePackaging,
         isCod: effectiveCod
@@ -197,7 +192,21 @@ router.post('/', orderValidation, handleValidation, async (req, res) => {
       return res.status(400).json({ message: quoteErr.message });
     }
 
-    const authoritativeTotalPaise = quote.totalPayablePaise + taxPaise;
+    const authoritativeTotalPaise = quote.totalPayablePaise;
+    if (quote.grossSubtotalPaise > 0) {
+      let allocatedPaise = 0;
+      for (let i = 0; i < resolvedItems.length; i++) {
+        const it = resolvedItems[i];
+        const linePaise = Math.round(it.price * 100) * it.qty;
+        if (i === resolvedItems.length - 1) {
+          it.artisanPayoutAmount = shippingPolicy.fromPaise(Math.max(0, quote.artisanSharePaise - allocatedPaise));
+        } else {
+          const sharePaise = Math.round((linePaise / quote.grossSubtotalPaise) * quote.artisanSharePaise);
+          allocatedPaise += sharePaise;
+          it.artisanPayoutAmount = shippingPolicy.fromPaise(sharePaise);
+        }
+      }
+    }
 
     if (discountPrice !== undefined && discountPrice !== null && discountPrice !== '' && promoCode) {
       const clientDiscPaise = shippingPolicy.toPaise(discountPrice, 'discountPrice');
@@ -235,7 +244,11 @@ router.post('/', orderValidation, handleValidation, async (req, res) => {
       } catch (totErr) {
         return res.status(400).json({ message: totErr.message });
       }
-      if (Math.abs(clientTotalPaise - authoritativeTotalPaise) > 100) {
+      let legacyTaxPaise = 0;
+      try { if (taxPrice !== undefined && taxPrice !== null && taxPrice !== '') legacyTaxPaise = shippingPolicy.toPaise(taxPrice, 'taxPrice'); } catch (e) {}
+      const matchesAuthoritative = Math.abs(clientTotalPaise - authoritativeTotalPaise) <= 100;
+      const matchesLegacyTaxOnly = legacyTaxPaise > 0 && Math.abs(clientTotalPaise - (authoritativeTotalPaise + legacyTaxPaise)) <= 100;
+      if (!matchesAuthoritative && !matchesLegacyTaxOnly) {
         return res.status(409).json({
           success: false,
           code: 'ORDER_TOTAL_MISMATCH',
@@ -261,7 +274,7 @@ router.post('/', orderValidation, handleValidation, async (req, res) => {
       } catch (err) {}
     }
 
-    const calculatedArtisanContribution = calculateArtisanPayout(resolvedItems);
+    const calculatedArtisanContribution = quote.artisanShare;
 
     const orderData = {
       user: userId,
@@ -1145,7 +1158,7 @@ async function handleArtisanPayout(req, res) {
 
     if (order) {
       if (!payoutAmount) {
-        payoutAmount = order.artisanSupportContribution || Math.round((order.totalPrice || 0) * 0.7);
+        payoutAmount = (order.artisanSupportContribution !== undefined && order.artisanSupportContribution !== null) ? order.artisanSupportContribution : Math.round(Math.max(0, (order.itemsPrice || 0) - (order.discountPrice || 0)) * 0.70);
       }
       if (order.orderItems && order.orderItems[0]?.artisanName) {
         artisanName = order.orderItems[0].artisanName;
@@ -1153,7 +1166,7 @@ async function handleArtisanPayout(req, res) {
     }
 
     if (!payoutAmount || payoutAmount <= 0) {
-      payoutAmount = 3360; // fallback standard amount
+      return res.status(400).json({ success: false, message: 'Unable to determine positive artisan payout amount for this order.' });
     }
 
     const payoutResult = await razorpayService.disburseArtisanPayout({
@@ -1252,7 +1265,7 @@ async function handleRazorpayWebhook(req, res) {
         };
 
         // Automatically trigger 70% artisan disbursement
-        const artisanShare = matchedOrder.artisanSupportContribution || Math.round((matchedOrder.totalPrice || 0) * 0.7);
+        const artisanShare = (matchedOrder.artisanSupportContribution !== undefined && matchedOrder.artisanSupportContribution !== null) ? matchedOrder.artisanSupportContribution : Math.round(Math.max(0, (matchedOrder.itemsPrice || 0) - (matchedOrder.discountPrice || 0)) * 0.70);
         const payout = await razorpayService.disburseArtisanPayout({
           orderId: matchedOrder._id || orderRef,
           amount: artisanShare,
