@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet"/>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="css/tailwind.css" rel="stylesheet"/>
 
   <style>
     :root {
@@ -77,6 +77,9 @@
       border-color: #1A1715;
     }
   </style>
+  <style id="step10-responsive-guard">
+    html, body { overflow-x: hidden; max-width: 100%; }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -114,7 +117,7 @@
         <span class="text-white/30">•</span>
         <div class="flex items-center gap-1.5 text-gray-300">
           <i class="fa-solid fa-vial-circle-check text-xs text-emerald-400"></i>
-          <span>Jest Tests: <strong class="text-white font-mono">73 / 73 Passed</strong></span>
+          <span>Jest Tests: <strong class="text-white font-mono">168 / 168 Passed (17 Suites · Local Run 2026-12-16)</strong></span>
         </div>
         <span class="text-white/30">•</span>
         <div class="flex items-center gap-1.5 text-gray-300">
@@ -125,6 +128,36 @@
     </div>
   </section>
 
+  <!-- VERIFIED ARCHITECTURE & SCOPE SUMMARY (Step 10) -->
+  <section id="step10-architecture-summary" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 mb-8">
+    <div class="bg-white rounded-2xl p-6 sm:p-8 border border-[#EADBCC] shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#EADBCC] pb-4 mb-6">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-[#800000]">Verified Engineering Scope</span>
+          <h2 class="text-2xl font-serif font-bold text-[#1A1715]">Architecture, AI Transparency &amp; Test Methodology</h2>
+        </div>
+        <span class="text-xs font-mono bg-[#FAF7F2] px-3 py-1 rounded border border-[#EADBCC] text-gray-700">Branch: fix/parampara-shop · Local Verification: 2026-12-16</span>
+      </div>
+      <div class="grid md:grid-cols-2 gap-6 text-sm text-gray-700">
+        <div>
+          <h3 class="font-bold text-[#1A1715] mb-1">Problem &amp; Proposed Solution</h3>
+          <p class="mb-4">Indian craft heritage marketplaces often lack verifiable craft metadata and transparent artisan economics. PARAMPARA pairs a curated 95-item GI catalog and 58 artisan dossiers with rule-based shopping discovery and deterministic craft provenance lookup.</p>
+          <h3 class="font-bold text-[#1A1715] mb-1">Platform Architecture &amp; Tech Stack</h3>
+          <p class="mb-4">Static HTML/Tailwind/Vanilla JS storefront served alongside a Node.js + Express REST API, Mongoose/MongoDB (with local JSON catalog fallback), and Jest + Supertest + Playwright verification.</p>
+          <h3 class="font-bold text-[#1A1715] mb-1">Search &amp; Recommendation Engine</h3>
+          <p>Shared <code class="bg-[#FAF7F2] px-1 rounded">catalogService.js</code> executes budget parsing, strict/inclusive price bounds, deterministic relevance ranking, typo suggestions, and URL-synced filters.</p>
+        </div>
+        <div>
+          <h3 class="font-bold text-[#1A1715] mb-1">Mitra &amp; Saathi Capabilities (Current)</h3>
+          <p class="mb-4"><strong>Mitra:</strong> Rule-based conversational product discovery, budget parsing, and per-session context. <strong>Saathi:</strong> Product-ID context resolution, deterministic knowledge lookup, traceable source references, and illustrative 70% pre-discount artisan share estimates (not live vector DBs or LLMs).</p>
+          <h3 class="font-bold text-[#1A1715] mb-1">Testing Scope vs. Production Monitoring</h3>
+          <p class="mb-4">The 168 tests across 17 suites reflect local Jest runs (<code class="bg-[#FAF7F2] px-1 rounded">npm test -- --runInBand</code>) on isolated test data; live uptime is reported separately by <code class="bg-[#FAF7F2] px-1 rounded">/api/health</code>.</p>
+          <h3 class="font-bold text-[#1A1715] mb-1">Current Limitations &amp; Planned Improvements</h3>
+          <p>70% artisan share in <code class="bg-[#FAF7F2] px-1 rounded">orders.js</code> uses pre-discount gross item prices; semantic RAG/LLM integration and live CI badge automation are planned future milestones.</p>
+        </div>
+      </div>
+    </div>
+  </section>
   <!-- KPI SUMMARY CARDS -->
   <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 relative z-20">
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
@@ -144,7 +177,7 @@
           <i class="fa-solid fa-shield-halved text-emerald-600"></i>
         </div>
         <div class="text-3xl font-extrabold text-emerald-700 font-sora">100%</div>
-        <div class="text-xs text-gray-500 mt-1">8 / 8 Suites Green (88 Tests)</div>
+        <div class="text-xs text-gray-500 mt-1">17 / 17 Local Suites (168 Tests · 0 Failed · 0 Skipped · 2026-12-16)</div>
       </div>
       <!-- KPI 3 -->
       <div class="bg-white rounded-2xl p-5 border border-[#EADBCC] shadow-md">
@@ -153,7 +186,7 @@
           <i class="fa-solid fa-envelope-open-text text-sky-600"></i>
         </div>
         <div class="text-3xl font-extrabold text-sky-700 font-sora">100%</div>
-        <div class="text-xs text-gray-500 mt-1">All 28 States &amp; 8 UTs</div>
+        <div class="text-xs text-gray-500 mt-1">30 Directory Regions (28 States · 2 UTs)</div>
       </div>
       <!-- KPI 4 -->
       <div class="bg-white rounded-2xl p-5 border border-[#EADBCC] shadow-md">
@@ -162,7 +195,7 @@
           <i class="fa-solid fa-hand-holding-dollar text-[#800000]"></i>
         </div>
         <div class="text-3xl font-extrabold text-[#800000] font-sora">70%</div>
-        <div class="text-xs text-gray-500 mt-1">Direct Bank Disbursement</div>
+        <div class="text-xs text-gray-500 mt-1">Illustrative Pre-Discount Policy Share</div>
       </div>
     </div>
   </section>
@@ -336,7 +369,7 @@
             <div class="flex flex-wrap gap-1.5 mb-4">
               <span class="text-[10px] bg-red-50 text-red-800 font-semibold px-2 py-0.5 rounded">Razorpay Checkout</span>
               <span class="text-[10px] bg-amber-50 text-amber-800 font-semibold px-2 py-0.5 rounded">RazorpayX Payout</span>
-              <span class="text-[10px] bg-emerald-50 text-emerald-800 font-semibold px-2 py-0.5 rounded">12/12 Tests</span>
+              <span class="text-[10px] bg-emerald-50 text-emerald-800 font-semibold px-2 py-0.5 rounded">shipping.test.js</span>
             </div>
           </div>
           <div class="pt-4 border-t border-[#F2ECE4] flex items-center justify-between">
@@ -363,7 +396,7 @@
             <div class="flex flex-wrap gap-1.5 mb-4">
               <span class="text-[10px] bg-sky-50 text-sky-800 font-semibold px-2 py-0.5 rounded">19,000+ PIN Codes</span>
               <span class="text-[10px] bg-indigo-50 text-indigo-800 font-semibold px-2 py-0.5 rounded">Speed Post AWB</span>
-              <span class="text-[10px] bg-emerald-50 text-emerald-800 font-semibold px-2 py-0.5 rounded">10/10 Tests</span>
+              <span class="text-[10px] bg-emerald-50 text-emerald-800 font-semibold px-2 py-0.5 rounded">orders.test.js</span>
             </div>
           </div>
           <div class="pt-4 border-t border-[#F2ECE4] flex items-center justify-between">
@@ -391,7 +424,7 @@
               <span class="text-[10px] bg-amber-50 text-amber-800 font-semibold px-2 py-0.5 rounded">Fast2SMS</span>
               <span class="text-[10px] bg-purple-50 text-purple-800 font-semibold px-2 py-0.5 rounded">Twilio</span>
               <span class="text-[10px] bg-sky-50 text-sky-800 font-semibold px-2 py-0.5 rounded">Mobile OTP Auth</span>
-              <span class="text-[10px] bg-emerald-50 text-emerald-800 font-semibold px-2 py-0.5 rounded">15/15 Tests</span>
+              <span class="text-[10px] bg-emerald-50 text-emerald-800 font-semibold px-2 py-0.5 rounded">auth.test.js</span>
             </div>
           </div>
           <div class="pt-4 border-t border-[#F2ECE4] flex items-center justify-between">
@@ -461,7 +494,7 @@
           <p class="text-xs text-gray-500 mt-1">Audit status of external APIs, fallbacks, and credentials.</p>
         </div>
         <span class="text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1 rounded-full font-semibold">
-          100% Graceful Fallback Guaranteed
+          Local JSON Catalog Fallback
         </span>
       </div>
 
@@ -551,10 +584,10 @@
               <td class="py-3.5 px-4 font-bold text-[#1A1715]">
                 <i class="fa-solid fa-brain text-[#D4AF37] mr-2"></i> Saathi Cultural AI
               </td>
-              <td class="py-3.5 px-4 font-medium text-gray-700">Domain-Grounded RAG</td>
+              <td class="py-3.5 px-4 font-medium text-gray-700">Deterministic Context Lookup</td>
               <td class="py-3.5 px-4">
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> Active (RAG Engine)
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> Rule-Based (Planned: Semantic RAG)
                 </span>
               </td>
               <td class="py-3.5 px-4 text-gray-600">Curated GI dossiers &amp; 70% economics calculator</td>

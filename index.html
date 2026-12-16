@@ -47,15 +47,39 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   </script>
   <!-- Google Identity Services SDK (Flaw 3) -->
   <script async defer src="https://accounts.google.com/gsi/client"></script>
-  <script src="https://cdn.tailwindcss.com">
-  </script>
+  <link href="css/tailwind.css" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400..700;1,400..700&amp;family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&amp;display=swap" rel="stylesheet">
    </link>
   </link>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet"/>
   <link href="css/index.css" rel="stylesheet"/>
- </head>
+ <style id="step08-map-a11y">
+  #india-map-container svg path[id^="IN-"] {
+    transition: fill 0.22s ease, stroke 0.22s ease, stroke-width 0.22s ease;
+    cursor: pointer;
+    outline: none;
+  }
+  #india-map-container svg path[id^="IN-"]:hover,
+  #india-map-container svg path[id^="IN-"]:focus-visible,
+  #india-map-container svg path[id^="IN-"].map-path-active {
+    fill: #7A1521 !important;
+    stroke: #B8860B !important;
+    stroke-width: 1.5px !important;
+  }
+  #map-region-directory a:focus-visible,
+  #india-map-container svg path[id^="IN-"]:focus-visible {
+    outline: 2px solid #7A1521;
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #india-map-container svg path[id^="IN-"], #map-tooltip, #map-region-directory a {
+      transition: none !important;
+    }
+  }
+</style>
+  <script src="js/regionsData.js"></script>
+</head>
  <body class="h-full bg-white relative">
   <!-- Cinematic Preloader -->
   <div class="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--dark-background-color)] transition-opacity duration-1000" id="preloader">
@@ -188,7 +212,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
             <div class="absolute -left-1.5 -top-1.5 w-3 h-3 bg-[#b22b1d] rounded-full border-2 border-white">
             </div>
             <span class="font-label text-xs tracking-[0.2em] uppercase text-[var(--primary-color)] font-bold">
-             28 States, 28 Masterpieces
+             28 States &amp; 2 UTs, 95 Masterpieces
             </span>
            </div>
            <!-- Headline -->
@@ -207,7 +231,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
            </h1>
            <!-- Subheadline -->
            <p class="font-body text-base sm:text-lg text-[var(--gray-text-color)] mb-4 lg:mb-10 max-w-md leading-relaxed border-l-4 border-[var(--primary-color)]/40 pl-6 py-2 animate-slide-up delay-200">
-            Discover the single most iconic handcrafted treasure from each of India's 28 states. Authenticity you can feel, heritage you can own.
+            Discover iconic handcrafted treasures from 28 states and 2 union territories of India. Documented provenance you can explore, heritage you can own.
            </p>
           </div>
           <!-- Bottom Actions & Stats Block (Mobile: order-3) -->
@@ -247,11 +271,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
              </p>
             </div>
             <div class="text-center group cursor-default transition-transform duration-300 hover:scale-110">
-             <p class="font-display text-3xl font-bold text-[#b22b1d] mb-1">
-              500+
-             </p>
-             <p class="font-label text-[10px] text-[var(--gray-text-color)] uppercase tracking-widest font-semibold">
-              Artisans
+             <p class="font-display text-3xl font-bold text-[#b22b1d] mb-1">58</p><p class="font-label text-[10px] text-[var(--gray-text-color)] uppercase tracking-widest font-semibold">Curated Artisans
              </p>
             </div>
            </div>
@@ -349,7 +369,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
         <span class="px-8 flex items-center gap-4">
          <i class="fa-solid fa-star text-xs">
          </i>
-         28 States of Pride
+         28 States · 2 Union Territories
         </span>
        </div>
        <div aria-hidden="true" class="flex-shrink-0 animate-marquee flex items-center font-serif text-xl md:text-2xl tracking-widest uppercase">
@@ -376,7 +396,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
         <span class="px-8 flex items-center gap-4">
          <i class="fa-solid fa-star text-xs">
          </i>
-         28 States of Pride
+         30 Regions of Pride
         </span>
        </div>
       </div>
@@ -385,10 +405,10 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
        <div class="max-w-7xl mx-auto px-4 relative z-10">
         <div class="text-center mb-16 reveal">
          <h2 class="text-4xl md:text-5xl text-[var(--dark-text-color)] font-serif mb-4">
-          Discover By State
+          Explore India's Craft Heritage
          </h2>
          <p class="text-[var(--gray-text-color)] font-light">
-          Explore our artisanal footprint across India.
+          Discover the traditions behind every masterpiece.
          </p>
         </div>
         <div class="relative w-full max-w-6xl mx-auto h-[600px] md:h-[850px] flex items-center justify-center magnetic-item">
@@ -491,7 +511,15 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
          </div>
         </div>
        </div>
-      </section>
+               <!-- Keyboard-Accessible Region Directory (30 Regions: 28 States · 2 Union Territories) -->
+         <div class="mt-8 bg-white/95 border border-[#E5DCCB] rounded-2xl p-4 sm:p-6 shadow-sm" id="map-region-directory-wrap">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+           <p class="text-xs font-bold uppercase tracking-widest text-[#7A1521]" id="map-region-summary">30 Regions · 28 States · 2 Union Territories</p>
+           <p class="text-xs text-gray-500">Use Tab + Enter on the map or select a region below</p>
+          </div>
+          <nav aria-label="Regions of India directory" id="map-region-directory" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2"></nav>
+         </div>
+</section>
       <section class="relative py-20 lg:py-32 bg-[var(--light-background-color)] code-section" id="swidzt">
        <!-- Decorative Pattern:
             Design Decision: Subtle 5% opacity SVG geometric lattice mirrors historic Rajasthani
@@ -527,10 +555,10 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
             </svg>
            </div>
            <h3 class="text-xl font-bold text-[var(--dark-text-color)] mb-3" style="font-family: var(--font-family-heading);">
-            Authenticity Guaranteed
+            Documented Craft Provenance
            </h3>
            <p class="text-[var(--gray-text-color)] leading-relaxed" style="font-family: var(--font-family-body);">
-            Each masterpiece comes with a certificate of authenticity, ensuring you receive the genuine article crafted by skilled artisans using traditional techniques.
+            Each listing displays its documented craft origin, artisan attribution where recorded, and GI registration reference where available.
            </p>
           </div>
          </div>
@@ -671,10 +699,10 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
              </div>
              <div>
               <div class="text-2xl font-bold text-[var(--dark-text-color)]" style="font-family: var(--font-family-heading);">
-               500+
+               58
               </div>
               <div class="text-sm text-[var(--gray-text-color)]">
-               Artisans Empowered
+               Curated Artisan Profiles
               </div>
              </div>
             </div>
@@ -700,7 +728,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
           </h2>
          </div>
          <a class="inline-flex items-center text-[var(--primary-color)] font-semibold hover:text-[var(--primary-button-hover-bg-color)] transition-colors group" href="states.html">
-          View All 28 States
+          View All 30 Regions
           <svg class="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewbox="0 0 24 24">
            <path d="M17 8l4 4m0 0l-4 4m4-4H3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
            </path>
@@ -811,7 +839,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
          <div class="inline-flex flex-col sm:flex-row items-center gap-4 bg-[var(--medium-background-color)] rounded-2xl p-8">
           <div class="text-left">
            <h3 class="text-xl font-bold text-[var(--dark-text-color)] mb-2" style="font-family: var(--font-family-heading);">
-            All 28 States, One Platform
+            30 Regions to Explore, One Platform
            </h3>
            <p class="text-[var(--gray-text-color)]">
             From Kerala's coir products to Punjab's phulkari—explore India's diverse artistic heritage.
@@ -889,10 +917,10 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
            <!-- Stat 1 -->
            <div class="group bg-white/5 border border-white/10 p-8 rounded-2xl hover:bg-white/[0.08] transition-all hover:border-[#B8860B]/40">
             <div class="text-4xl font-bold text-[#B8860B] mb-2 font-sora tracking-tighter">
-             1,200+
+             58
             </div>
             <p class="text-gray-500 text-xs font-bold tracking-widest uppercase">
-             Verified Artisans
+             Curated Artisan Dossiers
             </p>
            </div>
            <!-- Stat 2 -->
@@ -957,10 +985,10 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
            </svg>
           </div>
           <h3 class="text-xl font-bold text-[var(--dark-text-color)] mb-3" style="font-family: var(--font-family-heading);">
-           100% Authentic
+           GI & Craft Provenance
           </h3>
           <p class="text-[var(--gray-text-color)]" style="font-family: var(--font-family-body);">
-           Every piece is verified by master craftsmen and comes with a certificate of authenticity.
+           Catalogue listings preserve documented GI craft details and curated artisan dossiers where available.
           </p>
          </div>
          <!-- Trust 2 -->
@@ -1144,7 +1172,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
         </p>
         <div class="flex flex-col sm:flex-row gap-4 justify-center">
          <a class="inline-flex items-center justify-center bg-white text-[var(--dark-text-color)] px-10 py-5 rounded-[var(--button-rounded-radius)] font-bold text-lg hover:bg-gray-100 transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1 group" href="states.html">
-          Explore All 28 States
+          Explore All 30 Regions
           <svg class="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewbox="0 0 24 24">
            <path class="" d="M17 8l4 4m0 0l-4 4m4-4H3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
            </path>
@@ -1162,7 +1190,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
            </path>
           </svg>
           <span class="text-sm">
-           Free Shipping Over ₹999
+           Free Standard Shipping ₹2,000+
           </span>
          </div>
          <div class="flex items-center gap-2">
@@ -1206,7 +1234,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
            <img decoding="async" alt="Parampara Logo" class="h-12 w-auto object-contain brightness-0 invert" data-logo="" src="assets/parampara_logo.webp" onerror="this.src='assets/parampara_logo.png'" loading="lazy"/>
           </a>
           <p class="text-gray-400 text-sm leading-relaxed mb-6" style="font-family: var(--font-family-body);">
-           One State. One Masterpiece. Discover India's most iconic handcrafted treasures from each of the 28 states.
+           30 Regions · 28 States · 2 UTs. Discover India's iconic handcrafted treasures across 95 curated catalogue entries.
           </p>
           <div class="flex gap-4">
            <a class="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-[var(--primary-color)] transition-colors" href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i aria-hidden="true" class="fa-brands fa-instagram">
@@ -1236,7 +1264,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
            </li>
            <li class="">
             <a class="text-gray-400 hover:text-[var(--primary-color)] transition-colors text-sm" href="states.html">
-             All 28 States
+             All 30 Regions
             </a>
            </li>
            <li class="">
@@ -1379,50 +1407,152 @@ const container = document.getElementById('india-map-container');
     const paths = container.querySelectorAll('svg path');
     const tooltip = document.getElementById('map-tooltip');
     const tooltipState = document.getElementById('map-tooltip-state');
+    const regionsApi = window.ParamparaRegions || { PARAMPARA_REGIONS: [], getRegionUrl: (n) => 'state_categories.html?name=' + encodeURIComponent(n), getRegionInventory: () => ({ summaryLabel: '28 States · 2 Union Territories' }), findRegionByNameOrSvg: () => null };
+    const regionCounts = {};
 
-    let hideTimer = null;
+    const summaryEl = document.getElementById('map-region-summary');
+    if (summaryEl && regionsApi.getRegionInventory) {
+      const inv = regionsApi.getRegionInventory();
+      summaryEl.textContent = inv.total + ' Regions · ' + inv.summaryLabel;
+    }
+
     const hideTooltip = () => {
       if (tooltip) {
         tooltip.style.opacity = '0';
+        tooltip.classList.add('opacity-0');
+        tooltip.classList.remove('opacity-100');
+      }
+      paths.forEach(p => p.classList.remove('map-path-active'));
+    };
+
+    const positionTooltipClamped = (clientX, clientY) => {
+      if (!tooltip) return;
+      const w = tooltip.offsetWidth || 220;
+      const h = tooltip.offsetHeight || 64;
+      let left = clientX + 12;
+      let top = clientY - h - 12;
+      if (left + w > window.innerWidth - 12) left = Math.max(12, window.innerWidth - w - 12);
+      if (left < 12) left = 12;
+      if (top < 72) top = Math.min(window.innerHeight - h - 12, clientY + 14);
+      tooltip.style.left = left + 'px';
+      tooltip.style.top = top + 'px';
+    };
+
+    const showRegionTooltip = (path, clientX, clientY) => {
+      const rawTitle = path.getAttribute('title') || 'Region';
+      const svgId = path.getAttribute('id') || '';
+      const meta = regionsApi.findRegionByNameOrSvg ? (regionsApi.findRegionByNameOrSvg(rawTitle) || regionsApi.findRegionByNameOrSvg(svgId)) : null;
+      const displayName = meta ? meta.name : rawTitle;
+      const count = regionCounts[displayName.toLowerCase()];
+      const countText = typeof count === 'number' ? ' · ' + count + (count === 1 ? ' craft' : ' crafts') : '';
+      const subText = meta ? (meta.type + ' · ' + meta.craft + countText) : 'Explore Heritage';
+      if (tooltipState) tooltipState.textContent = displayName;
+      if (tooltip) {
+        const subEl = tooltip.querySelector('span:last-child');
+        if (subEl) subEl.textContent = subText;
+        tooltip.style.opacity = '1';
+        tooltip.classList.remove('opacity-0');
+        tooltip.classList.add('opacity-100');
+        const rect = path.getBoundingClientRect();
+        const cx = typeof clientX === 'number' ? clientX : rect.left + rect.width / 2;
+        const cy = typeof clientY === 'number' ? clientY : rect.top + rect.height / 2;
+        positionTooltipClamped(cx, cy);
       }
     };
 
-    // Auto-hide fixed tooltip on scroll or touch movement anywhere
     window.addEventListener('scroll', hideTooltip, { passive: true });
     window.addEventListener('touchmove', hideTooltip, { passive: true });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') hideTooltip();
+    });
     document.addEventListener('touchstart', (e) => {
-      if (!container.contains(e.target)) {
-        hideTooltip();
-      }
+      if (!container.contains(e.target)) hideTooltip();
     }, { passive: true });
 
+    const navigateToRegion = (name) => {
+      hideTooltip();
+      const targetUrl = regionsApi.getRegionUrl ? regionsApi.getRegionUrl(name) : ('state_categories.html?name=' + encodeURIComponent(name));
+      window.location.href = targetUrl;
+    };
+
     paths.forEach(path => {
-      const showAtPosition = (e) => {
-        const stateName = path.getAttribute('title') || 'State';
-        if (tooltipState) tooltipState.textContent = stateName;
-        if (tooltip) {
-          tooltip.style.opacity = '1';
-          const clientX = (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX;
-          const clientY = (e.touches && e.touches[0]) ? e.touches[0].clientY : e.clientY;
-          tooltip.style.left = clientX + 'px';
-          tooltip.style.top = clientY + 'px';
-        }
+      const rawTitle = path.getAttribute('title') || '';
+      const svgId = path.getAttribute('id') || '';
+      const meta = regionsApi.findRegionByNameOrSvg ? (regionsApi.findRegionByNameOrSvg(rawTitle) || regionsApi.findRegionByNameOrSvg(svgId)) : null;
+      const regionName = meta ? meta.name : rawTitle;
 
-        if (hideTimer) clearTimeout(hideTimer);
-        hideTimer = setTimeout(hideTooltip, 2200);
-      };
+      if (regionName) {
+        path.setAttribute('tabindex', '0');
+        path.setAttribute('role', 'link');
+        path.setAttribute('aria-label', meta ? (meta.name + ' (' + meta.type + ') — ' + meta.craft + '. Press Enter to explore.') : (regionName + '. Press Enter to explore.'));
+      }
 
-      path.addEventListener('mouseenter', showAtPosition);
-      path.addEventListener('mousemove', showAtPosition);
-      path.addEventListener('touchstart', showAtPosition, { passive: true });
+      path.addEventListener('mouseenter', (e) => showRegionTooltip(path, e.clientX, e.clientY));
+      path.addEventListener('mousemove', (e) => showRegionTooltip(path, e.clientX, e.clientY));
+      path.addEventListener('touchstart', (e) => {
+        const t = e.touches && e.touches[0];
+        showRegionTooltip(path, t ? t.clientX : undefined, t ? t.clientY : undefined);
+      }, { passive: true });
       path.addEventListener('mouseleave', hideTooltip);
-
+      path.addEventListener('focus', () => {
+        path.classList.add('map-path-active');
+        showRegionTooltip(path);
+      });
+      path.addEventListener('blur', hideTooltip);
       path.addEventListener('click', () => {
-        hideTooltip();
-        const stateName = path.getAttribute('title') || 'Rajasthan';
-        window.location.href = `state_categories.html?name=${encodeURIComponent(stateName)}`;
+        if (regionName) navigateToRegion(regionName);
+      });
+      path.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (regionName) navigateToRegion(regionName);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          hideTooltip();
+        }
       });
     });
+
+    // Render Keyboard-Accessible Quick-Jump Region Links
+    const dirEl = document.getElementById('map-region-directory');
+    const renderDirectoryLinks = () => {
+      if (!dirEl || !regionsApi.PARAMPARA_REGIONS) return;
+      dirEl.innerHTML = '';
+      regionsApi.PARAMPARA_REGIONS.forEach(reg => {
+        const a = document.createElement('a');
+        a.href = regionsApi.getRegionUrl(reg.name);
+        a.className = 'flex items-center justify-between gap-1.5 px-3 py-2 rounded-lg border border-[#E5DCCB] bg-[#FAF9F5] hover:border-[#7A1521] hover:bg-white text-xs font-medium text-[#1C1C1C] transition-colors min-h-[40px]';
+        const c = regionCounts[reg.name.toLowerCase()];
+        const badgeText = reg.type === 'Union Territory' ? 'UT' : (typeof c === 'number' ? String(c) : '');
+        a.innerHTML = '<span class="truncate">' + reg.name + '</span>' + (badgeText ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#F1E8D8] text-[#7A1521] flex-shrink-0">' + badgeText + '</span>' : '');
+        a.setAttribute('aria-label', reg.name + ' (' + reg.type + ') — ' + reg.craft);
+        const linkPath = reg.svgId ? container.querySelector('#' + reg.svgId) : null;
+        if (linkPath) {
+          a.addEventListener('mouseenter', () => { linkPath.classList.add('map-path-active'); });
+          a.addEventListener('focus', () => { linkPath.classList.add('map-path-active'); });
+          a.addEventListener('mouseleave', () => { linkPath.classList.remove('map-path-active'); });
+          a.addEventListener('blur', () => { linkPath.classList.remove('map-path-active'); });
+        }
+        dirEl.appendChild(a);
+      });
+    };
+    renderDirectoryLinks();
+
+    // Progressive enhancement: genuine product counts from API
+    const apiBase = window.GLOBAL_API_BASE || '';
+    fetch(apiBase + '/api/products?limit=200')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!data || !Array.isArray(data.products)) return;
+        data.products.forEach(p => {
+          if (p && p.state) {
+            const k = String(p.state).trim().toLowerCase();
+            regionCounts[k] = (regionCounts[k] || 0) + 1;
+          }
+        });
+        renderDirectoryLinks();
+      })
+      .catch(() => {});
   }
   </script>
   <script src="js/components.js"></script>

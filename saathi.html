@@ -39,7 +39,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   <meta content="Chat with Saathi, Parampara's AI Cultural Docent for Indian heritage crafts across 28 states." name="twitter:description"/>
   <meta content="assets/parampara_logo_crest.webp" name="twitter:image"/>
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="css/tailwind.css" rel="stylesheet"/>
   <script src="js/auth.js"></script>
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com" rel="preconnect"/>
@@ -47,46 +47,10 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&amp;family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&amp;family=Plus+Jakarta+Sans:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
   <!-- FontAwesome 6 -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet"/>
-  <script>
-   tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: {
-              cinzel: ['"Cinzel"', 'serif'],
-              serif: ['"Noto Serif"', 'serif'],
-              sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-            },
-            colors: {
-              brand: {
-                gold: '#9A7B4F',
-                goldLight: '#C5A880',
-                goldHover: '#8A6A3F',
-                red: '#A32A29',
-                redDark: '#7A1C1B',
-                dark: '#141312',
-                charcoal: '#1E1D1B',
-                cream: '#FAF9F6',
-                warmGray: '#F3EFEA',
-                border: '#E2DBD0',
-                accentGold: '#D4AF37'
-              }
-            },
-            animation: {
-              'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-              'shimmer': 'shimmer 2s infinite',
-              'float': 'float 3s ease-in-out infinite',
-            },
-            keyframes: {
-              float: {
-                '0%, 100%': { transform: 'translateY(0)' },
-                '50%': { transform: 'translateY(-6px)' }
-              }
-            }
-          }
-        }
-      }
-  </script>
   <link href="css/saathi.css" rel="stylesheet"/>
+  <style id="step09-responsive-guard">
+    html, body { overflow-x: hidden; max-width: 100%; }
+  </style>
  </head>
  <body class="min-h-screen flex flex-col font-sans selection:bg-brand-gold selection:text-white">
   <!-- Top Status Banner -->
@@ -145,7 +109,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
       <i class="fa-solid fa-microchip text-brand-gold">
       </i>
       <span class="hidden sm:inline">
-       RAG Telemetry Inspector
+       Source &amp; Grounding Inspector
       </span>
       <span class="sm:hidden">
        RAG
@@ -174,88 +138,53 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
    <!-- 1. LIVE PRODUCT & STATE CONTEXT SWITCHER BAR -->
    <section class="bg-white p-4 sm:p-5 rounded-xl border border-brand-border shadow-sm">
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-     <div>
-      <span class="text-[10px] uppercase font-bold tracking-[0.2em] text-brand-red block mb-1">
-       <i class="fa-solid fa-compass-drafting mr-1">
-       </i>
-       Active State &amp; Craft Simulator
-      </span>
-      <h2 class="text-base sm:text-lg font-serif font-bold text-brand-dark flex items-center gap-2">
-       <span>
-        Currently Inspecting:
-       </span>
-       <span class="text-brand-gold underline decoration-brand-gold/40" id="current-craft-label">
-        Sambalpuri Double Ikat Saree
-       </span>
-      </h2>
+     <div class="flex items-start sm:items-center gap-3 min-w-0">
+      <img id="active-product-img" src="data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2780%27%20height%3D%2780%27%3E%3Crect%20width%3D%2780%27%20height%3D%2780%27%20fill%3D%27%23F5F2EB%27%2F%3E%3Ctext%20x%3D%2740%27%20y%3D%2736%27%20text-anchor%3D%27middle%27%20font-size%3D%278%27%20fill%3D%27%237A1521%27%3ESambalpuri%3C%2Ftext%3E%3Ctext%20x%3D%2740%27%20y%3D%2748%27%20text-anchor%3D%27middle%27%20font-size%3D%277%27%20fill%3D%27%236B5436%27%3EDemo%20Placeholder%3C%2Ftext%3E%3C%2Fsvg%3E" alt="Sambalpuri Bandha Double Ikat Saree (labelled placeholder — original asset unavailable)" class="w-14 h-14 rounded-lg object-cover border border-brand-border bg-brand-warmGray flex-shrink-0"/>
+      <div class="min-w-0">
+       <div class="flex flex-wrap items-center gap-2 mb-1">
+        <span class="text-[10px] uppercase font-bold tracking-[0.18em] text-brand-red">
+         <i class="fa-solid fa-compass-drafting mr-1"></i> Active Product Context
+        </span>
+        <span id="active-source-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
+         Simulator Demo
+        </span>
+       </div>
+       <h2 class="text-base sm:text-lg font-serif font-bold text-brand-dark flex flex-wrap items-center gap-2">
+        <span class="text-brand-gold underline decoration-brand-gold/40" id="current-craft-label">Sambalpuri Bandha Double Ikat Saree</span>
+        <span id="active-product-price" class="text-sm font-sans font-semibold text-brand-dark bg-brand-warmGray px-2 py-0.5 rounded">₹14,500</span>
+       </h2>
+      </div>
      </div>
-     <!-- Context Chips Carousel -->
-     <div class="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
-      <button class="context-btn active px-3.5 py-2 rounded-lg text-xs font-medium border border-brand-gold bg-brand-gold/10 text-brand-dark whitespace-nowrap transition-all flex items-center gap-2" onclick="switchContext('sambalpuri')">
-       <span>
-        🥻 Odisha (Ikat)
-       </span>
-      </button>
-      <button class="context-btn px-3.5 py-2 rounded-lg text-xs font-medium border border-brand-border bg-white hover:bg-brand-warmGray text-brand-dark whitespace-nowrap transition-all flex items-center gap-2" onclick="switchContext('jaipur')">
-       <span>
-        🏺 Jaipur (Blue Pottery)
-       </span>
-      </button>
-      <button class="context-btn px-3.5 py-2 rounded-lg text-xs font-medium border border-brand-border bg-white hover:bg-brand-warmGray text-brand-dark whitespace-nowrap transition-all flex items-center gap-2" onclick="switchContext('banarasi')">
-       <span>
-        ✨ Varanasi (Banarasi)
-       </span>
-      </button>
-      <button class="context-btn px-3.5 py-2 rounded-lg text-xs font-medium border border-brand-border bg-white hover:bg-brand-warmGray text-brand-dark whitespace-nowrap transition-all flex items-center gap-2" onclick="switchContext('dokra')">
-       <span>
-        🗿 Bastar (Dokra)
-       </span>
-      </button>
-      <button class="context-btn px-3.5 py-2 rounded-lg text-xs font-medium border border-brand-border bg-white hover:bg-brand-warmGray text-brand-dark whitespace-nowrap transition-all flex items-center gap-2" onclick="switchContext('kashmir')">
-       <span>
-        🪵 Kashmir (Walnut)
-       </span>
-      </button>
-      <button class="context-btn px-3.5 py-2 rounded-lg text-xs font-medium border border-brand-border bg-white hover:bg-brand-warmGray text-brand-dark whitespace-nowrap transition-all flex items-center gap-2" onclick="switchContext('patola')">
-       <span>
-        👑 Gujarat (Patola)
-       </span>
-      </button>
+     <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0 max-w-full">
+      <label for="catalog-product-select" class="sr-only">Select Live Catalogue Product</label>
+      <select id="catalog-product-select" class="text-xs px-3 py-2 rounded-lg border border-brand-border bg-white text-brand-dark focus:outline-none focus:border-brand-gold max-w-xs" onchange="selectProductById(this.value)">
+       <option value="">Load Live Catalogue Item...</option>
+      </select>
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar min-w-0 max-w-full" role="group" aria-label="Simulator Demo Presets">
+       <button type="button" data-ctx="demo-sambalpuri" class="context-btn active px-3 py-2 rounded-lg text-xs font-medium border border-brand-gold bg-brand-gold/10 text-brand-dark whitespace-nowrap transition-all cursor-pointer" onclick="switchContext('demo-sambalpuri', this)">🥻 Odisha (Demo)</button>
+       <button type="button" data-ctx="demo-jaipur" class="context-btn px-3 py-2 rounded-lg text-xs font-medium border border-brand-border bg-white hover:bg-brand-warmGray text-brand-dark whitespace-nowrap transition-all cursor-pointer" onclick="switchContext('demo-jaipur', this)">🏺 Jaipur ₹24,800 (Demo)</button>
+       <button type="button" data-ctx="rj-blue-pottery-01" class="context-btn px-3 py-2 rounded-lg text-xs font-medium border border-brand-border bg-white hover:bg-brand-warmGray text-brand-dark whitespace-nowrap transition-all cursor-pointer" onclick="switchContext('rj-blue-pottery-01', this)">🏺 Jaipur ₹3,400 (Catalog)</button>
+       <button type="button" data-ctx="demo-banarasi" class="context-btn px-3 py-2 rounded-lg text-xs font-medium border border-brand-border bg-white hover:bg-brand-warmGray text-brand-dark whitespace-nowrap transition-all cursor-pointer" onclick="switchContext('demo-banarasi', this)">✨ Varanasi (Demo)</button>
+       <button type="button" data-ctx="demo-dokra" class="context-btn px-3 py-2 rounded-lg text-xs font-medium border border-brand-border bg-white hover:bg-brand-warmGray text-brand-dark whitespace-nowrap transition-all cursor-pointer" onclick="switchContext('demo-dokra', this)">🗿 Bastar (Demo)</button>
+      </div>
      </div>
     </div>
-    <!-- Injected Context Mini Badges -->
     <div class="mt-4 pt-3 border-t border-brand-border/60 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
      <div class="bg-brand-warmGray/60 p-2.5 rounded-md">
-      <span class="text-[9px] uppercase font-bold tracking-wider text-brand-red block">
-       GI Registry Tag
-      </span>
-      <span class="font-serif font-bold text-brand-dark" id="badge-gi">
-       GI-22 (Class 24)
-      </span>
+      <span class="text-[9px] uppercase font-bold tracking-wider text-brand-red block">GI Reference</span>
+      <span class="font-serif font-bold text-brand-dark" id="badge-gi">GI-22</span>
      </div>
      <div class="bg-brand-warmGray/60 p-2.5 rounded-md">
-      <span class="text-[9px] uppercase font-bold tracking-wider text-brand-red block">
-       Master Artisan
-      </span>
-      <span class="font-serif font-bold text-brand-dark" id="badge-artisan">
-       Meenakshi Meher
-      </span>
+      <span class="text-[9px] uppercase font-bold tracking-wider text-brand-red block">Attributed Artisan</span>
+      <span class="font-serif font-bold text-brand-dark" id="badge-artisan">Meenakshi Meher</span>
      </div>
      <div class="bg-brand-warmGray/60 p-2.5 rounded-md">
-      <span class="text-[9px] uppercase font-bold tracking-wider text-brand-red block">
-       Labor Timeline
-      </span>
-      <span class="font-serif font-bold text-brand-dark" id="badge-labor">
-       24 Days / Pit Loom
-      </span>
+      <span class="text-[9px] uppercase font-bold tracking-wider text-brand-red block">Origin</span>
+      <span class="font-serif font-bold text-brand-dark" id="badge-labor">Odisha</span>
      </div>
      <div class="bg-brand-warmGray/60 p-2.5 rounded-md">
-      <span class="text-[9px] uppercase font-bold tracking-wider text-brand-red block">
-       70% Direct Payout
-      </span>
-      <span class="font-serif font-bold text-emerald-700" id="badge-eco">
-       ₹10,150 to Weaver
-      </span>
+      <span class="text-[9px] uppercase font-bold tracking-wider text-brand-red block">Illustrative 70% Share (Est.)</span>
+      <span class="font-serif font-bold text-brand-dark" id="badge-eco">₹10,150 (Estimate)</span>
      </div>
     </div>
    </section>
@@ -408,100 +337,34 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     </div>
     <!-- RIGHT COLUMN: RAG ARCHITECTURE & TELEMETRY INSPECTOR (4 Columns) -->
     <div class="lg:col-span-4 flex flex-col gap-4" id="inspector-panel">
-     <!-- Telemetry Card -->
+     <!-- Source & Grounding Inspector Card -->
      <div class="bg-brand-charcoal text-brand-cream rounded-xl p-5 border border-white/10 shadow-lg">
       <div class="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
        <div class="flex items-center gap-2">
-        <i class="fa-solid fa-network-wired text-brand-accentGold text-sm">
-        </i>
-        <h3 class="font-cinzel text-xs font-bold tracking-wider text-white">
-         RAG PIPELINE TELEMETRY
-        </h3>
+        <i class="fa-solid fa-database text-brand-accentGold text-sm"></i>
+        <h3 class="font-cinzel text-xs font-bold tracking-wider text-white">SOURCE &amp; GROUNDING INSPECTOR</h3>
        </div>
-       <span class="bg-emerald-950 text-emerald-400 text-[9px] font-mono px-2 py-0.5 rounded border border-emerald-800/60">
-        LIVE
-       </span>
+       <span id="inspector-mode-pill" class="bg-amber-950 text-amber-300 text-[9px] font-mono px-2 py-0.5 rounded border border-amber-800/60">SOURCE-BACKED</span>
       </div>
-      <!-- Pipeline Flow Step Animation -->
       <div class="space-y-3 font-mono text-[11px]">
        <div class="bg-white/5 p-2.5 rounded border border-white/10">
-        <div class="text-[9px] uppercase tracking-wider text-brand-goldLight font-bold mb-1 flex items-center justify-between">
-         <span>
-          1. State &amp; Product Context
-         </span>
-         <i class="fa-solid fa-circle-check text-emerald-400">
-         </i>
-        </div>
-        <p class="text-white/80 truncate" id="telemetry-context">
-         { craft: "Sambalpuri Bandha", state: "Odisha", price: 14500 }
-        </p>
+        <div class="text-[9px] uppercase tracking-wider text-brand-goldLight font-bold mb-1">1. Active Product Record</div>
+        <p class="text-white/85 break-all" id="telemetry-context">{ id: "demo-sambalpuri", sourceType: "simulator_demo", price: 14500 }</p>
        </div>
        <div class="bg-white/5 p-2.5 rounded border border-white/10">
-        <div class="text-[9px] uppercase tracking-wider text-brand-goldLight font-bold mb-1 flex items-center justify-between">
-         <span>
-          2. Hybrid Vector Retrieval
-         </span>
-         <i class="fa-solid fa-circle-check text-emerald-400">
-         </i>
-        </div>
-        <div class="space-y-1 text-[10px] text-white/70" id="telemetry-vectors">
-         <div class="flex justify-between">
-          <span>
-           GI-Registry #22
-          </span>
-          <span class="text-emerald-400">
-           0.984 sim
-          </span>
-         </div>
-         <div class="flex justify-between">
-          <span>
-           Artisan: M. Meher
-          </span>
-          <span class="text-emerald-400">
-           0.962 sim
-          </span>
-         </div>
+        <div class="text-[9px] uppercase tracking-wider text-brand-goldLight font-bold mb-1">2. Traceable Source References</div>
+        <div class="space-y-1 text-[10px] text-white/80" id="telemetry-vectors">
+         <div>• Saathi Simulator Demo Record (demo-sambalpuri)</div>
         </div>
        </div>
        <div class="bg-white/5 p-2.5 rounded border border-white/10">
-        <div class="text-[9px] uppercase tracking-wider text-brand-goldLight font-bold mb-1 flex items-center justify-between">
-         <span>
-          3. Guardrails &amp; Fair Trade Formula
-         </span>
-         <i class="fa-solid fa-shield-check text-emerald-400">
-         </i>
-        </div>
-        <p class="text-emerald-300 text-[10px]">
-         Strict Heritage &amp; 70% Direct Payout Active
-        </p>
-       </div>
-       <div class="bg-white/5 p-2.5 rounded border border-white/10">
-        <div class="text-[9px] uppercase tracking-wider text-brand-goldLight font-bold mb-1 flex items-center justify-between">
-         <span>
-          4. Response Grounding
-         </span>
-         <span class="text-brand-accentGold text-[10px]">
-          0 Hallucination
-         </span>
-        </div>
-        <p class="text-white/70 text-[10px]">
-         Source: Ministry of Textiles &amp; GI Dossiers
-        </p>
+        <div class="text-[9px] uppercase tracking-wider text-brand-goldLight font-bold mb-1">3. Artisan Share Policy</div>
+        <p class="text-emerald-300 text-[10px]" id="inspector-estimate-note">Illustrative 70% gross price estimate (not a verified transfer receipt).</p>
        </div>
       </div>
-      <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[10px] text-white/40">
-       <span>
-        Latency:
-        <span class="text-white" id="telemetry-latency">
-         124ms
-        </span>
-       </span>
-       <span>
-        Grounding:
-        <span class="text-emerald-400 font-bold">
-         100% Deterministic
-        </span>
-       </span>
+      <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[10px] text-white/50">
+       <span>Latency: <span class="text-white" id="telemetry-latency">--</span></span>
+       <span>Architecture: <span class="text-brand-goldLight font-semibold">Deterministic Lookup</span></span>
       </div>
      </div>
      <!-- Judge Talking Points Card -->
@@ -529,9 +392,9 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
         </i>
         <span>
          <strong>
-          Zero Hallucination:
+          Source-Backed Scope:
          </strong>
-         Grounded via pre-verified GI filings and direct artisan cluster accounts.
+         Answers strictly from catalogue records and curated GI dossiers; discloses missing records honestly.
         </span>
        </li>
        <li class="flex items-start gap-2">
@@ -574,11 +437,11 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
         <span class="w-3 h-3 rounded-full bg-emerald-600">
         </span>
         <span class="text-xs font-bold uppercase text-emerald-950">
-         Master Artisan Direct Payment (70%)
+         Illustrative Artisan Share (70% Estimate)
         </span>
        </div>
        <p class="text-[11px] text-emerald-800 mt-0.5" id="ledger-artisan-desc">
-        Deposited directly to Meenakshi Meher's family account
+        Illustrative 70% estimate on pre-discount price (not a verified transfer)
        </p>
       </div>
       <span class="font-serif text-xl font-bold text-emerald-800" id="ledger-artisan-val">
@@ -661,18 +524,18 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
        <img decoding="async" alt="Seal" class="h-12 w-12 object-contain" src="favicon.png" loading="lazy"/>
       </div>
       <p class="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-red">
-       Republic of India • Ministry of Textiles
+       Parampara Heritage Provenance Preview (Illustrative)
       </p>
       <h2 class="font-cinzel text-2xl sm:text-3xl font-bold text-brand-dark">
        GEOGRAPHICAL INDICATION CERTIFICATE
       </h2>
       <p class="font-serif italic text-xs text-brand-gold">
-       Official Heritage Provenance Registry
+       Illustrative Demo Card — Not a Government Certificate
       </p>
       <div class="w-24 h-0.5 bg-brand-gold mx-auto my-2">
       </div>
       <p class="text-xs text-gray-700 max-w-md mx-auto leading-relaxed">
-       This document certifies that the accompanying masterpiece has been verified for 100% authentic origin, natural materials, and ethical artisanal creation under Parampara Protocol.
+       Illustrative provenance preview generated from recorded craft metadata for demonstration only (not a government-issued certificate).
       </p>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-left bg-white/80 p-3 rounded-lg border border-brand-border my-4 text-xs">
        <div>
@@ -824,169 +687,205 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
    const API_BASE = window.location.origin;
 
         // Context Presets
-        const CONTEXT_DATA = {
-            sambalpuri: {
-                name: 'Sambalpuri Bandha Double Ikat Saree',
-                state: 'Odisha',
-                gi: 'GI-22 (Class 24)',
-                artisan: 'Meenakshi Meher',
-                labor: '24 Days / Pit Loom',
-                price: 14500,
-                eco: { artisan: 10150, mat: 2175, ship: 1450, fund: 725 },
-                cluster: 'Bargarh, Odisha',
-                prompts: [
-                    "Why is this ₹14,500 when I see Ikat online for ₹2,000?",
-                    "How to verify if this Sambalpuri saree is pure silk?",
-                    "Explain the sacred Sankha (conch) motif lore",
-                    "Break down the 70% payment for Meenakshi Meher"
-                ]
-            },
-            jaipur: {
-                name: 'Jaipur Cobalt Quartz Blue Pottery Vase',
-                state: 'Rajasthan',
-                gi: 'GI-34 (Class 21)',
-                artisan: 'Shri Gopal Saini',
-                labor: '18 Days / 800°C Kiln',
-                price: 24800,
-                eco: { artisan: 17360, mat: 3720, ship: 2480, fund: 1240 },
-                cluster: 'Kot Jewar, Jaipur',
-                prompts: [
-                    "Why is Jaipur Blue Pottery made without any clay?",
-                    "How can I test if this pottery is genuine quartz?",
-                    "Tell me about Sawai Ram Singh II and royal patronage",
-                    "Show the 70% direct payment breakdown for Gopal Saini"
-                ]
-            },
-            banarasi: {
-                name: 'Varanasi Kadwa Real Zari Brocade Saree',
-                state: 'Uttar Pradesh',
-                gi: 'GI-99 (Class 24)',
-                artisan: 'Mustafa Ahmed',
-                labor: '35 Days / Handloom',
-                price: 186000,
-                eco: { artisan: 130200, mat: 27900, ship: 18600, fund: 9300 },
-                cluster: 'Madanpura, Varanasi',
-                prompts: [
-                    "Why is genuine Kadwa Banarasi different from powerloom replicas?",
-                    "How to verify real silver-gilt zari from plastic lurex?",
-                    "Explain the Shikargah and Paisley motif history",
-                    "Break down the ₹1,30,200 direct weaver payment"
-                ]
-            },
-            dokra: {
-                name: 'Bastar 4000-Year Lost-Wax Dokra Figurine',
-                state: 'Chhattisgarh',
-                gi: 'GI-83 (Class 6)',
-                artisan: 'Budhilal Dewangan',
-                labor: '18 Days / Cire Perdue',
-                price: 15500,
-                eco: { artisan: 10850, mat: 2325, ship: 1550, fund: 775 },
-                cluster: 'Kondagaon, Bastar',
-                prompts: [
-                    "Explain the 4,000-year lost-wax casting technique",
-                    "How to distinguish authentic Dokra from factory die-cast?",
-                    "What is the spiritual meaning of the Bison Horn motif?",
-                    "Show 70% direct payment to tribal artisan Budhilal"
-                ]
-            },
-            kashmir: {
-                name: 'Kashmiri Walnut Root Wood Carving Tray',
-                state: 'Jammu & Kashmir',
-                gi: 'GI-182 (Class 20)',
-                artisan: 'Tariq Ahmad',
-                labor: '25 Days / Hand Chiseling',
-                price: 28500,
-                eco: { artisan: 19950, mat: 4275, ship: 2850, fund: 1425 },
-                cluster: 'Srinagar, Kashmir',
-                prompts: [
-                    "Why is seasoned walnut heartwood insect-resistant?",
-                    "How to spot real agate-stone wax finish vs polyurethane?",
-                    "Tell the story of Chinar leaf motifs in Kashmir",
-                    "Calculate 70% direct artisan share for Tariq Ahmad"
-                ]
-            },
-            patola: {
-                name: 'Patan Double Ikat Royal Patola Saree',
-                state: 'Gujarat',
-                gi: 'GI-232 (Class 24)',
-                artisan: 'Salvi Bharatbhai',
-                labor: '150 Days (5 Months)',
-                price: 210000,
-                eco: { artisan: 147000, mat: 31500, ship: 21000, fund: 10500 },
-                cluster: 'Patan, Gujarat',
-                prompts: [
-                    "Why does Patan Patola take 5 months to weave?",
-                    "Explain why both front and reverse sides are identical",
-                    "Tell the history of King Kumarpala and the Salvi family",
-                    "Break down the ₹1,47,000 direct master artisan payment"
-                ]
-            }
+        const FALLBACK_DEMO_ITEMS = {
+            'demo-sambalpuri': { id: 'demo-sambalpuri', name: 'Sambalpuri Bandha Double Ikat Saree', state: 'Odisha', craft: 'Sambalpuri Bandha', price: 14500, giNumber: 'GI-22', artisan: 'Meenakshi Meher', isDemo: true, sourceType: 'simulator_demo', imageUrl: "data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2780%27%20height%3D%2780%27%3E%3Crect%20width%3D%2780%27%20height%3D%2780%27%20fill%3D%27%23F5F2EB%27%2F%3E%3Ctext%20x%3D%2740%27%20y%3D%2736%27%20text-anchor%3D%27middle%27%20font-size%3D%278%27%20fill%3D%27%237A1521%27%3ESambalpuri%3C%2Ftext%3E%3Ctext%20x%3D%2740%27%20y%3D%2748%27%20text-anchor%3D%27middle%27%20font-size%3D%277%27%20fill%3D%27%236B5436%27%3EDemo%20Placeholder%3C%2Ftext%3E%3C%2Fsvg%3E", description: 'Double warp & weft tie-dye silk saree.' },
+            'demo-jaipur': { id: 'demo-jaipur', name: 'Jaipur Cobalt Quartz Blue Pottery Vase', state: 'Rajasthan', craft: 'Jaipur Blue Pottery', price: 24800, giNumber: 'GI-34', artisan: 'Shri Gopal Saini', isDemo: true, sourceType: 'simulator_demo', imageUrl: 'assets/products/blue_pottery_vase.webp', description: 'Zero-clay quartz vessel (Simulator Demo item).' },
+            'demo-banarasi': { id: 'demo-banarasi', name: 'Banarasi Kadwa Katan Silk Zari Saree', state: 'Uttar Pradesh', craft: 'Banarasi Brocade', price: 38000, giNumber: 'GI-99', artisan: 'Mustafa Ahmed', isDemo: true, sourceType: 'simulator_demo', imageUrl: 'assets/products/banarasi_saree.webp', description: 'Kadwa pit-loom silk brocade.' },
+            'demo-dokra': { id: 'demo-dokra', name: 'Bastar Dokra Lost-Wax Tribal Sculpture', state: 'Chhattisgarh', craft: 'Bastar Dokra', price: 15500, giNumber: 'GI-83', artisan: 'Budhilal Dewangan', isDemo: true, sourceType: 'simulator_demo', imageUrl: 'assets/products/dokra_sculpture.webp', description: 'Lost-wax non-ferrous metal casting.' }
         };
 
-        let activeContextKey = 'sambalpuri';
+        let activeProductId = new URLSearchParams(window.location.search).get('id') || 'demo-sambalpuri';
+        let activeProduct = FALLBACK_DEMO_ITEMS[activeProductId] || FALLBACK_DEMO_ITEMS['demo-sambalpuri'];
+        let activeSources = [];
+        let activeEstimate = null;
         let activeMode = 'storyteller';
         let audioEnabled = false;
+        let activeAbortController = null;
+        let activeRequestSeq = 0;
+        const saathiSessionId = 'lab-' + Math.random().toString(36).slice(2, 10);
 
-        // Initialize on load
-        document.addEventListener('DOMContentLoaded', () => {
-            renderContext();
-            sendGreeting();
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadCatalogSelector();
+            await selectProductById(activeProductId, { isInitial: true });
         });
 
-        function switchContext(key) {
-            if (!CONTEXT_DATA[key]) return;
-            activeContextKey = key;
+        async function loadCatalogSelector() {
+            const sel = document.getElementById('catalog-product-select');
+            if (!sel) return;
+            try {
+                const res = await fetch(`${API_BASE}/api/saathi/products`);
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!data.success) return;
+                const optCat = document.createElement('optgroup');
+                optCat.label = 'Live Catalogue Products';
+                (data.catalogItems || []).slice(0, 30).forEach(p => {
+                    const o = document.createElement('option');
+                    o.value = p.id;
+                    o.textContent = `${p.name} (₹${Number(p.price).toLocaleString('en-IN')})`;
+                    optCat.appendChild(o);
+                });
+                const optSim = document.createElement('optgroup');
+                optSim.label = 'Simulator Demo Items';
+                (data.simulatorItems || []).forEach(p => {
+                    const o = document.createElement('option');
+                    o.value = p.id;
+                    o.textContent = `[DEMO] ${p.name} (₹${Number(p.price).toLocaleString('en-IN')})`;
+                    optSim.appendChild(o);
+                });
+                sel.innerHTML = '<option value="">Select Product or Demo Item...</option>';
+                sel.appendChild(optCat);
+                sel.appendChild(optSim);
+                sel.value = activeProductId;
+            } catch (e) {}
+        }
 
+        function switchContext(id, btnEl) {
             document.querySelectorAll('.context-btn').forEach(btn => {
                 btn.classList.remove('active', 'border-brand-gold', 'bg-brand-gold/10');
                 btn.classList.add('border-brand-border', 'bg-white');
             });
-            event.currentTarget.classList.add('active', 'border-brand-gold', 'bg-brand-gold/10');
-            event.currentTarget.classList.remove('border-brand-border', 'bg-white');
+            const targetBtn = btnEl || document.querySelector(`.context-btn[data-ctx="${id}"]`);
+            if (targetBtn) {
+                targetBtn.classList.add('active', 'border-brand-gold', 'bg-brand-gold/10');
+                targetBtn.classList.remove('border-brand-border', 'bg-white');
+            }
+            const sel = document.getElementById('catalog-product-select');
+            if (sel) sel.value = id;
+            selectProductById(id, { isInitial: false });
+        }
+
+        async function selectProductById(productId, opts = {}) {
+            if (!productId) return;
+            if (activeAbortController) {
+                activeAbortController.abort();
+                activeAbortController = null;
+            }
+            const reqSeq = ++activeRequestSeq;
+            activeProductId = productId;
+
+            let resolved = null;
+            try {
+                const res = await fetch(`${API_BASE}/api/saathi/context/${encodeURIComponent(productId)}`);
+                if (reqSeq !== activeRequestSeq) return;
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.success && data.product) {
+                        resolved = {
+                            product: data.product,
+                            isDemo: Boolean(data.isDemo),
+                            isOfflineFallback: Boolean(data.isOfflineFallback),
+                            sources: data.sources || [],
+                            artisanEstimate: data.artisanEstimate || null
+                        };
+                    }
+                } else if (res.status === 404) {
+                    const errData = await res.json().catch(() => ({}));
+                    addMessage('saathi', errData.message || `Product record "${productId}" was not found.`);
+                    return;
+                }
+            } catch (e) {
+                if (FALLBACK_DEMO_ITEMS[productId]) {
+                    resolved = {
+                        product: FALLBACK_DEMO_ITEMS[productId],
+                        isDemo: true,
+                        isOfflineFallback: true,
+                        sources: [{ type: 'simulator_demo', id: productId, label: `Local Simulator Demo (${productId})` }],
+                        artisanEstimate: { amount: Math.round(FALLBACK_DEMO_ITEMS[productId].price * 0.7), isEstimate: true }
+                    };
+                }
+            }
+
+            if (reqSeq !== activeRequestSeq) return;
+            if (!resolved) {
+                addMessage('saathi', `Unable to load product context for "${productId}". Please verify the product ID or retry.`);
+                return;
+            }
+
+            activeProduct = resolved.product;
+            activeProduct.isDemo = resolved.isDemo;
+            activeProduct.isOfflineFallback = resolved.isOfflineFallback;
+            activeSources = resolved.sources;
+            activeEstimate = resolved.artisanEstimate;
 
             renderContext();
-
-            // Inject context change notification in chat
-            const data = CONTEXT_DATA[key];
-            addMessage('saathi', `*Switched Active Context to **${data.name}** (${data.state})*. Master Artisan: **${data.artisan}** &bull; GI Tag: **${data.gi}**.`);
+            if (opts.isInitial) {
+                sendGreeting();
+            } else {
+                const tag = resolved.isDemo ? 'Simulator Demo' : (resolved.isOfflineFallback ? 'Offline Catalog Fallback' : 'Live Catalogue');
+                addMessage('saathi', `*Switched context to **${activeProduct.name}** (${tag}) — previous product context cleared.* Price: **₹${Number(activeProduct.price).toLocaleString('en-IN')}**.`);
+            }
         }
 
         function renderContext() {
-            const data = CONTEXT_DATA[activeContextKey];
-            document.getElementById('current-craft-label').textContent = data.name;
-            document.getElementById('badge-gi').textContent = data.gi;
-            document.getElementById('badge-artisan').textContent = data.artisan;
-            document.getElementById('badge-labor').textContent = data.labor;
-            document.getElementById('badge-eco').textContent = `₹${data.eco.artisan.toLocaleString('en-IN')} to Artisan`;
+            const p = activeProduct;
+            const priceNum = Number(p.price) || 0;
+            const estAmount = (activeEstimate && activeEstimate.amount) ? activeEstimate.amount : Math.round(priceNum * 0.70);
 
-            // Update Telemetry Panel
+            document.getElementById('current-craft-label').textContent = p.name || 'Unknown Product';
+            document.getElementById('active-product-price').textContent = priceNum > 0 ? `₹${priceNum.toLocaleString('en-IN')}` : 'Price unavailable';
+
+            const imgEl = document.getElementById('active-product-img');
+            if (imgEl && p.imageUrl) imgEl.src = p.imageUrl;
+
+            const sourceBadge = document.getElementById('active-source-badge');
+            if (sourceBadge) {
+                if (p.isDemo) {
+                    sourceBadge.textContent = 'Simulator Demo';
+                    sourceBadge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300';
+                } else if (p.isOfflineFallback) {
+                    sourceBadge.textContent = 'Offline Catalog Fallback';
+                    sourceBadge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-stone-100 text-stone-800 border border-stone-300';
+                } else {
+                    sourceBadge.textContent = 'Live Catalogue Record';
+                    sourceBadge.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300';
+                }
+            }
+
+            document.getElementById('badge-gi').textContent = p.giNumber || 'Unverified / Not Recorded';
+            document.getElementById('badge-artisan').textContent = p.artisan || 'Not Recorded';
+            document.getElementById('badge-labor').textContent = [p.district, p.state].filter(Boolean).join(', ') || 'Unavailable';
+            document.getElementById('badge-eco').textContent = priceNum > 0 ? `₹${estAmount.toLocaleString('en-IN')} (Estimate)` : 'Unavailable';
+
             document.getElementById('telemetry-context').textContent = JSON.stringify({
-                craft: data.name,
-                state: data.state,
-                price: data.price,
-                artisan: data.artisan
+                id: p.id,
+                sourceType: p.sourceType || (p.isDemo ? 'simulator_demo' : 'catalog'),
+                state: p.state,
+                price: priceNum
             });
 
-            // Update Quick Demo Prompts Carousel
+            renderSourceList(activeSources);
+
             const promptsContainer = document.getElementById('demo-prompts-container');
-            promptsContainer.innerHTML = data.prompts.map(p => `
-                <button onclick="triggerQuickPrompt('${p.replace(/'/g, "\\'")}')" class="text-xs px-3 py-1.5 rounded-full border border-brand-border bg-white hover:border-brand-gold hover:bg-brand-warmGray text-brand-dark whitespace-nowrap transition-all flex items-center gap-1.5 shadow-sm">
+            const prompts = [
+                'What is the product price?',
+                'Who created this product?',
+                'How much could the artisan receive?',
+                'What is its cultural significance?'
+            ];
+            promptsContainer.innerHTML = prompts.map(q => `
+                <button type="button" onclick="triggerQuickPrompt('${q.replace(/'/g, "\\'")}')" class="text-xs px-3 py-1.5 rounded-full border border-brand-border bg-white hover:border-brand-gold hover:bg-brand-warmGray text-brand-dark whitespace-nowrap transition-all flex items-center gap-1.5 shadow-sm cursor-pointer">
                     <i class="fa-regular fa-comment-dots text-brand-gold text-[10px]"></i>
-                    <span>${p}</span>
+                    <span>${q}</span>
                 </button>
             `).join('');
 
-            // Update modal fields
-            document.getElementById('ledger-artisan-desc').textContent = `Deposited directly to ${data.artisan}'s family account`;
-            document.getElementById('ledger-artisan-val').textContent = `₹${data.eco.artisan.toLocaleString('en-IN')}`;
-            document.getElementById('ledger-materials-val').textContent = `₹${data.eco.mat.toLocaleString('en-IN')}`;
-            document.getElementById('ledger-shipping-val').textContent = `₹${data.eco.ship.toLocaleString('en-IN')}`;
-            document.getElementById('ledger-fund-val').textContent = `₹${data.eco.fund.toLocaleString('en-IN')}`;
+            const artisanLabel = p.artisan || 'the attributed artisan';
+            document.getElementById('ledger-artisan-desc').textContent = `Illustrative 70% estimate for ${artisanLabel} (pre-discount gross price, not a verified transfer)`;
+            document.getElementById('ledger-artisan-val').textContent = `₹${estAmount.toLocaleString('en-IN')}`;
+            document.getElementById('ledger-materials-val').textContent = `₹${Math.round(priceNum * 0.15).toLocaleString('en-IN')}`;
+            document.getElementById('ledger-shipping-val').textContent = `₹${Math.round(priceNum * 0.10).toLocaleString('en-IN')}`;
+            document.getElementById('ledger-fund-val').textContent = `₹${Math.round(priceNum * 0.05).toLocaleString('en-IN')}`;
+        }
 
-            document.getElementById('cert-id').textContent = `PAR-${data.state.substring(0,2).toUpperCase()}-2026-${Math.floor(100+Math.random()*900)}`;
-            document.getElementById('cert-gi').textContent = data.gi;
-            document.getElementById('cert-artisan').textContent = data.artisan;
-            document.getElementById('cert-cluster').textContent = data.cluster;
+        function renderSourceList(sources) {
+            const el = document.getElementById('telemetry-vectors');
+            if (!el) return;
+            if (!sources || sources.length === 0) {
+                el.innerHTML = '<div class="text-white/60">No verified source records loaded.</div>';
+                return;
+            }
+            el.innerHTML = sources.map(s => `<div class="truncate">• ${s.label}</div>`).join('');
         }
 
         function setMode(mode) {
@@ -1000,27 +899,22 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
                 selected.classList.add('active', 'border-brand-gold', 'bg-brand-gold', 'text-white');
                 selected.classList.remove('border-brand-border', 'bg-white', 'text-brand-dark');
             }
-
-            const data = CONTEXT_DATA[activeContextKey];
-            if (mode === 'storyteller') {
-                triggerQuickPrompt(`Explain the historical lore and sacred motifs of ${data.name}`);
-            } else if (mode === 'authenticity') {
-                triggerQuickPrompt(`How do I verify if this ${data.name} is authentic and spot fake replicas?`);
-            } else if (mode === 'advocate') {
-                triggerQuickPrompt(`Break down the 70% direct payment for ${data.artisan}`);
-            } else if (mode === 'recommender') {
-                triggerQuickPrompt(`Recommend an authentic Indian heirloom for a luxury royal wedding gift under ₹1,50,000`);
-            }
+            if (mode === 'storyteller') triggerQuickPrompt('What is its cultural significance?');
+            else if (mode === 'authenticity') triggerQuickPrompt('What materials are used and how do I verify authenticity?');
+            else if (mode === 'advocate') triggerQuickPrompt('How much could the artisan receive?');
+            else if (mode === 'recommender') triggerQuickPrompt('What is the product price?');
         }
 
         function sendGreeting() {
-            const data = CONTEXT_DATA[activeContextKey];
-            const greeting = `Namaste! I am **Parampara Saathi**, your interactive AI Cultural Docent and Provenance Verifier.\n\nI am currently grounded in **${data.name}** (${data.gi}) handcrafted by master artisan **${data.artisan}** in ${data.cluster}.\n\nUnder our direct fair-trade model, **₹${data.eco.artisan.toLocaleString('en-IN')} (70%)** goes directly to ${data.artisan}'s family. How can I guide you today?`;
-            
+            const p = activeProduct;
+            const label = p.isDemo ? ' (Simulator Demo)' : (p.isOfflineFallback ? ' (Offline Catalog Fallback)' : '');
+            const greeting = `Namaste! I am **Parampara Saathi**, answering strictly from available records.
+
+Currently inspecting **${p.name}**${label} from **${p.state || 'India'}** — Listed Price: **₹${Number(p.price || 0).toLocaleString('en-IN')}**.`;
             addMessage('saathi', greeting, [
-                { label: '📊 View 70% Direct Payout Ledger', action: 'view_ledger' },
-                { label: '📜 Verify GI Certificate', action: 'view_gi_cert' },
-                { label: '🏛️ Explore 800-Yr Motif Lore', action: 'ask_lore' }
+                { label: 'What is the product price?', query: 'What is the product price?' },
+                { label: 'Who created this product?', query: 'Who created this product?' },
+                { label: 'Illustrative 70% share', query: 'How much could the artisan receive?' }
             ]);
         }
 
@@ -1038,79 +932,48 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
             input.value = '';
             addMessage('user', message);
 
-            // Show Typing Indicator
+            if (activeAbortController) activeAbortController.abort();
+            activeAbortController = new AbortController();
+            const reqSeq = ++activeRequestSeq;
+
             const typingId = showTypingIndicator();
-
-            const contextPayload = {
-                currentStateId: CONTEXT_DATA[activeContextKey].state,
-                craftCategory: CONTEXT_DATA[activeContextKey].name,
-                artisan: CONTEXT_DATA[activeContextKey].artisan,
-                price: CONTEXT_DATA[activeContextKey].price,
-                gi: CONTEXT_DATA[activeContextKey].gi
-            };
-
             const lang = document.getElementById('language-select').value;
-
             const startTime = performance.now();
 
             try {
                 const res = await fetch(`${API_BASE}/api/saathi/chat`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ message, context: contextPayload, language: lang })
+                    signal: activeAbortController.signal,
+                    body: JSON.stringify({
+                        message,
+                        productId: activeProductId,
+                        sessionId: saathiSessionId,
+                        language: lang
+                    })
                 });
+                if (reqSeq !== activeRequestSeq) return;
 
                 const data = await res.json();
                 const latency = Math.round(performance.now() - startTime);
                 document.getElementById('telemetry-latency').textContent = `${latency}ms`;
-
                 removeTypingIndicator(typingId);
 
-                if (data.success) {
+                if (res.ok && data.success) {
+                    if (Array.isArray(data.sources)) renderSourceList(data.sources);
                     addMessage('saathi', data.response, data.chips);
-                    if (audioEnabled) {
-                        speakText(data.response);
-                    }
+                    if (audioEnabled) speakText(data.response);
                 } else {
-                    throw new Error('Response unsuccessful');
+                    addMessage('saathi', data.message || 'Information unavailable for the selected item.');
                 }
             } catch (err) {
-                console.warn('Using client-side fallback RAG...', err);
+                if (err && err.name === 'AbortError') {
+                    removeTypingIndicator(typingId);
+                    return;
+                }
                 removeTypingIndicator(typingId);
-                simulateClientRAG(message, contextPayload);
+                addMessage('saathi', `Unable to reach the Saathi retrieval service right now for **${activeProduct.name}**. Please retry when connected.`);
             }
-        }
-
-        function simulateClientRAG(message, context) {
-            const data = CONTEXT_DATA[activeContextKey];
-            const lower = message.toLowerCase();
-
-            let responseText = '';
-            let chips = [];
-
-            if (lower.includes('why') && (lower.includes('2000') || lower.includes('2,000') || lower.includes('price') || lower.includes('cheap') || lower.includes('expensive'))) {
-                responseText = `That ₹2,000 alternative is a digital screen print on synthetic polyester fabric. This authentic piece is hand-woven by master weaver **${data.artisan}** in ${data.cluster} over **${data.labor}**.\n\nEvery single warp and weft silk thread was tie-dyed manually to create the traditional *'Sankha'* (conch) motif. Under Parampara, **₹${data.eco.artisan.toLocaleString('en-IN')} (70%)** goes directly into ${data.artisan}'s family account, keeping this 800-year-old weaving lineage alive.`;
-                chips = [
-                    { label: '📊 View 70% Direct Payout Ledger', action: 'view_ledger' },
-                    { label: '⏳ 24-Day Loom Timeline', action: 'view_timeline' },
-                    { label: '📜 Verify GI Registry (' + data.gi.split(' ')[0] + ')', action: 'view_gi_cert' }
-                ];
-            } else if (lower.includes('verify') || lower.includes('real') || lower.includes('fake') || lower.includes('test') || lower.includes('burn') || lower.includes('quartz')) {
-                responseText = `To verify genuine **${data.name}** (${data.gi}) from commercial replicas:\n\n1. **Material Test:** Real quartz remains cold to touch and has zero clay core. Silk threads burn with pure hair scent and dissolve to crisp ash.\n2. **Handmade Nuance:** Subtle mathematical weave micro-variations confirm manual pit-loom tying, unlike razor-sharp machine ink prints.\n3. **Official Seal:** Every piece carries an encrypted GI serial number registered with the Ministry of Textiles.`;
-                chips = [
-                    { label: '🔬 Step-by-Step Burn & Purity Guide', action: 'burn_test_guide' },
-                    { label: '🛡️ Download GI Certificate', action: 'view_gi_cert' }
-                ];
-            } else {
-                responseText = `**Cultural Lore of ${data.name}:**\nHandcrafted in ${data.cluster} by **${data.artisan}**, this craft represents an unbroken artisanal tradition.\n\nEvery motif is mathematically calculated without digital aids. Under our direct fair trade model, **₹${data.eco.artisan.toLocaleString('en-IN')} (70%)** directly reaches ${data.artisan}'s cluster.`;
-                chips = [
-                    { label: '📊 View 70% Direct Payout Ledger', action: 'view_ledger' },
-                    { label: '📜 View GI Certificate', action: 'view_gi_cert' }
-                ];
-            }
-
-            addMessage('saathi', responseText, chips);
-            if (audioEnabled) speakText(responseText);
         }
 
         function addMessage(sender, text, chips = []) {
@@ -1118,49 +981,50 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
             const messageEl = document.createElement('div');
             messageEl.className = `flex ${sender === 'user' ? 'justify-end' : 'justify-start'} animate-fade-in`;
 
-            // Format markdown-like bold and bullet text
-            const formattedText = text
-                .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-brand-dark">$1</strong>')
-                .replace(/\*(.*?)\*/g, '<em class="italic text-brand-gold">$1</em>')
+            const formattedText = String(text || '')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
                 .replace(/\n\n/g, '<br><br>')
                 .replace(/\n/g, '<br>');
 
             if (sender === 'user') {
                 messageEl.innerHTML = `
-                    <div class="chat-bubble-user max-w-[85%] sm:max-w-[75%] px-4 py-3 rounded-2xl rounded-tr-none text-xs sm:text-sm shadow">
-                        <p class="leading-relaxed">${formattedText}</p>
-                    </div>
-                `;
+                    <div class="bg-brand-charcoal text-white rounded-2xl rounded-tr-none px-4 py-3 max-w-[85%] text-sm shadow-sm leading-relaxed">
+                        ${formattedText}
+                    </div>`;
             } else {
                 let chipsHtml = '';
                 if (chips && chips.length > 0) {
                     chipsHtml = `
-                        <div class="flex flex-wrap gap-2 mt-3 pt-2.5 border-t border-brand-border/60">
+                        <div class="mt-3 pt-2.5 border-t border-brand-border/60 flex flex-wrap gap-1.5">
                             ${chips.map(c => `
-                                <button onclick="handleChipAction('${c.action}')" class="text-[11px] font-semibold px-3 py-1.5 rounded-md bg-brand-warmGray hover:bg-brand-gold hover:text-white text-brand-dark border border-brand-border transition-all flex items-center gap-1.5 shadow-sm">
-                                    <span>${c.label}</span>
-                                    <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                                <button type="button" onclick="handleChipAction('${(c.action || '').replace(/'/g, "\\'")}', '${(c.query || c.label || '').replace(/'/g, "\\'")}')" class="text-[11px] font-medium px-2.5 py-1 rounded bg-brand-warmGray hover:bg-brand-gold hover:text-white text-brand-dark border border-brand-border/80 transition-all cursor-pointer">
+                                    ${c.label}
                                 </button>
                             `).join('')}
-                        </div>
-                    `;
+                        </div>`;
                 }
 
                 messageEl.innerHTML = `
-                    <div class="flex gap-2.5 max-w-[92%] sm:max-w-[85%]">
-                        <div class="w-8 h-8 rounded-full bg-brand-gold/20 border border-brand-gold flex-shrink-0 flex items-center justify-center text-brand-gold text-xs shadow-sm mt-1">
-                            <i class="fa-solid fa-sparkles text-brand-accentGold"></i>
+                    <div class="flex items-start gap-2.5 max-w-[92%]">
+                        <div class="w-7 h-7 rounded-full bg-brand-red text-white flex items-center justify-center flex-shrink-0 text-xs shadow-sm mt-0.5">
+                            <i class="fa-solid fa-sparkles"></i>
                         </div>
-                        <div class="chat-bubble-saathi px-4 sm:px-5 py-3.5 rounded-2xl rounded-tl-none text-xs sm:text-sm">
-                            <div class="leading-relaxed text-gray-800">${formattedText}</div>
+                        <div class="bg-white border border-brand-border text-brand-dark rounded-2xl rounded-tl-none px-4 py-3 text-sm shadow-sm leading-relaxed">
+                            <div>${formattedText}</div>
                             ${chipsHtml}
                         </div>
-                    </div>
-                `;
+                    </div>`;
             }
 
             container.appendChild(messageEl);
             container.scrollTop = container.scrollHeight;
+        }
+
+        function handleChipAction(action, label) {
+            if (action === 'view_ledger') openModal('modal-ledger');
+            else if (action === 'view_gi_cert') openModal('modal-cert');
+            else triggerQuickPrompt(label);
         }
 
         function showTypingIndicator() {
@@ -1168,13 +1032,16 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
             const id = 'typing-' + Date.now();
             const el = document.createElement('div');
             el.id = id;
-            el.className = 'flex justify-start items-center gap-2 text-gray-400 text-xs pl-10';
+            el.className = 'flex justify-start';
             el.innerHTML = `
-                <span class="inline-block w-2 h-2 rounded-full bg-brand-gold animate-bounce"></span>
-                <span class="inline-block w-2 h-2 rounded-full bg-brand-gold animate-bounce [animation-delay:0.2s]"></span>
-                <span class="inline-block w-2 h-2 rounded-full bg-brand-gold animate-bounce [animation-delay:0.4s]"></span>
-                <span class="text-[11px] font-serif italic text-brand-gold">Retrieving GI archives...</span>
-            `;
+                <div class="flex items-start gap-2.5">
+                    <div class="w-7 h-7 rounded-full bg-brand-red text-white flex items-center justify-center flex-shrink-0 text-xs mt-0.5"><i class="fa-solid fa-sparkles"></i></div>
+                    <div class="bg-white border border-brand-border px-4 py-3 rounded-2xl rounded-tl-none flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 bg-brand-gold rounded-full typing-dot"></span>
+                        <span class="w-1.5 h-1.5 bg-brand-gold rounded-full typing-dot"></span>
+                        <span class="w-1.5 h-1.5 bg-brand-gold rounded-full typing-dot"></span>
+                    </div>
+                </div>`;
             container.appendChild(el);
             container.scrollTop = container.scrollHeight;
             return id;
@@ -1185,74 +1052,45 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
             if (el) el.remove();
         }
 
-        function handleChipAction(action) {
-            if (action === 'view_ledger') {
-                openModal('modal-ledger');
-            } else if (action === 'view_gi_cert') {
-                openModal('modal-certificate');
-            } else if (action === 'view_timeline') {
-                alert(`⏳ 24-Day Loom Timeline for ${CONTEXT_DATA[activeContextKey].artisan}:\n• Days 1-4: Raw Silk extraction & natural mineral pigment formulation\n• Days 5-12: Mathematical thread calculations & manual warp tie-dye\n• Days 13-24: Continuous hand pit-loom double-ikat weaving`);
-            } else if (action === 'burn_test_guide') {
-                alert(`🔬 Handloom Silk Burn Test:\n1. Extract a single loose thread.\n2. Apply small flame.\n3. Authentic handloom silk burns slowly with a distinct singed-hair smell and leaves soft, crushable ash.\n4. Synthetic polyester melts instantly into a hard plastic bead with black acrid smoke.`);
-            } else if (action === 'ask_lore') {
-                triggerQuickPrompt(`Explain the historical lore and sacred motifs of ${CONTEXT_DATA[activeContextKey].name}`);
-            } else if (action === 'ask_authenticity') {
-                triggerQuickPrompt(`How do I verify if this ${CONTEXT_DATA[activeContextKey].name} is authentic?`);
-            } else {
-                openModal('modal-certificate');
-            }
-        }
-
-        function openModal(id) {
-            const modal = document.getElementById(id);
-            if (modal) modal.classList.remove('hidden');
-        }
-
-        function closeModal(id) {
-            const modal = document.getElementById(id);
-            if (modal) modal.classList.add('hidden');
-        }
-
-        function openPitchModal() {
-            openModal('modal-pitch');
-        }
-
-        function toggleInspector() {
-            const panel = document.getElementById('inspector-panel');
-            if (panel.classList.contains('hidden')) {
-                panel.classList.remove('hidden');
-            } else {
-                panel.classList.add('hidden');
-            }
-        }
-
         function clearChat() {
             const container = document.getElementById('chat-messages');
             container.innerHTML = '';
             sendGreeting();
         }
 
+        function openModal(id) {
+            const el = document.getElementById(id);
+            if (el) { el.classList.remove('hidden'); el.classList.add('flex'); }
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+        }
+
         function toggleAudio() {
             audioEnabled = !audioEnabled;
             const btn = document.getElementById('audio-toggle-btn');
-            if (audioEnabled) {
-                btn.classList.add('bg-brand-gold', 'text-white');
-                btn.classList.remove('bg-white', 'text-brand-dark');
-                speakText('Voice readout activated for Parampara Saathi.');
-            } else {
-                btn.classList.remove('bg-brand-gold', 'text-white');
-                btn.classList.add('bg-white', 'text-brand-dark');
-                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            if (btn) {
+                if (audioEnabled) {
+                    btn.classList.add('bg-brand-gold', 'text-white');
+                    btn.classList.remove('bg-white', 'text-brand-dark');
+                    speakText('Voice readout activated for Parampara Saathi.');
+                } else {
+                    btn.classList.remove('bg-brand-gold', 'text-white');
+                    btn.classList.add('bg-white', 'text-brand-dark');
+                    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                }
             }
         }
 
         function speakText(text) {
             if (!('speechSynthesis' in window)) return;
             window.speechSynthesis.cancel();
-            const cleanText = text.replace(/[*#]/g, '');
-            const utterance = new SpeechSynthesisUtterance(cleanText);
-            utterance.rate = 1.0;
-            utterance.pitch = 1.0;
+            const clean = String(text || '').replace(/\*\*/g, '').replace(/\*/g, '');
+            const utterance = new SpeechSynthesisUtterance(clean);
+            utterance.lang = 'en-IN';
+            utterance.rate = 0.95;
             window.speechSynthesis.speak(utterance);
         }
 

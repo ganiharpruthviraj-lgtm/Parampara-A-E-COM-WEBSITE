@@ -40,7 +40,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet"/>
 
   <!-- Tailwind CSS with Custom Royal Palette -->
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="css/tailwind.css" rel="stylesheet"/>
   <script id="tailwind-config">
     tailwind.config = {
       darkMode: "class",
@@ -98,6 +98,11 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     .material-symbols-outlined {
       font-variation-settings: 'FILL' 0, 'wght' 350, 'GRAD' 0, 'opsz' 22;
       vertical-align: middle;
+      max-width: 1.5em;
+      overflow: hidden;
+      display: inline-block;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .gilded-box {
       border: 1px solid rgba(184, 134, 11, 0.35);
@@ -134,7 +139,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
 <body class="bg-surface text-on-surface selection:bg-[#ffdea6] selection:text-[#5C0E16] flex flex-col min-h-screen">
 
   <!-- ─── TOP SOVEREIGN PRESTIGE ANNOUNCEMENT BAR ─── -->
-  <div class="bg-[#5C0E16] text-[#ffdea6] text-[10px] sm:text-[11px] tracking-[0.22em] uppercase py-2 px-4 border-b border-[#B8860B]/30 flex justify-between items-center z-50 relative">
+  <div class="bg-[#5C0E16] text-[#ffdea6] text-[10px] sm:text-[11px] tracking-[0.12em] sm:tracking-[0.22em] uppercase py-2 px-4 border-b border-[#B8860B]/30 flex justify-between items-center z-50 relative">
     <div class="max-w-7xl mx-auto w-full flex items-center justify-between">
       <div class="flex items-center gap-2">
         <span class="text-[#B8860B]">❖</span>
@@ -158,7 +163,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
         <a class="flex items-center gap-3 group" href="index.html">
           <img alt="Parampara Heritage" class="h-10 sm:h-11 w-auto object-contain drop-shadow-xs" src="assets/parampara_logo.webp" onerror="this.src='assets/parampara_logo_crest.webp'"/>
           <div class="hidden lg:block pl-3 border-l border-[#B8860B]/30">
-            <span class="block text-[9px] tracking-[0.28em] uppercase text-[#785600] font-serif font-bold">Royal Heritage Ateliers</span>
+            <span class="block text-[9px] tracking-[0.14em] sm:tracking-[0.28em] uppercase text-[#785600] font-serif font-bold">Royal Heritage Ateliers</span>
             <span class="block text-[8px] tracking-[0.3em] uppercase text-stone-500 font-serif">Estd. 1892 · Imperial Guild</span>
           </div>
         </a>
@@ -211,18 +216,18 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
 
       <!-- ─── UNIFIED IMPERIAL BANNER SEAL ─── -->
       <div class="mb-10 p-6 sm:p-8 rounded-xl bg-gradient-to-r from-[#FAF7F2] via-[#FDFBF7] to-[#FAF7F2] border border-[#B8860B]/30 shadow-sm relative overflow-hidden">
-        <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full border border-[#B8860B]/15 pointer-events-none flex items-center justify-center">
+        <div class="hidden sm:flex absolute right-2 top-2 w-28 h-28 rounded-full border border-[#B8860B]/15 pointer-events-none items-center justify-center">
           <span class="material-symbols-outlined text-6xl text-[#B8860B]/20">shield_lock</span>
         </div>
         <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div class="flex items-center gap-4 sm:gap-6">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6 w-full min-w-0">
             <div class="w-16 h-16 rounded-full bg-[#FAF7F2] border-2 border-[#B8860B] p-1 flex-shrink-0 flex items-center justify-center shadow-md">
               <div class="w-full h-full rounded-full border border-dashed border-[#785600] flex items-center justify-center text-[#785600] bg-[#f7f2e7]">
                 <span class="material-symbols-outlined text-3xl">workspace_premium</span>
               </div>
             </div>
-            <div>
-              <div class="flex items-center gap-2 text-[#7A1521] uppercase text-[11px] tracking-[0.25em] font-serif font-bold mb-1">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2 text-[#7A1521] uppercase text-[11px] tracking-[0.14em] sm:tracking-[0.25em] font-serif font-bold mb-1">
                 <span class="material-symbols-outlined text-[16px] text-[#7A1521]">verified_user</span>
                 <span>Privileged Imperial Order &amp; Custody Transfer</span>
               </div>
@@ -239,7 +244,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
               <span class="material-symbols-outlined text-[#785600] text-sm">lock</span>
               <span class="text-[11px] font-bold text-[#785600] uppercase tracking-wider font-serif">Imperial Seal of Authenticity</span>
             </div>
-            <div class="flex items-center gap-3 text-xs uppercase font-serif text-stone-600 tracking-wider">
+            <div class="flex flex-wrap items-center gap-3 text-xs uppercase font-serif text-stone-600 tracking-wider">
               <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-sm text-[#785600]">verified</span> Master Craftsman Certified</span>
               <span class="text-stone-300">•</span>
               <span class="flex items-center gap-1.5"><span class="material-symbols-outlined text-sm text-[#7A1521]">shield</span> Bonded Guild Escort</span>
@@ -308,12 +313,12 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
 
       <!-- ─── MOBILE CURATED VAULT ACCORDION DRAWER (VISIBLE ONLY ON MOBILE < 1024px) ─── -->
       <div class="lg:hidden gilded-box rounded-xl p-4 bg-[#FAF7F2] mb-6 shadow-xs border border-[#B8860B]/40">
-        <button type="button" onclick="toggleMobileVaultDrawer()" class="w-full flex items-center justify-between text-left focus:outline-none">
-          <div class="flex items-center gap-2.5">
+        <button type="button" onclick="toggleMobileVaultDrawer()" class="w-full flex flex-wrap items-center justify-between gap-2 text-left focus:outline-none">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
             <span class="w-8 h-8 rounded-full bg-[#785600] text-[#ffdea6] flex items-center justify-center text-xs font-serif font-bold shadow-xs shrink-0">
               <span class="material-symbols-outlined text-base">shelves</span>
             </span>
-            <div>
+            <div class="min-w-0">
               <div class="flex items-center gap-2">
                 <span class="text-xs font-serif font-bold text-stone-900">Curated Vault</span>
                 <span class="text-[10px] text-[#785600] font-serif font-bold bg-[#FDFBF7] px-2 py-0.5 rounded border border-[#B8860B]/30" id="mobile-drawer-items-count">3 Works</span>
@@ -349,10 +354,10 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
 
           <!-- Express Sovereign Settlement Module -->
           <div class="gilded-box rounded-xl p-5 sm:p-6 bg-[#FDFBF7] space-y-4">
-            <div class="flex items-center justify-between pb-2 border-b border-[#E6DFD5]">
-              <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#E6DFD5]">
+              <div class="flex items-center gap-2 min-w-0">
                 <span class="material-symbols-outlined text-[#785600] text-lg">history_edu</span>
-                <p class="text-xs font-serif font-bold tracking-[0.2em] uppercase text-[#785600]">Express Sovereign Settlement</p>
+                <p class="text-xs font-serif font-bold tracking-[0.12em] sm:tracking-[0.2em] uppercase text-[#785600]">Express Sovereign Settlement</p>
               </div>
               <span class="text-[10px] text-stone-500 tracking-wider uppercase font-serif flex items-center gap-1">
                 <span class="material-symbols-outlined text-xs text-[#7A1521]">lock</span> Encrypted Imperial Vault
@@ -502,41 +507,59 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
             <!-- Curated Royal Transit Options -->
             <div class="space-y-3 pt-2">
               <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-700">Curated Transit Protocol</label>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                 <!-- Tier 1: Standard Insured Carriage -->
                 <label class="delivery-opt relative flex flex-col p-4 bg-white rounded-xl shadow-xs cursor-pointer hover:shadow-md transition border-2 border-[#785600]">
-                  <div class="flex items-start justify-between">
-                    <div class="flex items-center gap-2.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2">
                       <input checked class="text-[#785600] focus:ring-[#785600] accent-[#785600] w-4 h-4" name="transit_tier" value="standard" type="radio"/>
-                      <span class="font-headline font-semibold text-sm text-stone-900">Standard Insured Carriage</span>
+                      <span class="font-headline font-semibold text-sm text-stone-900">Standard Insured</span>
                     </div>
                     <span class="text-xs font-bold text-[#7A1521] uppercase font-serif" id="standard-delivery-text">Complimentary</span>
                   </div>
-                  <p class="text-xs text-stone-600 mt-2 pl-6 leading-relaxed">
-                    4–6 Business Days. Carbon-neutral fleet, wrapped in handloom cushioning. Included on orders over ₹1,999.
+                  <p class="text-xs text-stone-600 mt-2 pl-6 leading-relaxed" id="standard-delivery-desc">
+                    Est. 4–6 Business Days nationwide (2–4 Intra-City, 3–5 Regional, 6–8 Remote). Free on orders ₹2,000+ after discounts (otherwise ₹149).
                   </p>
                   <div class="mt-3 pl-6 flex items-center gap-1.5 text-[10px] text-[#785600] uppercase font-bold tracking-wider">
-                    <span class="material-symbols-outlined text-[14px]">eco</span> Handloom Protected
+                    <span class="material-symbols-outlined text-[14px]">eco</span> India Post Speed Post
                   </div>
                 </label>
 
-                <!-- Tier 2: Imperial White-Glove Museum Escort -->
+                <!-- Tier 2: Express Air Courier -->
                 <label class="delivery-opt relative flex flex-col p-4 bg-[#FDFBF7] rounded-xl shadow-xs cursor-pointer hover:bg-white hover:shadow-sm transition border border-[#E6DFD5]">
-                  <div class="flex items-start justify-between">
-                    <div class="flex items-center gap-2.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <input class="text-[#785600] focus:ring-[#785600] accent-[#785600] w-4 h-4" name="transit_tier" value="express" type="radio"/>
+                      <span class="font-headline font-semibold text-sm text-stone-900">Express Air Courier</span>
+                    </div>
+                    <span class="text-xs font-bold text-stone-800 font-serif" id="express-air-delivery-text">₹299</span>
+                  </div>
+                  <p class="text-xs text-stone-600 mt-2 pl-6 leading-relaxed" id="express-air-delivery-desc">
+                    Est. 1–2 (Intra-City), 2–3 (Regional/National), or 3–4 (Remote) Business Days. Priority air waybill via Shiprocket / BlueDart.
+                  </p>
+                  <div class="mt-3 pl-6 flex items-center gap-1.5 text-[10px] text-stone-600 uppercase font-medium tracking-wider">
+                    <span class="material-symbols-outlined text-[14px] text-[#785600]">flight</span> Priority Air Transit
+                  </div>
+                </label>
+
+                <!-- Tier 3: Imperial White-Glove Museum Escort -->
+                <label class="delivery-opt relative flex flex-col p-4 bg-[#FDFBF7] rounded-xl shadow-xs cursor-pointer hover:bg-white hover:shadow-sm transition border border-[#E6DFD5]">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2">
                       <input class="text-[#785600] focus:ring-[#785600] accent-[#785600] w-4 h-4" name="transit_tier" value="white_glove" type="radio"/>
-                      <span class="font-headline font-semibold text-sm text-stone-900">Imperial White-Glove Escort</span>
+                      <span class="font-headline font-semibold text-sm text-stone-900">Imperial White-Glove</span>
                     </div>
                     <span class="text-xs font-bold text-stone-800 font-serif" id="express-delivery-text">₹450</span>
                   </div>
                   <p class="text-xs text-stone-600 mt-2 pl-6 leading-relaxed">
-                    2–3 Business Days. Shock-isolated climate container, museum curator transit, bonded courier.
+                    Est. 2–3 Business Days. Shock-isolated climate container, museum curator transit, bonded courier.
                   </p>
                   <div class="mt-3 pl-6 flex items-center gap-1.5 text-[10px] text-stone-600 uppercase font-medium tracking-wider">
                     <span class="material-symbols-outlined text-[14px] text-[#785600]">security</span> Shock &amp; Thermal Insured
                   </div>
                 </label>
               </div>
+              <div id="shipping-api-notice" class="hidden p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-[11px] font-serif text-amber-900"></div>
             </div>
           </section>
 
@@ -550,33 +573,14 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
               <span class="text-[11px] uppercase tracking-widest text-[#785600] font-semibold font-serif">Bespoke Embellishment</span>
             </div>
 
-            <!-- Packaging Options -->
+            <!-- Packaging Options (Optional Add-On explicitly selected by customer) -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <!-- Packaging Option A: Raw Silk Keepsake -->
+              <!-- Packaging Option A: Lokta Botanical Parchment (Complimentary Default) -->
               <label class="pack-opt relative p-4 rounded-xl bg-white shadow-xs flex flex-col justify-between cursor-pointer border-2 border-[#785600] transition">
                 <div>
                   <div class="flex items-center justify-between mb-2">
                     <div class="flex items-center gap-2.5">
-                      <input checked class="text-[#785600] focus:ring-[#785600] accent-[#785600] w-4 h-4" name="presentation_pack" value="silk_coffer" type="radio"/>
-                      <span class="font-headline font-semibold text-sm text-stone-900">Raw Silk Keepsake Coffer</span>
-                    </div>
-                    <span class="text-xs font-bold text-[#785600] font-serif">+₹350</span>
-                  </div>
-                  <p class="text-xs text-stone-600 pl-6 leading-relaxed">
-                    Crimson raw silk box bound with hand-twisted zari twine and handcrafted brass seal of provenance.
-                  </p>
-                </div>
-                <div class="mt-3 pl-6 flex items-center gap-1.5 text-[10px] text-[#7A1521] font-bold uppercase tracking-wider">
-                  <span class="material-symbols-outlined text-[15px]">token</span> Wax Sealed Certificate
-                </div>
-              </label>
-
-              <!-- Packaging Option B: Lokta Botanical Parchment -->
-              <label class="pack-opt relative p-4 rounded-xl bg-[#FDFBF7] shadow-xs flex flex-col justify-between cursor-pointer hover:bg-white transition border border-[#E6DFD5]">
-                <div>
-                  <div class="flex items-center justify-between mb-2">
-                    <div class="flex items-center gap-2.5">
-                      <input class="text-[#785600] focus:ring-[#785600] accent-[#785600] w-4 h-4" name="presentation_pack" value="lokta_paper" type="radio"/>
+                      <input checked class="text-[#785600] focus:ring-[#785600] accent-[#785600] w-4 h-4" name="presentation_pack" value="lokta_paper" type="radio"/>
                       <span class="font-headline font-semibold text-sm text-stone-900">Handcrafted Lokta Paper</span>
                     </div>
                     <span class="text-xs font-semibold text-stone-600 font-serif">Complimentary</span>
@@ -587,6 +591,25 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
                 </div>
                 <div class="mt-3 pl-6 flex items-center gap-1.5 text-[10px] text-stone-600 uppercase font-medium tracking-wider">
                   <span class="material-symbols-outlined text-[15px] text-[#785600]">nature</span> 100% Biodegradable
+                </div>
+              </label>
+
+              <!-- Packaging Option B: Optional Raw Silk Gift Box (+₹350) -->
+              <label class="pack-opt relative p-4 rounded-xl bg-[#FDFBF7] shadow-xs flex flex-col justify-between cursor-pointer hover:bg-white transition border border-[#E6DFD5]">
+                <div>
+                  <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2.5">
+                      <input class="text-[#785600] focus:ring-[#785600] accent-[#785600] w-4 h-4" name="presentation_pack" value="silk_coffer" type="radio"/>
+                      <span class="font-headline font-semibold text-sm text-stone-900">Raw Silk Gift Box (Optional Add-On)</span>
+                    </div>
+                    <span class="text-xs font-bold text-[#785600] font-serif">+₹350</span>
+                  </div>
+                  <p class="text-xs text-stone-600 pl-6 leading-relaxed">
+                    Crimson raw silk keepsake box bound with hand-twisted zari twine and handcrafted brass seal of provenance. Excluded from free shipping eligibility.
+                  </p>
+                </div>
+                <div class="mt-3 pl-6 flex items-center gap-1.5 text-[10px] text-[#7A1521] font-bold uppercase tracking-wider">
+                  <span class="material-symbols-outlined text-[15px]">token</span> Optional Gift Presentation
                 </div>
               </label>
             </div>
@@ -781,8 +804,8 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
 
                         <div class="bg-white rounded-lg p-3.5 shadow-2xs border border-[#E6DFD5] space-y-1.5">
                           <div class="text-[10px] font-bold uppercase tracking-wider text-stone-500 font-body">UPI ID / VPA</div>
-                          <div class="flex items-center justify-between gap-2">
-                            <code class="text-sm font-mono font-semibold text-[#785600] select-all" id="inline-vpa-string">9901402758@yespop</code>
+                          <div class="flex flex-wrap items-center justify-between gap-2">
+                            <code class="text-sm font-mono font-semibold text-[#785600] select-all break-all min-w-0" id="inline-vpa-string">9901402758@yespop</code>
                             <button type="button" onclick="copyInlineVpa()" class="px-3 py-1.5 rounded bg-[#FAF7F2] hover:bg-[#785600] hover:text-white text-stone-800 text-xs font-semibold font-body transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer border border-[#E6DFD5]" id="inline-copy-vpa-btn">
                               <span class="material-symbols-outlined text-sm" id="inline-copy-icon">content_copy</span>
                               <span id="inline-copy-text">Copy</span>
@@ -1021,13 +1044,13 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
             <div id="panel-card" class="space-y-6 pt-2">
               <!-- Interactive 3D Royal Credit Card Visualization -->
               <div class="max-w-md mx-auto sm:max-w-none">
-                <div class="royal-card-preview p-6 sm:p-7 shadow-xl space-y-6">
-                  <div class="flex items-start justify-between">
-                    <div class="flex items-center gap-2">
-                      <span class="material-symbols-outlined text-[#B8860B] text-xl">workspace_premium</span>
-                      <span class="text-[10px] tracking-[0.25em] uppercase font-serif font-bold text-[#ffdea6]/90">Parampara Sovereign Treasury</span>
+                <div class="royal-card-preview p-4 sm:p-7 shadow-xl space-y-5 sm:space-y-6 overflow-hidden">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="material-symbols-outlined text-[#B8860B] text-xl shrink-0">workspace_premium</span>
+                      <span class="text-[10px] tracking-[0.12em] sm:tracking-[0.25em] uppercase font-serif font-bold text-[#ffdea6]/90">Parampara Sovereign Treasury</span>
                     </div>
-                    <span class="px-2.5 py-0.5 rounded bg-white/10 text-white font-mono font-bold text-xs uppercase tracking-widest border border-white/20" id="card-network-badge">
+                    <span class="px-2.5 py-0.5 rounded bg-white/10 text-white font-mono font-bold text-xs uppercase tracking-widest border border-white/20 shrink-0" id="card-network-badge">
                       RUPAY
                     </span>
                   </div>
@@ -1038,7 +1061,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
                   </div>
 
                   <div>
-                    <span class="font-mono text-lg sm:text-2xl tracking-[0.22em] text-[#ffdea6] font-bold block drop-shadow-sm" id="card-preview-number">
+                    <span class="font-mono text-sm sm:text-2xl tracking-[0.1em] sm:tracking-[0.22em] text-[#ffdea6] font-bold block drop-shadow-sm break-words" id="card-preview-number">
                       4532 •••• •••• 8821
                     </span>
                   </div>
@@ -1231,12 +1254,17 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
               </div>
 
               <!-- Transit Schedule badge -->
-              <div class="mt-3.5 p-3 rounded-lg bg-white border border-[#B8860B]/30 flex items-center justify-between">
+              <div class="mt-3.5 p-3 rounded-lg bg-white border border-[#B8860B]/30 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 text-xs text-[#785600] font-serif">
                   <span class="material-symbols-outlined text-base text-[#7A1521]">local_shipping</span>
-                  <span class="font-semibold">White-Glove Imperial Delivery:</span>
+                  <span class="font-semibold" id="delivery-tier-summary-label">Estimated Delivery Window:</span>
                 </div>
-                <span class="text-xs font-serif font-bold text-stone-800" id="estimated-delivery-date">Thursday, Nov 14</span>
+                <span class="text-xs font-serif font-bold text-stone-800 text-right" id="estimated-delivery-date">Est. 4–6 business days (National)</span>
+              </div>
+
+              <!-- Free Standard Delivery Progress Meter -->
+              <div class="mt-2.5 p-2.5 rounded-lg bg-white border border-[#E6DFD5] text-[11px] font-serif text-stone-700" id="checkout-shipping-progress">
+                Free standard delivery unlocked on orders ₹2,000+ (after discounts).
               </div>
             </div>
 
@@ -1277,12 +1305,16 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
                 <span id="price-discount">-₹2,160</span>
               </div>
               <div class="flex justify-between font-serif" id="row-packaging">
-                <span>Bespoke Crimson Silk Keepsake Box</span>
-                <span class="text-stone-900 font-medium" id="price-packaging">+₹350</span>
+                <span>Optional Raw Silk Gift Box</span>
+                <span class="text-stone-900 font-medium" id="price-packaging">Complimentary</span>
               </div>
               <div class="flex justify-between font-serif">
-                <span>Insured White-Glove Guild Transit</span>
+                <span id="shipping-row-label">Standard Transit Delivery</span>
                 <span class="text-[#7A1521] font-semibold uppercase" id="price-shipping">Complimentary</span>
+              </div>
+              <div class="flex justify-between font-serif hidden" id="row-cod">
+                <span>COD Handling Fee</span>
+                <span class="text-stone-900 font-medium" id="price-cod">+₹99</span>
               </div>
               <div class="flex justify-between font-serif">
                 <span>Embossed GI Parchment &amp; Brass Wax Seal</span>
@@ -1331,7 +1363,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
               </div>
               <div>
                 <h5 class="text-[11px] font-bold uppercase tracking-wider text-[#785600] font-serif">Imperial Provenance Guarantee</h5>
-                <p class="text-[11px] text-stone-600 leading-snug">100% authenticity covenant &amp; government GI certified registry documentation.</p>
+                <p class="text-[11px] text-stone-600 leading-snug">Documented craft provenance &amp; GI registry reference for every handcrafted order.</p>
               </div>
             </div>
 
@@ -1710,6 +1742,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   </footer>
 
   <!-- ─── SCRIPTS ─── -->
+  <script src="backend/services/shippingPolicy.js"></script>
   <script src="js/checkout.js?v=2.2"></script>
 </body>
 </html>

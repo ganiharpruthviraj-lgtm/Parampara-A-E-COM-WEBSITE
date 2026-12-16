@@ -14,7 +14,7 @@ KEY FEATURES & CAPABILITIES:
 - Provides historical cultural context for each regional craft tradition
 
 HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
-"This view displays detailed regional dossiers for all 28 states of India, linked directly from our interactive SVG map."
+"This view displays detailed regional dossiers for 28 states and 2 union territories of India, linked directly from our interactive SVG map."
 ============================================================================
 -->
 
@@ -25,26 +25,26 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
   <link href="/favicon.png" rel="icon" type="image/png"/>
   <title>
-   Explore All 28 States &amp; Masterpieces | Parampara Heritage
+   Explore All 30 Regions (28 States &amp; 2 Union Territories) | Parampara Heritage
   </title>
-  <meta content="Explore authentic heritage crafts from all 28 states of India — one legendary masterpiece per state, curated by Parampara." name="description"/>
+  <meta content="Explore authentic heritage crafts from 28 states and 2 union territories of India — one legendary masterpiece per state, curated by Parampara." name="description"/>
   <meta content="website" property="og:type"/>
   <meta content="Parampara Heritage" property="og:site_name"/>
-  <meta content="Explore India's 28 Masterpiece States | Parampara" property="og:title"/>
-  <meta content="Each of India's 28 states holds a craft tradition the world cannot replicate. Explore them all — from Rajasthan's Meenakari to Assam's Muga Silk." property="og:description"/>
+  <meta content="Explore India's 30 Heritage Regions | Parampara" property="og:title"/>
+  <meta content="Each of India's 30 heritage regions holds a craft tradition the world cannot replicate. Explore them all — from Rajasthan's Meenakari to Assam's Muga Silk." property="og:description"/>
   <meta content="assets/parampara_logo_crest.webp" property="og:image"/>
   <meta content="https://parampara.in/states.html" property="og:url"/>
   <meta content="summary_large_image" name="twitter:card"/>
-  <meta content="Explore India's 28 Masterpiece States | Parampara" name="twitter:title"/>
-  <meta content="Each of India's 28 states holds a craft tradition the world cannot replicate. Explore them all on Parampara." name="twitter:description"/>
+  <meta content="Explore India's 30 Heritage Regions | Parampara" name="twitter:title"/>
+  <meta content="Each of India's 30 heritage regions holds a craft tradition the world cannot replicate. Explore them all on Parampara." name="twitter:description"/>
   <meta content="assets/parampara_logo_crest.webp" name="twitter:image"/>
-  <script src="https://cdn.tailwindcss.com">
-  </script>
+  <link href="css/tailwind.css" rel="stylesheet"/>
   <script src="js/auth.js">
   </script>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&amp;family=Inter:wght@300;400;500&amp;display=swap" rel="stylesheet"/>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
   <link href="css/states.css" rel="stylesheet"/>
+  <script src="js/regionsData.js"></script>
   <link href="css/widget.css" rel="stylesheet"/>
  </head>
  <body>
@@ -132,15 +132,15 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
    </div>
    <div class="relative z-10 max-w-4xl mx-auto">
     <p class="text-xs font-bold tracking-[0.3em] text-[#B8860B] uppercase mb-4 animate-pulse">
-     One Platform · 28 States
+     28 States · 2 Union Territories
     </p>
     <h1 class="text-5xl md:text-7xl font-extrabold mb-6 leading-tight">
      Explore India's
      <br/>
      <span class="text-[#B8860B]">
-      28 Masterpiece
+      30 Heritage
      </span>
-     States
+     Regions
     </h1>
     <p class="text-gray-300 max-w-2xl mx-auto text-lg md:text-xl">
      Each state holds a tradition the world cannot replicate. Click any state to explore its exclusive category of heritage crafts.
@@ -148,34 +148,47 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
    </div>
   </section>
   <!-- REGION TABS -->
-  <div class="max-w-7xl mx-auto px-6 pt-16 pb-6">
-   <div class="flex flex-wrap items-center gap-3" id="region-tabs">
+  <div class="max-w-7xl mx-auto px-6 pt-12 pb-4">
+   <div class="mb-6 flex flex-wrap items-center gap-3" id="region-tabs" role="group" aria-label="Filter regions by geographical zone">
     <span class="text-xs font-bold uppercase tracking-widest text-[#B8860B] mr-2">
      Filter Region:
     </span>
-    <button class="region-btn active px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest bg-[#B8860B] text-white transition-all shadow-md hover:shadow-xl" data-region="all" onclick="filterRegion('all')">
-     All States
+    <button type="button" class="region-btn active px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest bg-[#B8860B] text-white shadow-md transition-all cursor-pointer" data-region="all" aria-pressed="true" onclick="filterRegion('all')">
+     All Regions
     </button>
-    <button class="region-btn px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest bg-white border border-gray-200 text-gray-500 hover:border-[#B8860B] hover:text-[#B8860B] transition-all hover:bg-[#B8860B]/5" data-region="north" onclick="filterRegion('north')">
-     North
+    <button type="button" class="region-btn px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest bg-white border border-gray-200 text-gray-600 hover:border-[#B8860B] hover:text-[#B8860B] transition-all cursor-pointer" data-region="north" aria-pressed="false" onclick="filterRegion('north')">
+     North India
     </button>
-    <button class="region-btn px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest bg-white border border-gray-200 text-gray-500 hover:border-[#B8860B] hover:text-[#B8860B] transition-all hover:bg-[#B8860B]/5" data-region="west" onclick="filterRegion('west')">
-     West
+    <button type="button" class="region-btn px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest bg-white border border-gray-200 text-gray-600 hover:border-[#B8860B] hover:text-[#B8860B] transition-all cursor-pointer" data-region="west" aria-pressed="false" onclick="filterRegion('west')">
+     West India
     </button>
-    <button class="region-btn px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest bg-white border border-gray-200 text-gray-500 hover:border-[#B8860B] hover:text-[#B8860B] transition-all hover:bg-[#B8860B]/5" data-region="south" onclick="filterRegion('south')">
-     South
+    <button type="button" class="region-btn px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest bg-white border border-gray-200 text-gray-600 hover:border-[#B8860B] hover:text-[#B8860B] transition-all cursor-pointer" data-region="south" aria-pressed="false" onclick="filterRegion('south')">
+     South India
     </button>
-    <button class="region-btn px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest bg-white border border-gray-200 text-gray-500 hover:border-[#B8860B] hover:text-[#B8860B] transition-all hover:bg-[#B8860B]/5" data-region="central" onclick="filterRegion('central')">
+    <button type="button" class="region-btn px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest bg-white border border-gray-200 text-gray-600 hover:border-[#B8860B] hover:text-[#B8860B] transition-all cursor-pointer" data-region="central" aria-pressed="false" onclick="filterRegion('central')">
      Central &amp; East
     </button>
-    <button class="region-btn px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest bg-white border border-gray-200 text-gray-500 hover:border-[#B8860B] hover:text-[#B8860B] transition-all hover:bg-[#B8860B]/5" data-region="northeast" onclick="filterRegion('northeast')">
-     Northeast
+    <button type="button" class="region-btn px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest bg-white border border-gray-200 text-gray-600 hover:border-[#B8860B] hover:text-[#B8860B] transition-all cursor-pointer" data-region="northeast" aria-pressed="false" onclick="filterRegion('northeast')">
+     Northeast India
+    </button>
+    <button type="button" id="clear-region-filters" class="hidden px-4 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest border border-[#7A1521] text-[#7A1521] hover:bg-[#7A1521] hover:text-white transition-all cursor-pointer" onclick="filterRegion('all')">
+     Clear Filters
     </button>
    </div>
+   <div class="flex flex-wrap items-center justify-between gap-2 text-sm text-gray-600 border-b border-gray-200 pb-4">
+    <p id="regions-count-summary" class="font-medium text-[#1A1A1A]" aria-live="polite">Loading regions...</p>
+    <span class="text-xs text-gray-500" id="regions-classification-note">28 States · 2 Union Territories (Jammu and Kashmir, Ladakh)</span>
+   </div>
   </div>
-  <!-- STATES GRID -->
+  <!-- REGIONS GRID -->
   <section class="max-w-7xl mx-auto px-6 py-10 pb-24">
    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8" id="states-grid">
+   </div>
+   <!-- EMPTY STATE -->
+   <div id="regions-empty-state" class="hidden text-center py-16 px-6 bg-white rounded-2xl border border-gray-200 mt-8">
+    <p class="font-serif text-2xl font-bold text-[#1A1A1A] mb-2">No regions match this filter</p>
+    <p class="text-sm text-gray-600 mb-6">Reset the regional filter to view all 30 heritage regions across India.</p>
+    <button type="button" class="px-6 py-3 rounded-full bg-[#7A1521] text-white text-xs font-bold uppercase tracking-widest cursor-pointer" onclick="filterRegion('all')">Show All 30 Regions</button>
    </div>
   </section>
   <!-- FOOTER -->
@@ -188,7 +201,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
        <img decoding="async" alt="Parampara Logo" class="h-12 w-auto object-contain brightness-0 invert" data-logo="" src="assets/parampara_logo.webp" onerror="this.src='assets/parampara_logo.png'" loading="lazy"/>
       </a>
       <p class="text-gray-400 text-sm leading-relaxed mb-6" style="font-family: var(--font-family-body);">
-       One State. One Masterpiece. Discover India's most iconic handcrafted treasures from each of the 28 states.
+       One State. One Masterpiece. Discover India's most iconic handcrafted treasures from 28 states and 2 union territories.
       </p>
       <div class="flex gap-4">
        <a class="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-[var(--primary-color)] transition-colors" href="#">
@@ -217,7 +230,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
       <ul class="space-y-3">
        <li class="">
         <a class="text-gray-400 hover:text-[var(--primary-color)] transition-colors text-sm" href="states.html">
-         All 28 States
+         All 30 Regions
         </a>
        </li>
        <li class="">
@@ -335,117 +348,142 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
    </div>
   </footer>
   <script>
-   const states = [
-     // North
-     { name: "Himachal Pradesh", craft: "Kullu Shawls & Chamba Rumal", badge: "Himalayan", region: "north", img: "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=800&q=80" },
-     { name: "Jammu and Kashmir", craft: "Pashmina & Walnut Wood", badge: "Himalayan", region: "north", img: "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&q=80" },
-     { name: "Ladakh", craft: "Pashmina (Lena) & Woodcraft", badge: "Himalayan", region: "north", img: "https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=800&q=80" },
-     { name: "Punjab", craft: "Phulkari Silk Embroidery", badge: "Traditional", region: "north", img: "https://images.unsplash.com/photo-1582533561751-ef6f6ab93a2e?auto=format&fit=crop&w=800&q=80" },
-     { name: "Haryana", craft: "Panipat Dhurries & Terracotta", badge: "Heritage", region: "north", img: "https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=800&q=80" },
-     { name: "Uttarakhand", craft: "Bhotiya Weaves & Ringal Craft", badge: "Himalayan", region: "north", img: "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?auto=format&fit=crop&w=800&q=80" },
-     { name: "Uttar Pradesh", craft: "Banarasi Brocade & Chikankari", badge: "Iconic", region: "north", img: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80" },
-     
-     // West
-     { name: "Rajasthan", craft: "Jaipur Blue Pottery & Meenakari", badge: "Featured", region: "west", img: "https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=800&q=80" },
-     { name: "Gujarat", craft: "Patan Patola & Bandhani Silk", badge: "Vibrant", region: "west", img: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=800&q=80" },
-     { name: "Maharashtra", craft: "Paithani Silk & Warli Art", badge: "Popular", region: "west", img: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80", url: "maharashtra.html" },
-     { name: "Goa", craft: "Goan Azulejos Tiles & Kunbi Weaves", badge: "Coastal", region: "west", img: "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=800&q=80" },
-     
-     // South
-     { name: "Karnataka", craft: "Bidriware & Channapatna Toys", badge: "Traditional", region: "south", img: "https://s7ap1.scene7.com/is/image/incredibleindia/bidriware-bidar-karnataka-craft-hero?qlt=82&ts=1726641338177", url: "karnataka.html" },
-     { name: "Kerala", craft: "Aranmula Mirror & Kasavu Silk", badge: "Organic", region: "south", img: "https://images.unsplash.com/photo-1567591414240-e17926fb966f?auto=format&fit=crop&w=800&q=80" },
-     { name: "Tamil Nadu", craft: "Kanchipuram Silk & Thanjavur Art", badge: "Iconic", region: "south", img: "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=800&q=80" },
-     { name: "Andhra Pradesh", craft: "Kondapalli Toys & Kalamkari", badge: "Artisan", region: "south", img: "https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=800&q=80" },
-     { name: "Telangana", craft: "Pochampally Ikat & Silver Filigree", badge: "Heritage", region: "south", img: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=800&q=80" },
-     
-     // Central & East
-     { name: "Madhya Pradesh", craft: "Chanderi Silk & Gond Folk Art", badge: "Heritage", region: "central", img: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80" },
-     { name: "Chhattisgarh", craft: "Bastar Dokra & Wild Kosa Silk", badge: "Tribal", region: "central", img: "https://images.unsplash.com/photo-1567591414240-e17926fb966f?auto=format&fit=crop&w=800&q=80" },
-     { name: "Odisha", craft: "Pattachitra & Sambalpuri Ikat", badge: "Handcrafted", region: "central", img: "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=800&q=80" },
-     { name: "West Bengal", craft: "Baluchari Silk & Darjeeling Tea", badge: "Artistic", region: "central", img: "https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=800&q=80" },
-     { name: "Bihar", craft: "Madhubani Paintings & Tussar Silk", badge: "Cultural", region: "central", img: "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=800&q=80" },
-     { name: "Jharkhand", craft: "Sohrai-Khovar & Tussar Silks", badge: "Natural", region: "central", img: "https://images.unsplash.com/photo-1582533561751-ef6f6ab93a2e?auto=format&fit=crop&w=800&q=80" },
-     
-     // Northeast
-     { name: "Sikkim", craft: "Temi Orthodox Tea & Lepcha Weaves", badge: "Pristine", region: "northeast", img: "https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=800&q=80" },
-     { name: "Arunachal Pradesh", craft: "Apatani Weaves & Wancho Woodcraft", badge: "Dawn-Lit", region: "northeast", img: "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&q=80" },
-     { name: "Assam", craft: "Golden Muga Silk & Cane Crafts", badge: "Golden", region: "northeast", img: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80" },
-     { name: "Meghalaya", craft: "Eri Peace Silk & Bamboo Decor", badge: "Cloud", region: "northeast", img: "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&q=80" },
-     { name: "Nagaland", craft: "Naga Beaded Necklaces & Shawls", badge: "Festival", region: "northeast", img: "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=800&q=80" },
-     { name: "Manipur", craft: "Kauna Reed Crafts & Moirang Phee", badge: "Jewel", region: "northeast", img: "https://images.unsplash.com/photo-1582533561751-ef6f6ab93a2e?auto=format&fit=crop&w=800&q=80" },
-     { name: "Mizoram", craft: "Puan Handloom Weaving", badge: "Peaceful", region: "northeast", img: "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=800&q=80" },
-     { name: "Tripura", craft: "Cane, Bamboo & Pachra Weaves", badge: "Artisan", region: "northeast", img: "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&q=80" }
-   ]; 
+   const regionsApi = window.ParamparaRegions || { PARAMPARA_REGIONS: [], getRegionUrl: (n) => 'state_categories.html?name=' + encodeURIComponent(n), getRegionInventory: (l) => ({ total: l.length, stateCount: 0, utCount: 0 }) };
+   const states = regionsApi.PARAMPARA_REGIONS;
+   const regionProductCounts = {};
+   let countsLoaded = false;
 
-   const badgeColors = { 
-     "Featured": "bg-green-600", 
-     "Popular": "bg-orange-500", 
-     "Traditional": "bg-blue-600", 
-     "Handcrafted": "bg-purple-600", 
-     "Himalayan": "bg-sky-600", 
-     "Iconic": "bg-red-600", 
-     "Vibrant": "bg-pink-600", 
-     "Coastal": "bg-teal-600", 
-     "Organic": "bg-lime-700", 
-     "Tribal": "bg-amber-700", 
-     "Artistic": "bg-indigo-600", 
-     "Cultural": "bg-rose-600", 
-     "Natural": "bg-emerald-600", 
-     "Heritage": "bg-yellow-600", 
-     "Artisan": "bg-cyan-700", 
-     "Golden": "bg-yellow-500", 
-     "Cloud": "bg-slate-500", 
-     "Festival": "bg-fuchsia-600", 
-     "Jewel": "bg-violet-600", 
-     "Peaceful": "bg-teal-700", 
-     "Dawn-Lit": "bg-orange-600", 
-     "Pristine": "bg-green-500" 
-   }; 
+   const badgeColors = {
+     "Featured": "bg-green-700",
+     "Popular": "bg-orange-600",
+     "Traditional": "bg-blue-700",
+     "Handcrafted": "bg-purple-700",
+     "Himalayan": "bg-sky-700",
+     "Iconic": "bg-red-700",
+     "Vibrant": "bg-pink-700",
+     "Coastal": "bg-teal-700",
+     "Organic": "bg-lime-700",
+     "Tribal": "bg-amber-800",
+     "Artistic": "bg-indigo-700",
+     "Cultural": "bg-rose-700",
+     "Natural": "bg-emerald-700",
+     "Heritage": "bg-yellow-700",
+     "Artisan": "bg-cyan-700",
+     "Golden": "bg-amber-600",
+     "Cloud": "bg-slate-600",
+     "Festival": "bg-fuchsia-700",
+     "Jewel": "bg-violet-700",
+     "Peaceful": "bg-teal-800",
+     "Dawn-Lit": "bg-orange-700",
+     "Pristine": "bg-green-700"
+   };
 
-   function renderCards(filter = 'all') { 
-     const grid = document.getElementById('states-grid'); 
-     grid.innerHTML = ''; 
-     const filtered = filter === 'all' ? states : states.filter(s => s.region === filter); 
-     filtered.forEach((state, index) => { 
-       const badgeClass = badgeColors[state.badge] || 'bg-gray-600'; 
-       const card = document.createElement('a'); 
-       card.href = state.url || `state_categories.html?name=${encodeURIComponent(state.name)}`; 
-       card.className = "state-card reveal group relative block bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 hover:-translate-y-2"; 
-       card.style.animationDelay = `${index * 60}ms`; 
-       card.innerHTML = ` 
-         <div class="relative aspect-video overflow-hidden"> 
-           <img decoding="async" src="${state.img}" alt="${state.name}" class="card-img w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=800&q=80';"> 
-           <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent"></div> 
-           <span class="${badgeClass} absolute top-3 left-3 text-white text-[9px] font-bold tracking-widest uppercase px-2.5 py-1 rounded-sm shadow-sm">${state.badge}</span> 
-           <div class="absolute bottom-0 left-0 right-0 p-5"> 
-             <h3 class="text-white font-bold text-xl leading-tight group-hover:text-[#B8860B] transition-colors">${state.name}</h3> 
-             <p class="text-gray-300 text-[11px] font-medium tracking-wide mt-1 uppercase opacity-90">${state.craft}</p> 
-             <span class="explore-btn inline-block mt-3 text-[#B8860B] text-xs font-extrabold uppercase tracking-widest group-hover:translate-x-1 transition-transform">Explore Heritage →</span> 
-           </div> 
-         </div>`; 
-       grid.appendChild(card); 
-     }); 
-   } 
+   const zoneLabels = {
+     all: 'All India',
+     north: 'North India',
+     west: 'West India',
+     south: 'South India',
+     central: 'Central & East India',
+     northeast: 'Northeast India'
+   };
 
-   function filterRegion(region) { 
-     document.querySelectorAll('.region-btn').forEach(btn => { 
-       btn.classList.remove('bg-[#B8860B]', 'text-white', 'shadow-md', 'hover:shadow-xl', 'active'); 
-       btn.classList.add('bg-[#white]', 'border', 'border-gray-200', 'text-gray-500'); 
-     }); 
-     const active = document.querySelector(`[data-region="${region}"]`); 
-     if (active) {
-       active.classList.add('bg-[#B8860B]', 'text-white', 'shadow-md', 'hover:shadow-xl', 'active'); 
-       active.classList.remove('bg-white', 'border', 'border-gray-200', 'text-gray-500'); 
+   function updateRegionCountsSummary(filtered, filter) {
+     const summaryEl = document.getElementById('regions-count-summary');
+     if (!summaryEl) return;
+     const inv = regionsApi.getRegionInventory(filtered);
+     const parts = [];
+     if (inv.stateCount > 0) parts.push(inv.stateCount + (inv.stateCount === 1 ? ' State' : ' States'));
+     if (inv.utCount > 0) parts.push(inv.utCount + (inv.utCount === 1 ? ' Union Territory' : ' Union Territories'));
+     const breakdown = parts.length ? ' (' + parts.join(' · ') + ')' : '';
+     const zoneText = filter === 'all' ? '' : ' in ' + (zoneLabels[filter] || filter);
+     summaryEl.textContent = 'Showing ' + filtered.length + (filtered.length === 1 ? ' region' : ' regions') + zoneText + breakdown;
+   }
+
+   function renderCards(filter = 'all') {
+     const grid = document.getElementById('states-grid');
+     const emptyEl = document.getElementById('regions-empty-state');
+     const clearBtn = document.getElementById('clear-region-filters');
+     if (!grid) return;
+
+     grid.innerHTML = '';
+     const filtered = filter === 'all' ? states : states.filter(s => s.region === filter);
+     updateRegionCountsSummary(filtered, filter);
+
+     if (clearBtn) {
+       clearBtn.classList.toggle('hidden', filter === 'all');
      }
-     const grid = document.getElementById('states-grid'); 
-     grid.style.opacity = '0'; 
-     setTimeout(() => { 
-       renderCards(region); 
-       grid.style.opacity = '1'; 
-     }, 50); 
-   } 
 
-   renderCards();
+     if (filtered.length === 0) {
+       if (emptyEl) emptyEl.classList.remove('hidden');
+       return;
+     }
+     if (emptyEl) emptyEl.classList.add('hidden');
+
+     filtered.forEach((state, index) => {
+       const badgeClass = badgeColors[state.badge] || 'bg-gray-700';
+       const card = document.createElement('a');
+       card.href = regionsApi.getRegionUrl(state.name);
+       card.className = 'state-card reveal group relative block bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 hover:-translate-y-2';
+       card.style.animationDelay = Math.min(index * 40, 320) + 'ms';
+       const prodCount = regionProductCounts[state.name.toLowerCase()];
+       const countLine = countsLoaded
+         ? (typeof prodCount === 'number' && prodCount > 0
+             ? prodCount + (prodCount === 1 ? ' curated craft' : ' curated crafts')
+             : 'Catalog Coming Soon')
+         : 'Heritage Dossier';
+       card.setAttribute('aria-label', state.name + ' (' + state.type + ') — ' + state.craft + ' — ' + countLine);
+       card.innerHTML = `
+         <div class="relative aspect-video overflow-hidden">
+           <img decoding="async" src="${state.img}" alt="${state.name} traditional craft" class="card-img w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" loading="lazy" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?auto=format&fit=crop&w=800&q=80';">
+           <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent"></div>
+           <div class="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+             <span class="${badgeClass} text-white text-[9px] font-bold tracking-widest uppercase px-2.5 py-1 rounded-sm shadow-sm">${state.badge}</span>
+             <span class="bg-black/65 text-[#FAF9F5] text-[9px] font-semibold tracking-wider uppercase px-2 py-1 rounded-sm">${state.type === 'Union Territory' ? 'UT' : 'State'} · ${countLine}</span>
+           </div>
+           <div class="absolute bottom-0 left-0 right-0 p-5">
+             <h3 class="text-white font-bold text-xl leading-tight group-hover:text-[#B8860B] transition-colors">${state.name}</h3>
+             <p class="text-gray-200 text-[11px] font-medium tracking-wide mt-1 uppercase opacity-95">${state.craft}</p>
+             <span class="explore-btn inline-block mt-3 text-[#E5C158] text-xs font-extrabold uppercase tracking-widest group-hover:translate-x-1 transition-transform">Explore Heritage →</span>
+           </div>
+         </div>`;
+       grid.appendChild(card);
+     });
+   }
+
+   let currentRegionFilter = 'all';
+   function filterRegion(region) {
+     currentRegionFilter = region || 'all';
+     document.querySelectorAll('.region-btn').forEach(btn => {
+       const isMatch = btn.getAttribute('data-region') === currentRegionFilter;
+       btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+       if (isMatch) {
+         btn.classList.add('bg-[#B8860B]', 'text-white', 'shadow-md', 'active');
+         btn.classList.remove('bg-white', 'border', 'border-gray-200', 'text-gray-600');
+       } else {
+         btn.classList.remove('bg-[#B8860B]', 'text-white', 'shadow-md', 'active');
+         btn.classList.add('bg-white', 'border', 'border-gray-200', 'text-gray-600');
+       }
+     });
+     renderCards(currentRegionFilter);
+   }
+
+   renderCards('all');
+
+   const apiBase = window.GLOBAL_API_BASE || '';
+   fetch(apiBase + '/api/products?limit=200')
+     .then(r => r.ok ? r.json() : null)
+     .then(data => {
+       if (!data || !Array.isArray(data.products)) return;
+       data.products.forEach(p => {
+         if (p && p.state) {
+           const k = String(p.state).trim().toLowerCase();
+           regionProductCounts[k] = (regionProductCounts[k] || 0) + 1;
+         }
+       });
+       countsLoaded = true;
+       renderCards(currentRegionFilter);
+     })
+     .catch(() => {});
   </script>
   <script>
    /* Preloader Logic */

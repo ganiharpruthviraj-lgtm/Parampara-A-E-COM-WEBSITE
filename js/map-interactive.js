@@ -526,7 +526,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const data = window.STATE_CRAFT_DATA[stateId];
 
       path.classList.add('map-state-path');
-      path.setAttribute('tabindex', '0');
+      if (data) {
+        path.setAttribute('tabindex', '0');
+        path.setAttribute('role', 'link');
+        path.setAttribute('aria-label', `${data.name} — ${data.craft}. Press Enter to explore.`);
+      }
+      path.addEventListener('focus', () => { if (!data) return; highlightStatePath(path, true); showTooltip(path, data); });
+      path.addEventListener('blur', () => { if (path.getAttribute('id') !== activeStateId) highlightStatePath(path, false); hideTooltip(); });
+      path.addEventListener('keydown', (e) => { if (!data) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectState(stateId, path); } else if (e.key === 'Escape') { e.preventDefault(); hideTooltip(); if (typeof window.closeDossierDrawer === 'function') window.closeDossierDrawer(); } });
 
       // Mouseenter
       path.addEventListener('mouseenter', () => {

@@ -43,16 +43,13 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   </script>
   <script src="js/auth.js">
   </script>
-  <script src="https://cdn.tailwindcss.com">
-  </script>
+  <link href="css/tailwind.css" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&amp;family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet"/>
   <!-- FontAwesome for Icons -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
-  <script>
-   tailwind.config = { theme: { extend: { fontFamily: { serif: ['"Playfair Display"', 'serif'], sans: ['"Inter"', 'sans-serif'], }, colors: { brand: { bg: '#FAF9F6', gold: '#9A7B4F', goldHover: '#8A6A3F', red: '#A32A29', dark: '#1C1C1C', gray: '#666666', lightGray: '#E5E5E5' } } } } }
-  </script>
   <link href="css/masterpiece.css" rel="stylesheet"/>
   <link href="css/widget.css" rel="stylesheet"/>
+  <script src="backend/services/shippingPolicy.js"></script>
  </head>
  <body>
   <!-- Cinematic Preloader -->
@@ -137,66 +134,76 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     </div>
    </nav>
   </header>
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 md:mt-24">
-   <!-- Hero Section -->
-   <section class="grid grid-cols-1 md:grid-cols-2 gap-16 lg:gap-24 items-center mb-32 relative">
-    <!-- Left Text Content -->
-    <div class="order-2 md:order-1">
-     <p class="text-brand-red text-xs font-bold tracking-[0.2em] uppercase mb-6" id="dynamic-subtitle">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 md:mt-10">
+   <!-- Hero Section: Balanced Two-Column Exhibition Layout -->
+   <section class="mp-hero-section mb-24 md:mb-32 relative" aria-labelledby="dynamic-title">
+    <!-- Left Column: Product Photography & Optional Genuine Gallery -->
+    <div class="order-1 w-full">
+     <div class="mp-media-stage shadow-lg" id="mp-media-stage">
+      <img decoding="async" alt="Parampara Heritage Masterpiece" class="opacity-100" id="main-product-image" src="https://images.unsplash.com/photo-1610701596007-11502861dcfa?ixlib=rb-4.0.3&amp;auto=format&amp;fit=crop&amp;w=800&amp;q=80" loading="eager"/>
+     </div>
+     <div id="product-gallery-thumbs" class="mp-gallery-thumbs hidden" role="group" aria-label="Product image gallery"></div>
+    </div>
+    <!-- Right Column: Origin, Title, Price & Purchase Actions -->
+    <div class="order-2 w-full flex flex-col justify-center">
+     <nav aria-label="Breadcrumb" class="mb-3 text-xs text-brand-gray flex flex-wrap items-center gap-1.5" id="product-breadcrumb">
+      <a href="index.html" class="hover:text-brand-red transition-colors">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href="search.html" id="breadcrumb-shop-link" class="hover:text-brand-red transition-colors">Shop</a>
+      <span aria-hidden="true">/</span>
+      <span id="breadcrumb-current" class="text-brand-dark font-medium truncate max-w-[220px]">Masterpiece</span>
+     </nav>
+     <p class="text-brand-red text-xs font-bold tracking-[0.18em] uppercase mb-2" id="dynamic-subtitle">
       Masterpiece Series 01
      </p>
-     <h1 class="font-serif text-6xl lg:text-8xl font-medium leading-[1.1] mb-8 text-brand-dark" id="dynamic-title">
-      <span class="block">
-       Jaipur
-      </span>
-      <span class="block">
-       Blue
-      </span>
-      <span class="block italic">
-       Pottery
-      </span>
+     <h1 class="font-serif mp-fluid-title font-semibold mb-3 text-brand-dark" id="dynamic-title">
+      Jaipur Blue Pottery
      </h1>
-     <p class="text-brand-gray text-base leading-relaxed mb-10 max-w-md" id="dynamic-description">
+     <div class="flex flex-wrap items-center gap-3 mb-4 pb-4 border-b border-[#E8DFD1]">
+      <p class="text-2xl md:text-3xl font-serif font-semibold text-brand-dark" id="dynamic-price">
+       --
+      </p>
+      <span id="stock-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200">
+       In Stock
+      </span>
+      <span id="heritage-cert-badge" class="inline-flex items-center gap-1.5 bg-[#F5EFE6] px-2.5 py-1 rounded-full border border-[#D8CBB8]">
+       <span class="w-2.5 h-2.5 rounded-full bg-[#7A1521] inline-flex items-center justify-center">
+        <i class="fa-solid fa-check text-white text-[6px]" aria-hidden="true"></i>
+       </span>
+       <span class="text-[10px] font-bold uppercase tracking-wider text-brand-dark">Heritage Certified</span>
+      </span>
+     </div>
+     <p class="text-xs font-medium text-[#6B5436] mb-3" id="hero-artisan-line">
+      Authenticated Indian Craftsmanship
+     </p>
+     <p class="text-brand-gray text-sm md:text-base leading-relaxed mb-5 max-w-xl" id="dynamic-description">
       A celestial fusion of cobalt and quartz. Hand-painted with the precision of a jeweler, this floral motif vase represents the pinnacle of Rajasthan craftsmanship.
      </p>
-     <div class="flex items-end space-x-6 mb-10">
-      <div>
-       <p class="text-[10px] text-brand-gray uppercase tracking-widest mb-1">
-        Price
-       </p>
-       <p class="text-2xl font-serif font-semibold text-brand-dark" id="dynamic-price">
-        --
-       </p>
+     <!-- Quantity & Purchase Controls -->
+     <div class="space-y-3 mb-5" id="purchase-controls">
+      <div class="flex flex-wrap items-center gap-3">
+       <div class="inline-flex items-center border border-[#D8CBB8] rounded bg-white h-11" role="group" aria-label="Quantity selector">
+        <button type="button" id="qty-decrease" aria-label="Decrease quantity" class="w-10 h-full flex items-center justify-center text-brand-dark hover:bg-[#F5EFE6] transition-colors font-bold text-base cursor-pointer">-</button>
+        <span id="qty-value" class="px-4 text-sm font-semibold text-brand-dark select-none min-w-[2.5rem] text-center" aria-live="polite">1</span>
+        <button type="button" id="qty-increase" aria-label="Increase quantity" class="w-10 h-full flex items-center justify-center text-brand-dark hover:bg-[#F5EFE6] transition-colors font-bold text-base cursor-pointer">+</button>
+       </div>
+       <button id="desktop-masterpiece-bag-btn" type="button" class="mp-action-btn bg-[#7A1521] hover:bg-[#5E0F19] text-white text-xs font-bold uppercase tracking-widest py-3 px-6 rounded flex items-center justify-center gap-2 shadow-sm cursor-pointer" title="Add to Shopping Bag">
+        <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+        <span>Add to Bag</span>
+       </button>
+       <button id="acquire-masterpiece-btn" type="button" class="mp-action-btn border-2 border-[#7A1521] text-[#7A1521] hover:bg-[#7A1521] hover:text-white text-xs font-bold uppercase tracking-widest py-3 px-6 rounded flex items-center justify-center gap-2 cursor-pointer">
+        <span>Buy Now</span>
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+       </button>
+       <button id="wishlist-masterpiece-btn" type="button" aria-pressed="false" aria-label="Save to Wishlist" class="mp-action-btn border border-[#D8CBB8] bg-white hover:border-[#7A1521] text-brand-dark text-xs font-semibold px-3.5 py-3 rounded flex items-center justify-center gap-1.5 cursor-pointer" title="Save to Wishlist">
+        <i class="fa-regular fa-heart" aria-hidden="true"></i>
+        <span class="sr-only sm:not-sr-only">Wishlist</span>
+       </button>
       </div>
-      <div class="flex items-center space-x-2 bg-gray-100 px-3 py-1.5 rounded-full border border-gray-200">
-       <span class="w-3 h-3 rounded-full bg-brand-red flex items-center justify-center">
-        <i class="fa-solid fa-check text-white text-[6px]">
-        </i>
-       </span>
-       <span class="text-[9px] font-bold uppercase tracking-wider text-brand-dark">
-        Heritage Certified
-       </span>
-      </div>
-     <div class="flex flex-wrap items-center gap-3">
-      <button id="acquire-masterpiece-btn" class="bg-brand-gold hover:bg-brand-goldHover text-white text-xs font-bold uppercase tracking-widest py-4 px-8 rounded flex items-center space-x-3 transition-all transform hover:-translate-y-1 hover:shadow-lg cursor-pointer">
-       <span>Acquire Masterpiece — Buy Now</span>
-       <i class="fa-solid fa-arrow-right">
-       </i>
-      </button>
-      <button id="desktop-masterpiece-bag-btn" type="button" class="border-2 border-brand-gold text-brand-gold hover:bg-brand-gold/10 text-xs font-bold uppercase tracking-widest py-4 px-6 rounded flex items-center space-x-2 transition-all cursor-pointer" title="Add to Shopping Bag">
-       <i class="fa-solid fa-bag-shopping"></i>
-       <span>Add to Bag</span>
-      </button>
-     </div>
-    </div>
-    <!-- Right Imagery -->
-    <div class="order-1 md:order-2 relative h-[500px] lg:h-[700px] w-full flex justify-end">
-     <div class="w-full h-full bg-[#1A1A1A] relative shadow-2xl overflow-hidden">
-      <img decoding="async" alt="Jaipur Blue Pottery" class="w-full h-full object-cover opacity-90" id="main-product-image" src="https://images.unsplash.com/photo-1610701596007-11502861dcfa?ixlib=rb-4.0.3&amp;auto=format&amp;fit=crop&amp;w=800&amp;q=80" loading="lazy"/>
-     </div>
-     <!-- Floating Detail Image -->
-     <div class="absolute -bottom-10 -left-10 md:left-0 w-40 h-48 bg-white p-2 shadow-2xl transform -rotate-6 z-10 transition-transform hover:rotate-0 hover:scale-105 duration-500">
-      <img decoding="async" alt="Texture Detail" class="w-full h-full object-cover" id="detail-product-image" src="https://picsum.photos/seed/RajasthanDetail/400/500" loading="lazy"/>
+      <p id="shipping-policy-note" class="text-xs text-brand-gray flex items-center gap-2 pt-1">
+       <i class="fa-solid fa-truck-fast text-[#9A7B4F]" aria-hidden="true"></i>
+       <span>Standard Delivery: Free on orders ₹2,000+ (₹149 below ₹2,000).</span>
+      </p>
      </div>
     </div>
    </section>
@@ -282,7 +289,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
      <div class="md:w-5/12 relative">
       <img decoding="async" alt="Artisan" class="w-full h-auto grayscale shadow-xl" src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?ixlib=rb-4.0.3&amp;auto=format&amp;fit=crop&amp;w=600&amp;q=80" loading="lazy"/>
       <!-- Quote Overlap Block -->
-      <div class="absolute top-1/2 -right-12 md:-right-24 transform -translate-y-1/2 bg-brand-red text-white p-8 shadow-2xl w-64 z-10">
+      <div class="mt-4 md:mt-0 md:absolute md:top-1/2 md:-right-12 lg:-right-20 md:transform md:-translate-y-1/2 bg-brand-red text-white p-6 md:p-8 shadow-2xl w-full md:w-64 z-10">
        <i class="fa-solid fa-quote-left text-brand-gold/50 text-3xl mb-4">
        </i>
        <p class="font-serif italic text-lg leading-relaxed">
@@ -449,14 +456,18 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   }
 
   function renderMasterpiece(product, isFallback = false) {
-      // Update basic info
+      const FALLBACK_SVG = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450"><rect width="600" height="450" fill="#F5F2EB"/><rect x="24" y="24" width="552" height="402" fill="none" stroke="#9A7B4F" stroke-opacity="0.35" stroke-width="2"/><text x="300" y="215" text-anchor="middle" font-family="Georgia, serif" font-size="24" fill="#7A1521">PARAMPARA</text><text x="300" y="248" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#6B5436">Heritage Craft Photograph Unavailable</text></svg>');
+      const safeId = product._id || product.id || productId || 'masterpiece-item';
+      const numericPrice = Number(product.price) || 0;
+      const isOutOfStock = product.inStock === false;
+      let selectedQty = 1;
+
       document.title = `${product.name} | Parampara Heritage`;
-      // Dynamically update OG/Twitter meta tags for rich social sharing
       const setMeta = (attr, val, content) => {
         let el = document.querySelector(`meta[${attr}="${val}"]`);
         if (el) el.setAttribute('content', content);
       };
-      const desc = `${product.description} — A ${product.craft} masterpiece from ${product.state}, certified by Parampara Heritage.`;
+      const desc = `${product.description} — A ${product.craft || 'Heritage'} masterpiece from ${product.state || 'India'}, certified by Parampara Heritage.`;
       setMeta('name', 'description', desc);
       setMeta('property', 'og:title', `${product.name} | Parampara Heritage`);
       setMeta('property', 'og:description', desc);
@@ -464,48 +475,211 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
       setMeta('name', 'twitter:title', `${product.name} | Parampara Heritage`);
       setMeta('name', 'twitter:description', desc);
       setMeta('name', 'twitter:image', product.imageUrl || '');
-      document.getElementById('dynamic-subtitle').textContent = `MASTERPIECE OF ${product.state.toUpperCase()}`;
-      document.getElementById('dynamic-description').textContent = product.description;
-      document.getElementById('dynamic-price').textContent = `₹ ${product.price.toLocaleString('en-IN')}${isFallback ? ' (Approx)' : ''}`;
-      
-      // Update Title
-      const nameParts = product.name.split(' ');
-      document.getElementById('dynamic-title').innerHTML = nameParts.map((word, i) => 
-        `<span class="block ${i === nameParts.length - 1 ? 'italic' : ''}">${word}</span>`
-      ).join('');
 
-      // Update Images
-      document.getElementById('main-product-image').src = product.imageUrl;
-      document.getElementById('detail-product-image').src = product.imageUrl;
+      const originParts = [product.state, product.craft].filter(Boolean);
+      document.getElementById('dynamic-subtitle').textContent = originParts.length ? originParts.join(' · ').toUpperCase() : 'PARAMPARA HERITAGE';
+      document.getElementById('dynamic-description').textContent = product.description || '';
+      document.getElementById('dynamic-price').textContent = `₹ ${numericPrice.toLocaleString('en-IN')}${isFallback ? ' (Approx)' : ''}`;
+
+      // Clean fluid heading without per-word block spans
+      document.getElementById('dynamic-title').textContent = product.name || 'Heritage Masterpiece';
+
+      const breadcrumbCurrent = document.getElementById('breadcrumb-current');
+      if (breadcrumbCurrent) breadcrumbCurrent.textContent = product.name || 'Masterpiece';
+      const shopLink = document.getElementById('breadcrumb-shop-link');
+      if (shopLink && document.referrer && document.referrer.indexOf('search.html') !== -1) {
+        shopLink.href = document.referrer;
+      }
+
+      // Stock & Artisan info (never invented)
+      const stockBadge = document.getElementById('stock-status-badge');
+      if (stockBadge) {
+        if (isOutOfStock) {
+          stockBadge.textContent = 'Currently Unavailable';
+          stockBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-red-50 text-[#7A1521] border border-red-200';
+        } else {
+          stockBadge.textContent = 'In Stock';
+          stockBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200';
+        }
+      }
+
+      const heroArtisan = document.getElementById('hero-artisan-line');
+      if (heroArtisan) {
+        heroArtisan.textContent = product.artisan
+          ? `Crafted by ${product.artisan} · ${product.state || 'India'}`
+          : `Traditional Craftsmanship · ${product.state || 'India'}`;
+      }
+
+      // Shipping policy note from shared Step 06 policy
+      const shipNote = document.getElementById('shipping-policy-note');
+      if (shipNote && window.ParamparaShippingPolicy) {
+        const policy = window.ParamparaShippingPolicy;
+        const threshold = (policy.FREE_SHIPPING_THRESHOLD || 2000).toLocaleString('en-IN');
+        const fee = policy.STANDARD_SHIPPING_FEE || 149;
+        const qualifies = numericPrice >= (policy.FREE_SHIPPING_THRESHOLD || 2000);
+        shipNote.innerHTML = `<i class="fa-solid fa-truck-fast text-[#9A7B4F]" aria-hidden="true"></i> <span>${qualifies ? 'Qualifies for Free Standard Delivery' : `Standard Delivery: ₹${fee} (Free on orders ₹${threshold}+)`}</span>`;
+      }
+
+      // Primary Image + Graceful SVG Fallback
+      const mainImg = document.getElementById('main-product-image');
+      const detailImg = document.getElementById('detail-product-image');
+      const primarySrc = product.imageUrl || FALLBACK_SVG;
+      if (mainImg) {
+        mainImg.alt = product.name || 'Parampara Heritage Masterpiece';
+        mainImg.onerror = () => {
+          mainImg.onerror = null;
+          mainImg.src = FALLBACK_SVG;
+          mainImg.dataset.fallbackApplied = 'true';
+        };
+        mainImg.src = primarySrc;
+      }
+      if (detailImg) {
+        detailImg.alt = `${product.name || 'Masterpiece'} detail`;
+        detailImg.onerror = () => { detailImg.onerror = null; detailImg.src = FALLBACK_SVG; };
+        detailImg.src = primarySrc;
+      }
+
+      // Thumbnail Gallery ONLY when genuine additional images exist
+      const galleryEl = document.getElementById('product-gallery-thumbs');
+      const rawImages = Array.isArray(product.images) ? product.images : (Array.isArray(product.gallery) ? product.gallery : []);
+      const uniqueImages = Array.from(new Set([product.imageUrl, ...rawImages].filter(u => typeof u === 'string' && u.trim())));
+      if (galleryEl) {
+        galleryEl.innerHTML = '';
+        if (uniqueImages.length > 1) {
+          galleryEl.classList.remove('hidden');
+          uniqueImages.forEach((imgUrl, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'mp-gallery-thumb';
+            btn.setAttribute('aria-label', `View image ${idx + 1} of ${uniqueImages.length}`);
+            btn.setAttribute('aria-pressed', idx === 0 ? 'true' : 'false');
+            const thumb = document.createElement('img');
+            thumb.src = imgUrl;
+            thumb.alt = `${product.name || 'Product'} view ${idx + 1}`;
+            thumb.onerror = () => { thumb.onerror = null; thumb.src = FALLBACK_SVG; };
+            btn.appendChild(thumb);
+            btn.onclick = () => {
+              if (mainImg) mainImg.src = imgUrl;
+              galleryEl.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+              btn.setAttribute('aria-pressed', 'true');
+            };
+            galleryEl.appendChild(btn);
+          });
+        } else {
+          galleryEl.classList.add('hidden');
+        }
+      }
 
       // Update Artisan Info
       document.getElementById('artisan-name').textContent = product.artisan || 'Traditional Artisan';
-      document.getElementById('artisan-bio').textContent = product.artisanBio || 'This heritage craft is preserved by community masters along the banks of ancient rivers.';
+      document.getElementById('artisan-bio').textContent = product.artisanBio || 'This heritage craft is preserved by community masters across India.';
 
-      // Update Acquire / Checkout Button
-      const acquireBtn = document.getElementById('acquire-masterpiece-btn');
-      const triggerCheckout = () => {
-          const cartItem = {
-              id: productId || product._id,
-              name: product.name,
-              price: product.price || 24500,
-              state: product.state,
-              origin: `${product.state}, India`,
-              imageUrl: product.imageUrl,
-              craft: product.craft
-          };
-          try {
-              let cart = JSON.parse(localStorage.getItem('parampara_cart') || '[]');
-              if (!Array.isArray(cart)) cart = [];
-              cart.push(cartItem);
-              localStorage.setItem('parampara_cart', JSON.stringify(cart));
-              window.dispatchEvent(new Event('cart-updated'));
-          } catch(e) {}
-          window.location.href = `checkout.html?name=${encodeURIComponent(cartItem.name)}&price=${cartItem.price}&origin=${encodeURIComponent(cartItem.origin)}`;
+      // Quantity Controls
+      const qtyDec = document.getElementById('qty-decrease');
+      const qtyInc = document.getElementById('qty-increase');
+      const qtyVal = document.getElementById('qty-value');
+      const syncQty = (next) => {
+        selectedQty = Math.max(1, Math.min(10, next));
+        if (qtyVal) qtyVal.textContent = String(selectedQty);
+        if (qtyDec) qtyDec.disabled = isOutOfStock || selectedQty <= 1;
+        if (qtyInc) qtyInc.disabled = isOutOfStock || selectedQty >= 10;
+      };
+      syncQty(1);
+      if (qtyDec) qtyDec.onclick = () => syncQty(selectedQty - 1);
+      if (qtyInc) qtyInc.onclick = () => syncQty(selectedQty + 1);
+
+      const upsertCartItem = () => {
+        const cartItem = {
+          id: safeId,
+          name: product.name,
+          price: numericPrice,
+          quantity: selectedQty,
+          state: product.state,
+          origin: `${product.state || 'India'}, India`,
+          imageUrl: product.imageUrl || primarySrc,
+          craft: product.craft
+        };
+        try {
+          let cart = JSON.parse(localStorage.getItem('parampara_cart') || '[]');
+          if (!Array.isArray(cart)) cart = [];
+          const existingIdx = cart.findIndex(item => item && item.id === safeId);
+          if (existingIdx !== -1) {
+            cart[existingIdx] = {
+              ...cart[existingIdx],
+              price: numericPrice,
+              quantity: (Number(cart[existingIdx].quantity) || 1) + selectedQty
+            };
+          } else {
+            cart.push(cartItem);
+          }
+          localStorage.setItem('parampara_cart', JSON.stringify(cart));
+          window.dispatchEvent(new Event('cart-updated'));
+        } catch (e) {}
+        return cartItem;
       };
 
-      if (acquireBtn) {
-          acquireBtn.onclick = triggerCheckout;
+      const acquireBtn = document.getElementById('acquire-masterpiece-btn');
+      const desktopBagBtn = document.getElementById('desktop-masterpiece-bag-btn');
+      const mobileBagBtn = document.getElementById('mobile-masterpiece-bag-btn');
+      const mobileBuyBtn = document.getElementById('mobile-masterpiece-buy-btn');
+
+      const triggerCheckout = () => {
+        if (isOutOfStock) return;
+        const cartItem = upsertCartItem();
+        window.location.href = `checkout.html?name=${encodeURIComponent(cartItem.name)}&price=${cartItem.price}&origin=${encodeURIComponent(cartItem.origin)}`;
+      };
+
+      const handleAddBag = (btn, isDesktop = false) => {
+        if (isOutOfStock) return;
+        upsertCartItem();
+        if (btn) {
+          const orig = btn.innerHTML;
+          btn.innerHTML = `<i class="fa-solid fa-check" aria-hidden="true"></i> <span class="text-xs font-bold">Added (${selectedQty})</span>`;
+          setTimeout(() => { btn.innerHTML = orig; }, 2200);
+        }
+      };
+
+      if (isOutOfStock) {
+        [acquireBtn, desktopBagBtn, mobileBagBtn, mobileBuyBtn].forEach(btn => {
+          if (!btn) return;
+          btn.disabled = true;
+          btn.classList.add('opacity-50', 'cursor-not-allowed');
+        });
+        if (desktopBagBtn) desktopBagBtn.innerHTML = '<span>Currently Unavailable</span>';
+        if (acquireBtn) acquireBtn.innerHTML = '<span>Out of Stock</span>';
+        if (mobileBuyBtn) mobileBuyBtn.innerHTML = '<span>Unavailable</span>';
+        if (mobileBagBtn) mobileBagBtn.innerHTML = '<span>Unavailable</span>';
+      } else {
+        if (acquireBtn) acquireBtn.onclick = triggerCheckout;
+        if (desktopBagBtn) desktopBagBtn.onclick = () => handleAddBag(desktopBagBtn, true);
+        if (mobileBagBtn) mobileBagBtn.onclick = () => handleAddBag(mobileBagBtn, false);
+        if (mobileBuyBtn) mobileBuyBtn.onclick = triggerCheckout;
+      }
+
+      // Wishlist Toggle
+      const wishBtn = document.getElementById('wishlist-masterpiece-btn');
+      if (wishBtn) {
+        const readWish = () => {
+          try {
+            const arr = JSON.parse(localStorage.getItem('parampara_wishlist') || '[]');
+            return Array.isArray(arr) ? arr : [];
+          } catch (e) { return []; }
+        };
+        const renderWish = () => {
+          const saved = readWish().some(w => w && w.id === safeId);
+          wishBtn.setAttribute('aria-pressed', saved ? 'true' : 'false');
+          const icon = wishBtn.querySelector('i');
+          if (icon) icon.className = saved ? 'fa-solid fa-heart text-[#7A1521]' : 'fa-regular fa-heart';
+        };
+        renderWish();
+        wishBtn.onclick = () => {
+          const list = readWish();
+          const idx = list.findIndex(w => w && w.id === safeId);
+          if (idx !== -1) list.splice(idx, 1);
+          else list.push({ id: safeId, name: product.name, price: numericPrice, state: product.state, imageUrl: primarySrc });
+          try { localStorage.setItem('parampara_wishlist', JSON.stringify(list)); } catch (e) {}
+          renderWish();
+        };
       }
 
       // Update Mobile Sticky Action Bar
@@ -513,55 +687,13 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
       const mobileTitle = document.getElementById('mobile-bar-title');
       const mobilePrice = document.getElementById('mobile-bar-price');
       const mobileState = document.getElementById('mobile-bar-state');
-      if (mobileThumb && product.imageUrl) mobileThumb.src = product.imageUrl;
+      if (mobileThumb) {
+        mobileThumb.onerror = () => { mobileThumb.onerror = null; mobileThumb.src = FALLBACK_SVG; };
+        mobileThumb.src = primarySrc;
+      }
       if (mobileTitle) mobileTitle.textContent = product.name;
-      if (mobilePrice) mobilePrice.textContent = `₹ ${product.price.toLocaleString('en-IN')}`;
-      if (mobileState) mobileState.innerHTML = `<i class="fa-solid fa-award text-[10px] text-brand-gold"></i> ${(product.state || 'GI').toUpperCase()} • AUTHENTIC`;
-
-      const mobileBagBtn = document.getElementById('mobile-masterpiece-bag-btn');
-      const mobileBuyBtn = document.getElementById('mobile-masterpiece-buy-btn');
-      const desktopBagBtn = document.getElementById('desktop-masterpiece-bag-btn');
-
-      const handleAddBag = (btn, isDesktop = false) => {
-          const cartItem = {
-              id: productId || product._id,
-              name: product.name,
-              price: product.price || 24500,
-              state: product.state,
-              origin: `${product.state}, India`,
-              imageUrl: product.imageUrl,
-              craft: product.craft
-          };
-          try {
-              let cart = JSON.parse(localStorage.getItem('parampara_cart') || '[]');
-              if (!Array.isArray(cart)) cart = [];
-              cart.push(cartItem);
-              localStorage.setItem('parampara_cart', JSON.stringify(cart));
-              window.dispatchEvent(new Event('cart-updated'));
-          } catch(e) {}
-
-          if (btn) {
-              const orig = btn.innerHTML;
-              btn.innerHTML = `<i class="fa-solid fa-check text-green-700"></i> <span class="${isDesktop ? 'text-xs text-green-700 font-bold' : 'text-[11px] text-green-700 font-bold'}">Added</span>`;
-              btn.classList.add('border-green-600', 'bg-green-50');
-              setTimeout(() => {
-                  btn.innerHTML = orig;
-                  btn.classList.remove('border-green-600', 'bg-green-50');
-              }, 2200);
-          }
-      };
-
-      if (desktopBagBtn) {
-          desktopBagBtn.onclick = () => handleAddBag(desktopBagBtn, true);
-      }
-
-      if (mobileBagBtn) {
-          mobileBagBtn.onclick = () => handleAddBag(mobileBagBtn, false);
-      }
-
-      if (mobileBuyBtn) {
-          mobileBuyBtn.onclick = triggerCheckout;
-      }
+      if (mobilePrice) mobilePrice.textContent = `₹ ${numericPrice.toLocaleString('en-IN')}`;
+      if (mobileState) mobileState.innerHTML = `<i class="fa-solid fa-award text-[10px] text-brand-gold" aria-hidden="true"></i> ${(product.state || 'GI').toUpperCase()} • AUTHENTIC`;
   }
 
   async function checkCollectionState(id, btn) {

@@ -46,7 +46,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600;700&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet"/>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="css/tailwind.css" rel="stylesheet"/>
 
   <style>
     :root {
@@ -74,6 +74,9 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     .faq-item details summary::-webkit-details-marker {
       display:none;
     }
+  </style>
+  <style id="step10-responsive-guard">
+    html, body { overflow-x: hidden; max-width: 100%; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -155,7 +158,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
             <i class="fa-solid fa-chevron-down text-xs text-[#B8860B] group-open:rotate-180 transition-transform"></i>
           </summary>
           <div class="text-xs text-gray-600 leading-relaxed mt-3 pt-3 border-t border-[#F2ECE4]">
-            Readily completed heirloom pieces dispatch within 24 to 48 hours. Custom woven pit-loom textiles (such as Patan Patola or Kadwa Banarasi) require 14 to 30 days of handloom dedication. Once dispatched, <strong>India Post Speed Post</strong> reaches metro addresses in 2–4 business days and remote Himalayan/Northeast circles in 5–7 days.
+            Readily completed heirloom pieces dispatch within 24 to 48 hours. Custom woven pit-loom textiles (such as Patan Patola or Kadwa Banarasi) require 14 to 30 days of handloom dedication. Once dispatched via <strong>India Post Speed Post</strong>, estimated transit windows are <strong>2–4 business days</strong> (Intra-City), <strong>3–5 business days</strong> (Regional), <strong>4–6 business days</strong> (National), and <strong>6–8 business days</strong> (Remote Himalayan/Northeast circles).
           </div>
         </details>
 
@@ -270,7 +273,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     <div id="section-shipping" class="support-section hidden space-y-6">
       <div class="border-b border-[#EADBCC] pb-4 mb-6">
         <h2 class="text-2xl font-bold font-serif text-[#1A1715]">Shipping &amp; India Post Logistics Policy</h2>
-        <p class="text-xs text-gray-500 mt-0.5">Guaranteed delivery to all 19,000+ PIN codes across India.</p>
+        <p class="text-xs text-gray-500 mt-0.5">Estimated pincode-based delivery across India via supported standard and premium tiers.</p>
       </div>
 
       <div class="bg-white rounded-3xl p-6 sm:p-8 border border-[#EADBCC] shadow-sm space-y-6 text-xs text-gray-600 leading-relaxed">
@@ -283,18 +286,18 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
           </p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2" id="support-shipping-cards">
           <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EADBCC]">
             <span class="font-bold text-[#1A1715] block mb-1">Standard (India Post Speed Post)</span>
             <p class="text-[11px] text-gray-500">
-              Transit: 3 to 6 business days nationwide. Free on orders above ₹1,999 (otherwise flat ₹150). Full transit insurance coverage included.
+              Estimated Transit: 4 to 6 business days nationwide (2–4 Intra-City, 3–5 Regional, 6–8 Remote Himalayan/Northeast). Free on orders ₹2,000+ after valid discounts (otherwise flat ₹149). Full transit insurance coverage included.
             </p>
           </div>
 
           <div class="p-4 rounded-2xl bg-[#FAF7F2] border border-[#EADBCC]">
-            <span class="font-bold text-[#1A1715] block mb-1">Express Air Courier (Shiprocket)</span>
+            <span class="font-bold text-[#1A1715] block mb-1">Express Air Courier (Shiprocket / BlueDart)</span>
             <p class="text-[11px] text-gray-500">
-              Transit: 1 to 2 business days between major metros (Delhi, Mumbai, Bengaluru, Hyderabad, Kolkata). Flat ₹250.
+              Estimated Transit: 1 to 2 business days Intra-City, 2 to 3 business days Regional/National, 3 to 4 business days Remote. Flat ₹299 (separate priority tier). Optional Imperial White-Glove Museum Escort: ₹450 (est. 2–3 business days). Optional Raw Silk Gift Box: ₹350; COD handling: ₹99.
             </p>
           </div>
         </div>
@@ -387,6 +390,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   <script src="js/auth.js"></script>
 
   <!-- SUPPORT CONTROLLER SCRIPT -->
+  <script src="backend/services/shippingPolicy.js"></script>
   <script>
     function switchSection(sectionId) {
       document.querySelectorAll('.support-tab').forEach(btn => {

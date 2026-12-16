@@ -33,7 +33,7 @@
 
 (function () {
   const NAV_LINKS = [
-    { href: 'states.html',   label: 'All States' },
+    { href: 'states.html',   label: 'All Regions' },
     { href: 'artisans.html', label: 'Our Artisans' },
     { href: 'about.html',    label: 'About' },
     { href: 'search.html',   label: 'Shop' },
@@ -126,14 +126,14 @@
     <p class="text-gray-400 text-sm mb-4">© 2026 Parampara. Preserving India's Craft Heritage.</p>
     <div class="flex justify-center flex-wrap gap-6 text-sm text-gray-500">
       <a class="hover:text-[var(--primary-color)] transition-colors" href="about.html">About Us</a>
-      <a class="hover:text-[var(--primary-color)] transition-colors" href="states.html">All States</a>
+      <a class="hover:text-[var(--primary-color)] transition-colors" href="states.html">All Regions</a>
       <a class="hover:text-[var(--primary-color)] transition-colors" href="artisans.html">Our Artisans</a>
       <a class="hover:text-[var(--primary-color)] transition-colors" href="search.html">Shop</a>
       <a class="hover:text-[var(--primary-color)] transition-colors" href="cart.html">Shopping Bag</a>
       <a class="hover:text-[var(--primary-color)] transition-colors" href="saathi.html">Saathi AI</a>
       <a class="hover:text-[var(--primary-color)] transition-colors" href="profile.html">Collector Profile</a>
       <a class="hover:text-[var(--primary-color)] transition-colors" href="support.html">Help &amp; Policies</a>
-      <a class="hover:text-[var(--primary-color)] transition-colors" href="roadmap.html">Roadmap &amp; Planning</a>
+      <a class="hover:text-[var(--primary-color)] transition-colors" href="roadmap.html">Project Info &amp; Roadmap</a>
     </div>
     <p class="text-gray-600 text-xs mt-6 flex items-center justify-center gap-3">
       <a href="/api/health" target="_blank" class="hover:text-[var(--primary-color)] transition-colors" id="footer-status">🟢 Server Status</a>

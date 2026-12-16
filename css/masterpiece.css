@@ -50,10 +50,152 @@ h1, h2, h3 {
  * ------------------------------------------------------------------------------ */
 @media (max-width: 767px) {
   body {
-    padding-bottom: 5.5rem !important;
+    padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px)) !important;
   }
-  #pm-bubble {
-    bottom: 84px !important;
+  body #pm-bubble,
+  body #pm-fab,
+  body .pm-launcher {
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 16px !important;
+  }
+}
+
+/* Step 07: Luxury Exhibition Product Layout & Responsive Polish */
+html,
+body {
+  overflow-x: hidden;
+}
+
+.mp-hero-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+@media (min-width: 768px) {
+  .mp-hero-section {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 2.5rem;
+    align-items: start;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mp-hero-section {
+    gap: 3.5rem;
+  }
+}
+
+.mp-media-stage {
+  position: relative;
+  width: 100%;
+  background: #f5f2eb;
+  border: 1px solid rgba(154, 123, 79, 0.25);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  max-height: min(64vh, 560px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mp-media-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.35s ease, opacity 0.25s ease;
+  padding: 0.75rem;
+}
+
+@media (hover: hover) {
+  .mp-media-stage:hover img {
+    transform: scale(1.03);
+  }
+}
+
+.mp-gallery-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 0.875rem;
+}
+
+.mp-gallery-thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(154, 123, 79, 0.3);
+  background: #f5f2eb;
+  padding: 0.25rem;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mp-gallery-thumb[aria-pressed="true"],
+.mp-gallery-thumb:hover {
+  border-color: #7a1521;
+  box-shadow: 0 0 0 2px rgba(122, 21, 33, 0.16);
+}
+
+.mp-gallery-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mp-fluid-title {
+  font-size: clamp(1.65rem, 2.8vw, 2.65rem);
+  line-height: 1.15;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.mp-action-btn {
+  min-height: 44px;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #7a1521 !important;
+  outline-offset: 2px !important;
+}
+
+#mobile-bottom-action-bar {
+  padding-bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 359px) {
+  #mobile-bottom-action-bar {
+    gap: 0.5rem;
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
+  }
+  .mobile-bar-btn-bag,
+  .mobile-bar-btn-buy {
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .mp-media-stage:hover img {
+    transform: none !important;
   }
 }
 
