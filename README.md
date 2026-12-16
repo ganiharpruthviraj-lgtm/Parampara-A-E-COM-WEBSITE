@@ -1,213 +1,142 @@
-# 🏺 Parampara — Indian Cultural Craft & Heritage Artisan Marketplace
+<p align="center">
+  <a href="https://parampara-a-e-com-website.vercel.app/"><img src="./parampara-heritage.png" width="100%" alt="PARAMPARA — One Country. One Masterpiece. Infinite Pride. A Jaipur blue pottery vase framed by a maroon arch."></a>
+</p>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-gold.svg)](./LICENSE)
-[![Frontend](https://img.shields.io/badge/Frontend-HTML5%20%7C%20CSS3%20%7C%20Vanilla%20JS-orange.svg)](#)
-[![Tailwind CSS](https://img.shields.io/badge/Styling-Tailwind%20CSS%20CDN%20%7C%20Custom%20CSS-06B6D4.svg)](#)
-[![Backend](https://img.shields.io/badge/Backend-Node.js%20%7C%20Express.js-339933.svg)](#)
-[![Database](https://img.shields.io/badge/Database-MongoDB%20%7C%20Mongoose-47A248.svg)](#)
-[![Auth](https://img.shields.io/badge/Auth-JWT%20%7C%20Bcrypt%20%7C%20Google%20OAuth-4285F4.svg)](#)
-[![Deploy](https://img.shields.io/badge/Deploy-GitHub%20Pages%20%7C%20GitHub%20Actions-181717.svg)](#)
+<p align="center">
+  <strong><a href="https://parampara-a-e-com-website.vercel.app/">Visit PARAMPARA</a>　 ✦　 <a href="https://parampara-a-e-com-website.vercel.app/states">Explore 30 regions</a>　 ✦　 <a href="https://parampara-a-e-com-website.vercel.app/artisans">Meet the artisans</a>　 ✦　 <a href="https://parampara-a-e-com-website.vercel.app/search">Shop the collection</a></strong>
+</p>
 
-> **परंपरा** *(Tradition)* — **Preserving Traditions. Empowering Artisans.**
+# PARAMPARA · A marketplace for Indian crafts
 
-**Parampara** is a multi-page heritage e-commerce platform that brings India's authentic GI-tagged crafts, master artisan stories, and regional cultural narratives directly to collectors worldwide. Explore over 28 Indian states through an **interactive SVG craft map**, discover the science of craft authenticity, and engage with **Saathi** — a domain-grounded cultural heritage AI assistant powered by a curated GI Registry knowledge engine.
+A collector might know the name of a craft, the place it comes from, or simply what they want to spend. I built PARAMPARA so they can start with any of the three and search **95 products across 28 states and 2 union territories**.
 
----
+> **Portfolio demo** · Payments and artisan payouts are simulated. Use sample details at checkout. Some listings use labelled image placeholders.
 
-## 🌟 Key Features & Highlights
+## ✦  A journey through the collection
 
-| Feature | Description |
-|---|---|
-| 🗺️ **Interactive India Map** | SVG-based interactive map powering state-level craft discovery across all 28 states |
-| 🎨 **Artisan Dossiers** | Deep-dive bios, national award histories, and centuries-old craft technique narratives |
-| 🤖 **Saathi Heritage AI** | Domain-grounded RAG chat assistant (`/api/saathi/chat`) with 7 GI-registry knowledge bases and economic transparency calculator |
-| 📜 **GI-Tagged Authenticity** | Per-craft authenticity verification tests & counterfeit detection guides (grounded in Ministry of Textiles data) |
-| 🔍 **Dynamic Craft Search** | Full-text `$text` search with MongoDB indexes; filter by region, craft, category & price range |
-| 🛡️ **REST Auth API** | JWT + Bcrypt registration/login + Google OAuth verification pipeline |
-| 📚 **Collector Collections** | Authenticated users can save & curate personal masterpiece collections |
-| 🚀 **GitHub Pages Deploy** | Automated CI/CD via GitHub Actions workflow |
+| [Jaipur · Rajasthan](https://parampara-a-e-com-website.vercel.app/masterpiece?id=rj-blue-pottery-01) | [Channapatna · Karnataka](https://parampara-a-e-com-website.vercel.app/masterpiece?id=ka-channapatna-02) | [Kullu · Himachal Pradesh](https://parampara-a-e-com-website.vercel.app/masterpiece?id=hp-kullu-shawl-01) |
+| --- | --- | --- |
+| A blue pottery vase with a floral motif | A set of painted wooden stacking dolls | A handwoven woollen shawl |
 
----
+## ✦  Ask for a craft in your own words
 
-## 📁 Repository Structure
+Select a search below to try it in the shop. Then ask **Mitra**, the shopping assistant, the same question and compare the results.
 
-```
-Parampara-A-E-COM-WEBSITE/
-├── index.html                    # Main Heritage Portal (Hero, Curated States, Categories)
-├── about.html                    # Brand Story, Mission & Cultural Heritage Narrative
-├── artisans.html                 # Master Artisan Profiles & National Awardee Directory
-├── checkout.html                 # Certified Heritage Checkout, Payout Calc & PDF Certificate
-├── collection.html               # Authenticated User Saved Masterpiece Collections
-├── state_categories.html         # Regional Craft Category Portal
-├── states.html                   # State Gallery & 28 Regional Craft Dossiers
-├── masterpiece.html              # Dynamic Certified Masterpiece Detail & Provenance Studio
-├── product-jaipur-pottery.html   # Craft Feature Spotlight — Jaipur Blue Pottery
-├── search.html                   # Catalog Search, Regional Filters & Live Price Sliders
-├── login.html                    # Dual-Tab Collector Sign In & Registration Portal
-├── register.html                 # Seamless Fast Redirect to Collector Registration
-├── saathi.html                   # Dedicated Saathi AI Cultural Docent Testing Lab
-├── backend/                      # Production Express & MongoDB Atlas Backend Engine
-│   ├── server.js                 # HTTP Server Cluster Bootstrap (Port 5000)
-│   ├── app.js                    # Modular Express App (CORS, Helmet, Rate Limiter, Routes)
-│   ├── seed.js                   # Master Database Seeding Script (71+ Certified GI Crafts)
-│   ├── config/                   # MongoDB Atlas Connection Configuration
-│   ├── middleware/               # Enterprise JWT Authentication Middleware
-│   ├── models/                   # Mongoose Schemas (User, Product, Order)
-│   ├── routes/                   # Modular REST API Route Handlers
-│   │   ├── auth.js               # Auth: Register, Login, SMS OTP, Google OAuth, Collections
-│   │   ├── chat.js               # Parampara Mitra AI Chatbot with State & Price Match Engine
-│   │   ├── gi.js                 # GI Registry Query & Verification API
-│   │   ├── health.js             # High-Availability Server & DB Health Diagnostic
-│   │   ├── orders.js             # Orders, 70% Artisan Payouts & PDF Certificate Generator
-│   │   ├── products.js           # Catalog Search, State Filters & Single Product Details
-│   │   └── saathi.js             # Saathi AI RAG Engine & Cultural Provenance Verifier
-│   └── services/                 # PDF Invoice Generator & SMS Gateway Integration
-├── tests/                        # Comprehensive Automated Automated Test Suites
-│   ├── test_syntax.js            # Node JS AST Syntax Verification
-│   ├── test_assets_exist.js      # HTML Script & Stylesheet Integrity Validator
-│   ├── test_html_scripts.js      # Inline HTML Script Syntax Checker
-│   └── test_comprehensive_api.js # End-to-End API Test Suite (Products, Auth, Orders, GI, Chat)
-├── css/                          # Curated Modular Stylesheets
-├── js/                           # Enterprise Client-Side JavaScript Modules
-│   ├── auth.js                   # Global Auth State & Token Management
-│   ├── checkout.js               # Interactive Shopping Bag & Checkout Engine
-│   ├── components.js             # Shared Navigation & Footer Injection Engine
-│   ├── nav.js                    # Responsive Navigation & Ripple Feedback
-│   └── widget.js                 # Floating Parampara Mitra AI Chat Widget
-├── docs/                         # Documentation, Guides, Pitch Decks & Prototypes
-│   ├── guides/                   # Backend Guides & Deployment Architecture
-│   ├── pitch-decks/              # Interactive Pitch Decks & Investor Presentations
-│   └── prototypes/               # Archived Design Explorations & Prototypes
-├── scripts/                      # Data Seeding & Maintenance Utilities
-├── vercel.json                   # Production Edge Proxy Configuration (Render Rewrites)
-├── .github/workflows/
-│   └── deploy.yml                # GitHub Actions: Automated Deploy to GitHub Pages
-├── LICENSE                       # MIT Open Source License
-└── README.md                     # Project Documentation (this file)
-```
+> *“Kullu ki shawl chahiye, topi nahi.”*  
+> I want a shawl from Kullu, no cap. Both items match the place name. The last two words decide which one belongs in the results.
 
----
+| Query | What to look for |
+| --- | --- |
+| [Channapatna toys under 1000](https://parampara-a-e-com-website.vercel.app/search?q=Channapatna%20toys%20under%201000) | Wooden stacking dolls priced at ₹950 |
+| [Kullu ki shawl chahiye, topi nahi](https://parampara-a-e-com-website.vercel.app/search?q=Kullu%20ki%20shawl%20chahiye%2C%20topi%20nahi) | A Kullu shawl with caps excluded |
+| [Crafts from Jaipur, preferably jewellery](https://parampara-a-e-com-website.vercel.app/search?q=Crafts%20from%20Jaipur%2C%20preferably%20jewellery) | Jaipur origin is required. Jewellery gets a ranking boost. |
+| [१००० पेक्षा कमी लाकडी खेळणी](https://parampara-a-e-com-website.vercel.app/search?q=%E0%A5%A7%E0%A5%A6%E0%A5%A6%E0%A5%A6%20%E0%A4%AA%E0%A5%87%E0%A4%95%E0%A5%8D%E0%A4%B7%E0%A4%BE%20%E0%A4%95%E0%A4%AE%E0%A5%80%20%E0%A4%B2%E0%A4%BE%E0%A4%95%E0%A4%A1%E0%A5%80%20%E0%A4%96%E0%A5%87%E0%A4%B3%E0%A4%A3%E0%A5%80) | Marathi search for wooden toys below ₹1,000 |
+| [೧೦೦೦ಕ್ಕಿಂತ ಕಡಿಮೆ ಮರದ ಆಟಿಕೆಗಳು](https://parampara-a-e-com-website.vercel.app/search?q=%E0%B3%A7%E0%B3%A6%E0%B3%A6%E0%B3%A6%E0%B2%95%E0%B3%8D%E0%B2%95%E0%B2%BF%E0%B2%82%E0%B2%A4%20%E0%B2%95%E0%B2%A1%E0%B2%BF%E0%B2%AE%E0%B3%86%20%E0%B2%AE%E0%B2%B0%E0%B2%A6%20%E0%B2%86%E0%B2%9F%E0%B2%BF%E0%B2%95%E0%B3%86%E0%B2%97%E0%B2%B3%E0%B3%81) | Kannada search for wooden toys below ₹1,000 |
 
-## 🚀 Quick Start Guide
+**Try the ₹950 boundary.** Compare [under ₹950](https://parampara-a-e-com-website.vercel.app/search?q=Channapatna%20toys%20under%20950) with [at most ₹950](https://parampara-a-e-com-website.vercel.app/search?q=Channapatna%20toys%20at%20most%20950). Only the second request includes the ₹950 dolls.
 
-### 1. Preview Frontend (Static — No Backend Required)
+## ✦  Behind the search
 
-The frontend pages are standalone HTML files that can be opened directly in a browser or served via a local static server:
+Shop and Mitra share the catalogue service so a budget means the same thing in both interfaces.
 
-```bash
-# Option A: Open index.html directly in your browser
-start index.html
+1. **Read the query.** Normalize digits, recognize regional vocabulary and spelling variants, and separate preferences from requirements.
+2. **Filter the catalogue.** Apply price bounds, stock, origin and explicit exclusions. Keep craft identity and product type intact.
+3. **Rank eligible products.** Weight matches by field and term rarity, then boost optional preferences.
+4. **Return product cards.** Use catalogue names, IDs and prices. Distinguish an empty result from a failed lookup.
 
-# Option B: Serve using npx serve
-npx serve .
+The search engine uses curated vocabulary and rules for English, Hinglish, Marathi and Kannada, including selected Romanised forms. Unfamiliar phrasing and regional spellings can still cause missed matches.
+
+### What the ranking experiment taught me
+
+I compared three frozen search variants on **32 synthetic English and Hinglish queries**. Twenty-four had relevant products and eight should return nothing. I graded the catalogue before scoring. A hit required a product graded at least 2 out of 3 in the first three results.
+
+| Search variant | Hit@3 | Correct empty | NDCG@3 | NDCG@5 |
+| --- | ---: | ---: | ---: | ---: |
+| Earlier retrieval | 12/24 | 7/8 | 0.4397 | 0.4290 |
+| Improved retrieval with original ranker | 16/24 | 8/8 | 0.5819 | 0.5776 |
+| Improved retrieval with BM25 | 16/24 | 8/8 | 0.5834 | 0.5748 |
+
+The two improved variants received identical candidate sets. **Only one query had multiple candidates to rank.** On that query BM25 improved the top three and weakened the top five. The experiment gave me a reason to improve retrieval, but too little evidence to justify maintaining a BM25 index.
+
+One failure was especially useful. The engine returned a cap for the Kullu query above. I added exclusion handling and regression coverage after the evaluation. The table describes the frozen experiment. It does not measure the revised live system, Marathi or Kannada.
+
+## ✦  How the marketplace runs
+
+| Layer | Implementation |
+| --- | --- |
+| Storefront | HTML, JavaScript and locally compiled Tailwind CSS |
+| API | Node.js and Express |
+| Data | MongoDB Atlas through Mongoose, with a JSON catalogue fallback for supported reads |
+| Search | Shared catalogue service, weighted term matching and preference handling |
+| Checkout | Server-side product validation and shared pricing calculations in integer paise |
+| Delivery | Vercel frontend, Render backend, GitHub Actions |
+| Verification | Jest, MongoDB Memory Server and local Playwright browser checks |
+
+### From the shopping bag to the artisan share
+
+A ₹2,100 fruit set qualifies for free standard shipping. Applying the optional **HERITAGE10** code reduces the merchandise subtotal to ₹1,890, below the ₹2,000 threshold. Standard shipping adds ₹149, bringing the demo total to **₹2,039**. The simulated artisan share is ₹1,323, or 70% of discounted merchandise. Shipping is excluded from that calculation.
+
+## ✦  Developer guide
+
+<details>
+<summary><strong>Run PARAMPARA locally</strong></summary>
+
+
+Use Node.js 22 or 24 and npm. From a terminal in your projects directory, run
+
+```sh
+git clone https://github.com/ganiharpruthviraj-lgtm/Parampara-A-E-COM-WEBSITE.git
+cd Parampara-A-E-COM-WEBSITE
+npm ci
+npm --prefix backend ci
+npm run build:css
 ```
 
-> **Note:** Pages that require user authentication (`collection.html`) will show empty states without the backend running. The Saathi chat UI (`saathi.html`) will also need the backend for responses.
+Create a private `backend/.env` using a local development database. Replace the placeholder with a unique random secret. Keep credentials out of Git.
 
-### 2. Setup the Backend REST API (Node.js + MongoDB)
+```dotenv
+NODE_ENV=development
+PORT=5000
+MONGO_URI=mongodb://127.0.0.1:27017/parampara_dev
+JWT_SECRET=replace_with_a_random_local_secret
+ALLOWED_ORIGINS=http://localhost:5000
+ENABLE_LIVE_PAYMENTS=false
+```
 
-```bash
-# Navigate to the backend directory
+Start MongoDB locally, then run
+
+```sh
 cd backend
-
-# Install server dependencies
-npm install
-
-# Create a .env file inside backend/ with:
-# MONGO_URI=mongodb+srv://<user>:<pass>@cluster.mongodb.net/parampara
-# JWT_SECRET=your_strong_jwt_secret_here
-# GOOGLE_CLIENT_ID=your_google_oauth_client_id (optional for Google Sign-In)
-# PORT=5000
-
-# Seed the database with sample GI-tagged heritage products
-node seed.js
-
-# Start the API server
 npm start
 ```
 
-The Express server starts on `http://localhost:5000`. It also serves the frontend static files, so visiting `http://localhost:5000` loads the full app.
+Open [localhost:5000](http://localhost:5000). Google Sign-In requires a separately configured OAuth web client. An empty development database may need catalogue data for database-backed flows.
+
+</details>
+
+<details>
+<summary><strong>Run the verification suite</strong></summary>
+
+
+Run from the repository root with development dependencies installed.
+
+```sh
+npm run test:syntax
+npm run test:assets
+npm run test:html
+npm --prefix backend test
+```
+
+The security update passed **214 tests across 23 Jest suites** in a clean local checkout. GitHub Actions also passed the backend jobs on Node 22 and 24. The production build uses `npm ci --omit=dev` inside `backend`. Development tooling has a separate dependency audit.
+
+</details>
+
+### Explore the code
+
+- [Catalogue search](backend/services/catalogService.js) and [Mitra](backend/routes/chat.js)
+- [Shipping and pricing](backend/services/shippingPolicy.js) and [order validation](backend/routes/orders.js)
+- [Multilingual tests](backend/tests/multilingualSearch.test.js), [search integration tests](backend/tests/searchIntegrationVariantC.test.js) and [checkout tests](backend/tests/checkoutConsistency.test.js)
 
 ---
 
-## 🛠️ Tech Stack & Architecture
-
-| Domain | Technology | Notes |
-|---|---|---|
-| **Frontend Layout** | Vanilla HTML5 & CSS3 | Core pages (`index.html`, `about.html`) use custom CSS only |
-| **Styling (Partial Pages)** | Tailwind CSS (CDN) | Used in `saathi.html`, `login.html`, `register.html`, `search.html`, `states.html`, `state_categories.html`, `masterpiece.html`, `product-jaipur-pottery.html` |
-| **Interactive Engine** | Vanilla JavaScript (ES6+) | SVG map interactivity (`map-interactive.js`), auth state (`auth.js`), nav animations (`nav.js`) |
-| **Backend Runtime** | Node.js & Express.js v5 | Modular RESTful API; also serves static frontend |
-| **Database & ODM** | MongoDB Atlas & Mongoose v9 | `$text` index for full-text product search |
-| **Auth** | JWT, Bcrypt.js, Google OAuth | Email/password + Google ID token verification |
-| **Saathi AI Engine** | Domain-Grounded RAG (No 3rd-party LLM) | Built-in GI registry knowledge base + custom NLP matching; 7 craft knowledge graphs, artisan dossiers, economic calculator |
-| **CI/CD** | GitHub Actions | Auto-deploy to GitHub Pages on `main` push |
-
----
-
-## 📜 REST API Reference
-
-### 🔐 Auth Routes — `/api/auth`
-
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| `POST` | `/api/auth/register` | Public | Register a new user (name, email, password) |
-| `POST` | `/api/auth/login` | Public | Login with email & password → returns JWT |
-| `POST` | `/api/auth/google` | Public | Authenticate / register via Google ID token |
-| `GET` | `/api/auth/profile` | 🔒 Private (JWT) | Get authenticated user profile |
-| `POST` | `/api/auth/collection/:id` | 🔒 Private (JWT) | Toggle product save/unsave to collection |
-| `GET` | `/api/auth/collection` | 🔒 Private (JWT) | Get all saved products in user's collection |
-
-### 🏺 Product Routes — `/api/products`
-
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| `GET` | `/api/products` | Public | Search products — query params: `q`, `category`, `state`, `minPrice`, `maxPrice` |
-| `GET` | `/api/products/:id` | Public | Get single product details by MongoDB ID |
-
-### 🤖 Saathi AI Routes — `/api/saathi`
-
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| `POST` | `/api/saathi/chat` | Public | Send a message to Saathi; returns grounded cultural response + action chips |
-| `GET` | `/api/saathi/knowledge` | Public | Retrieve full GI registry knowledge base (7 crafts + artisan dossiers) |
-| `GET` | `/api/saathi/economics?price=14500` | Public | Calculate real-time 70% artisan direct-payment breakdown |
-
----
-
-## 🤖 Saathi — Domain-Grounded Heritage AI
-
-Saathi is **not** a generic LLM wrapper. It is a custom **RAG (Retrieval-Augmented Generation) knowledge engine** built entirely server-side:
-
-- **7 GI-Registry Craft Knowledge Graphs** — Sambalpuri Ikat, Jaipur Blue Pottery, Banarasi Brocade, Bastar Dokra, Kashmiri Walnut Carving, Patan Patola, Thanjavur Temple Art
-- **Master Artisan Dossiers** — Family histories, labor days per piece, direct pay percentages
-- **Economic Transparency Engine** — Real-time 70% direct artisan payment breakdown per price point
-- **Domain-Matched Intent Router** — 4 response modes: `artisan_advocate`, `authenticity_guide`, `cultural_storyteller`, `contextual_recommender`
-- **Multilingual Support** — Language parameter support for regional responses
-
----
-
-## 🔒 Security Notes
-
-- `.env` files are gitignored and must **never** be committed
-- `JWT_SECRET` and `MONGO_URI` are loaded via `dotenv` from `backend/.env`
-- `GOOGLE_CLIENT_ID` is optional; Google OAuth gracefully degrades without it
-- CORS is open (`*`) for development — restrict in production
-
----
-
-## 📄 License & Copyright
-
-Distributed under the **MIT License**. See [`LICENSE`](./LICENSE) for full text.
-
-Copyright (c) 2026 **Parampara Heritage Craft Platform** (`ganiharpruthviraj-lgtm`)
-
----
-
-<div align="center">
-
-*"Every thread woven, every clay vessel shaped, every motif carved — is a living letter from our ancestors. Parampara exists so these letters are never lost."*
-
-**🙏 Jai Hind | जय हिंद 🙏**
-
-</div>
+Built by [Pruthviraj Ganihar](https://github.com/ganiharpruthviraj-lgtm) · B.Tech Computer Science and Engineering, AI & Data Science
