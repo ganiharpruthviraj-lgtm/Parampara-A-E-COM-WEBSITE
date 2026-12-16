@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-label="PARAMPARA GI Heritage Craft">
+  <rect width="800" height="800" fill="#FAF7F2"/>
+  <rect x="28" y="28" width="744" height="744" fill="none" stroke="#D4AF37" stroke-width="2" stroke-opacity="0.55"/>
+  <rect x="40" y="40" width="720" height="720" fill="none" stroke="#6B1D1D" stroke-width="1" stroke-opacity="0.25"/>
+  <g transform="translate(400 355)" fill="none" stroke="#6B1D1D" stroke-width="2.5">
+    <circle cx="0" cy="0" r="78" stroke="#D4AF37" stroke-opacity="0.7"/>
+    <path d="M-32,38 C-38,10 -22,-22 0,-34 C22,-22 38,10 32,38 Z" fill="#6B1D1D" fill-opacity="0.07"/>
+    <path d="M-20,38 L20,38 M-14,48 L14,48" stroke-linecap="round"/>
+    <circle cx="0" cy="-42" r="6" fill="#D4AF37" stroke="none"/>
+  </g>
+  <text x="400" y="492" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="28" letter-spacing="6" fill="#6B1D1D">PARAMPARA</text>
+  <text x="400" y="532" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="15" letter-spacing="3" fill="#8C6D2E">GI CERTIFIED HERITAGE CRAFT</text>
+  <text x="400" y="566" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" fill="#6B5B53">Verified Artisan Catalogue Archive</text>
+</svg>
