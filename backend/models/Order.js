@@ -73,6 +73,10 @@ const orderSchema = new mongoose.Schema(
     itemsPrice: { type: Number, required: true, default: 0.0 },
     taxPrice: { type: Number, required: true, default: 0.0 },
     shippingPrice: { type: Number, required: true, default: 0.0 },
+    packagingPrice: { type: Number, default: 0.0 },
+    codFee: { type: Number, default: 0.0 },
+    transitTier: { type: String, default: 'standard' },
+    promoCode: { type: String, default: '' },
     discountPrice: { type: Number, required: true, default: 0.0 },
     artisanSupportContribution: { type: Number, required: true, default: 0.0 }, // Total 70% direct artisan allocation
     totalPrice: { type: Number, required: true, default: 0.0 },

@@ -25,14 +25,27 @@ const router = express.Router();
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
+const fs = require('fs');
+const path = require('path');
 const Order = require('../models/Order');
+const Product = require('../models/Product');
 const { protect } = require('../middleware/auth');
 const { generateOrderInvoicePDF } = require('../services/pdfInvoiceService');
 const razorpayService = require('../services/razorpayService');
 const youpiService = require('../services/youpiService');
 const shippingService = require('../services/shippingService');
+const shippingPolicy = require('../services/shippingPolicy');
 const smsService = require('../services/smsService');
 const { body, validationResult } = require('express-validator');
+
+let GI_CATALOG_BY_ID = new Map();
+try {
+  const giRaw = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/gi-database.json'), 'utf-8'));
+  giRaw.forEach(item => {
+    const key = String(item._id || item.id || '').trim();
+    if (key) GI_CATALOG_BY_ID.set(key, item);
+  });
+} catch (e) {}
 
 // In-memory order fallback store for offline / memory execution
 const inMemoryOrders = new Map();
@@ -74,14 +87,164 @@ router.post('/', orderValidation, handleValidation, async (req, res) => {
       orderItems,
       shippingAddress,
       paymentMethod = 'Razorpay',
-      itemsPrice,
       taxPrice = 0,
-      shippingPrice = 0,
-      discountPrice = 0,
-      totalPrice
+      shippingPrice,
+      packagingPrice,
+      codFee,
+      discountPrice,
+      totalPrice,
+      promoCode,
+      transitTier,
+      packaging,
+      isCod,
+      notes = {}
     } = req.body;
 
-    // Attach user ID if authorized user, otherwise fallback to guest collector ID
+    if (GI_CATALOG_BY_ID.size === 0 && mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        message: 'Catalogue service is currently unavailable. Orders cannot be verified right now.'
+      });
+    }
+
+    const resolvedItems = [];
+    for (let idx = 0; idx < orderItems.length; idx++) {
+      const rawItem = orderItems[idx] || {};
+      const qtyNum = Number(rawItem.qty !== undefined ? rawItem.qty : 1);
+      if (!Number.isFinite(qtyNum) || !Number.isInteger(qtyNum) || qtyNum < 1 || qtyNum > 100) {
+        return res.status(400).json({ message: `Invalid quantity for order item ${idx + 1}.` });
+      }
+      const prodId = String(rawItem.product || rawItem.id || rawItem._id || '').trim();
+      if (!prodId) {
+        return res.status(400).json({ message: `Missing product identifier for order item ${idx + 1}.` });
+      }
+
+      let trustedRecord = null;
+      if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(prodId)) {
+        try {
+          trustedRecord = await Product.findById(prodId).select('name title price inStock isAvailable available stock image imageUrl').lean();
+        } catch (e) {}
+      }
+      if (!trustedRecord && GI_CATALOG_BY_ID.has(prodId)) {
+        trustedRecord = GI_CATALOG_BY_ID.get(prodId);
+      }
+
+      if (!trustedRecord || !Number.isFinite(Number(trustedRecord.price)) || Number(trustedRecord.price) < 0) {
+        return res.status(400).json({
+          message: `Unknown or unverified product identifier "${prodId}" for order item ${idx + 1}.`
+        });
+      }
+
+      const isUnavailable = trustedRecord.inStock === false
+        || trustedRecord.isAvailable === false
+        || trustedRecord.available === false
+        || (trustedRecord.stock !== undefined && Number.isFinite(Number(trustedRecord.stock)) && Number(trustedRecord.stock) < qtyNum);
+      if (isUnavailable) {
+        return res.status(400).json({
+          message: `Product "${trustedRecord.name || trustedRecord.title || prodId}" is currently unavailable or has insufficient stock.`
+        });
+      }
+
+      const authoritativeUnitPrice = Number(trustedRecord.price);
+      const authoritativeName = String(trustedRecord.name || trustedRecord.title || rawItem.name || 'Handcrafted Heritage Item').trim();
+
+      resolvedItems.push({
+        ...rawItem,
+        name: authoritativeName,
+        qty: qtyNum,
+        price: authoritativeUnitPrice,
+        image: trustedRecord.image || trustedRecord.imageUrl || rawItem.image || rawItem.imageUrl || 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61',
+        product: prodId,
+        artisanPayoutAmount: rawItem.artisanPayoutAmount || Math.round((authoritativeUnitPrice * qtyNum) * 0.7)
+      });
+    }
+
+    let taxPaise = 0;
+    try {
+      taxPaise = shippingPolicy.toPaise(taxPrice === undefined ? 0 : taxPrice, 'taxPrice');
+    } catch (taxErr) {
+      return res.status(400).json({ message: taxErr.message });
+    }
+
+    let quoteInputDiscount;
+    if (discountPrice !== undefined && discountPrice !== null && discountPrice !== '') {
+      let parsedDiscPaise;
+      try {
+        parsedDiscPaise = shippingPolicy.toPaise(discountPrice, 'discountPrice');
+      } catch (discErr) {
+        return res.status(400).json({ message: discErr.message });
+      }
+      if (parsedDiscPaise > 0 && !(promoCode && String(promoCode).trim())) {
+        return res.status(400).json({ message: 'Valid promo code is required to claim merchandise discounts.' });
+      }
+      if (parsedDiscPaise === 0 && !(promoCode && String(promoCode).trim())) quoteInputDiscount = 0;
+    }
+
+    const effectiveTier = transitTier || (notes && notes.transitTier) || 'standard';
+    const effectivePackaging = packaging || (notes && notes.presentationPack) || 'none';
+    const effectiveCod = isCod !== undefined ? Boolean(isCod) : /^cod/i.test(String(paymentMethod || ''));
+
+    let quote;
+    try {
+      quote = shippingPolicy.calculateOrderQuote({
+        items: resolvedItems,
+        promoCode,
+        discountAmount: quoteInputDiscount,
+        transitTier: effectiveTier,
+        packaging: effectivePackaging,
+        isCod: effectiveCod
+      });
+    } catch (quoteErr) {
+      return res.status(400).json({ message: quoteErr.message });
+    }
+
+    const authoritativeTotalPaise = quote.totalPayablePaise + taxPaise;
+
+    if (discountPrice !== undefined && discountPrice !== null && discountPrice !== '' && promoCode) {
+      const clientDiscPaise = shippingPolicy.toPaise(discountPrice, 'discountPrice');
+      if (Math.abs(clientDiscPaise - quote.discountPaise) > 100) {
+        return res.status(409).json({
+          success: false,
+          code: 'ORDER_TOTAL_MISMATCH',
+          message: 'Submitted discount does not match authoritative promo calculation.',
+          authoritativeQuote: { ...quote, taxPrice: shippingPolicy.fromPaise(taxPaise), totalPayable: shippingPolicy.fromPaise(authoritativeTotalPaise) }
+        });
+      }
+    }
+
+    if (shippingPrice !== undefined && shippingPrice !== null && shippingPrice !== '') {
+      let clientShippingPaise;
+      try {
+        clientShippingPaise = shippingPolicy.toPaise(shippingPrice, 'shippingPrice');
+      } catch (shipErr) {
+        return res.status(400).json({ message: shipErr.message });
+      }
+      if (Math.abs(clientShippingPaise - quote.transitFeePaise) > 1) {
+        return res.status(409).json({
+          success: false,
+          code: 'ORDER_TOTAL_MISMATCH',
+          message: 'Submitted shipping fee does not match the authoritative shipping policy.',
+          authoritativeQuote: { ...quote, taxPrice: shippingPolicy.fromPaise(taxPaise), totalPayable: shippingPolicy.fromPaise(authoritativeTotalPaise) }
+        });
+      }
+    }
+
+    if (totalPrice !== undefined && totalPrice !== null && totalPrice !== '') {
+      let clientTotalPaise;
+      try {
+        clientTotalPaise = shippingPolicy.toPaise(totalPrice, 'totalPrice');
+      } catch (totErr) {
+        return res.status(400).json({ message: totErr.message });
+      }
+      if (Math.abs(clientTotalPaise - authoritativeTotalPaise) > 100) {
+        return res.status(409).json({
+          success: false,
+          code: 'ORDER_TOTAL_MISMATCH',
+          message: 'Submitted order total does not match authoritative server pricing.',
+          authoritativeQuote: { ...quote, taxPrice: shippingPolicy.fromPaise(taxPaise), totalPayable: shippingPolicy.fromPaise(authoritativeTotalPaise) }
+        });
+      }
+    }
+
     let userId = (req.user && req.user._id) ? req.user._id : 'guest-collector-session';
     if (userId === 'guest-collector-session' && req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
       try {
@@ -90,42 +253,31 @@ router.post('/', orderValidation, handleValidation, async (req, res) => {
           const secret = process.env.JWT_SECRET || 'parampara_secret_key_2026';
           try {
             const decoded = jwt.verify(token, secret);
-            if (decoded && decoded.id) {
-              userId = mongoose.Types.ObjectId.isValid(decoded.id) ? new mongoose.Types.ObjectId(decoded.id) : decoded.id;
-            }
+            if (decoded && decoded.id) userId = mongoose.Types.ObjectId.isValid(decoded.id) ? new mongoose.Types.ObjectId(decoded.id) : decoded.id;
           } catch (jwtErr) {
-            if (token.startsWith('demo-token') || token.includes('demo')) {
-              userId = 'demo-collector-id';
-            }
+            if (token.startsWith('demo-token') || token.includes('demo')) userId = 'demo-collector-id';
           }
         }
       } catch (err) {}
     }
 
-    // Enhance order items with calculated 70% artisan direct payout and ensure required fields
-    const processedOrderItems = orderItems.map(item => ({
-      ...item,
-      image: item.image || item.imageUrl || 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61',
-      product: item.product || item.id || item._id || 'craft-masterpiece',
-      artisanPayoutAmount: item.artisanPayoutAmount || Math.round((item.price * (item.qty || 1)) * 0.7)
-    }));
-
-    const calculatedArtisanContribution = calculateArtisanPayout(processedOrderItems);
+    const calculatedArtisanContribution = calculateArtisanPayout(resolvedItems);
 
     const orderData = {
       user: userId,
-      orderItems: processedOrderItems,
-      shippingAddress: {
-        ...shippingAddress,
-        email: shippingAddress.email || req.body.email || (req.user && req.user.email) || ''
-      },
+      orderItems: resolvedItems,
+      shippingAddress: { ...shippingAddress, email: shippingAddress.email || req.body.email || (req.user && req.user.email) || '' },
       paymentMethod,
-      itemsPrice: itemsPrice || processedOrderItems.reduce((acc, i) => acc + (i.price * i.qty), 0),
-      taxPrice,
-      shippingPrice,
-      discountPrice,
+      itemsPrice: quote.grossSubtotal,
+      taxPrice: shippingPolicy.fromPaise(taxPaise),
+      shippingPrice: quote.transitFee,
+      packagingPrice: quote.packagingFee,
+      codFee: quote.codFee,
+      transitTier: quote.transitTier,
+      promoCode: promoCode ? String(promoCode).trim().toUpperCase() : '',
+      discountPrice: quote.discountAmount,
       artisanSupportContribution: calculatedArtisanContribution,
-      totalPrice: totalPrice || (itemsPrice + taxPrice + shippingPrice - discountPrice),
+      totalPrice: shippingPolicy.fromPaise(authoritativeTotalPaise),
       isPaid: false,
       orderStatus: 'Processing'
     };

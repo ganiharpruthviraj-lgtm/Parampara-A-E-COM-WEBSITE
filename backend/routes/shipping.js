@@ -23,9 +23,19 @@ const router = express.Router();
 const mongoose = require('mongoose');
 const Order = require('../models/Order');
 const shippingService = require('../services/shippingService');
+const shippingPolicy = require('../services/shippingPolicy');
 
 // In-memory fallback tracking store for offline testing
 const inMemoryShipments = new Map();
+
+/**
+ * @desc    Return authoritative shared shipping policy configuration & delivery zones
+ * @route   GET /api/shipping/policy
+ * @access  Public
+ */
+router.get('/policy', (req, res) => {
+  res.json(shippingPolicy.getPolicySummary());
+});
 
 /**
  * @desc    Calculate live shipping rates and delivery estimates by postal PIN code
@@ -39,8 +49,10 @@ router.post('/calculate-rates', (req, res) => {
       pickupPincode = '302001',
       weightGrams = 850,
       isCod = false,
-      craftValue = 4800
-    } = req.body;
+      craftValue,
+      discountAmount,
+      promoCode
+    } = req.body || {};
 
     if (!deliveryPincode) {
       return res.status(400).json({ success: false, message: 'Delivery PIN code is required.' });
@@ -49,9 +61,11 @@ router.post('/calculate-rates', (req, res) => {
     const rates = shippingService.calculateShippingRates({
       deliveryPincode,
       pickupPincode,
-      weightGrams: Number(weightGrams) || 850,
+      weightGrams,
       isCod: Boolean(isCod),
-      craftValue: Number(craftValue) || 4800
+      craftValue,
+      discountAmount,
+      promoCode
     });
 
     res.json(rates);
