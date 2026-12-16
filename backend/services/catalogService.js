@@ -69,7 +69,11 @@
     'gift collections': ['gift', 'decor', 'toy', 'jewel', 'textile']
   };
 
-  const NEGATION_WORDS = new Set(['not', 'no', 'without', 'nahi', 'nahin', 'mat', 'bina', 'except', 'excluding']);
+  const NEGATION_WORDS = new Set([
+    'not', 'no', 'without', 'nahi', 'nahin', 'mat', 'bina', 'except', 'excluding',
+    'nako', 'shivay', 'नाही', 'नको', 'शिवाय',
+    'beda', 'illade', 'alla', 'ಬೇಡ', 'ಇಲ್ಲದೆ'
+  ]);
 
   const STOP_WORDS = new Set([
     'a', 'an', 'and', 'are', 'as', 'at', 'be', 'by', 'can', 'could', 'do', 'does', 'for',
@@ -89,7 +93,15 @@
     'dekhni', 'dekhna', 'dene', 'dikha', 'dikhana', 'dikhao', 'dijiye', 'ek', 'hai', 'hain', 'ho', 'hoga',
     'ka', 'kaam', 'ke', 'ki', 'ko', 'koi', 'kuch', 'kya', 'liye', 'me', 'mein', 'milega', 'milegi',
     'milengi', 'mujhe', 'mujhko', 'par', 'pasand', 'pe', 'pehle', 'rupay', 'rupaye', 'sakte', 'se', 'tak',
-    'toh', 'achha', 'acha', 'wala', 'wale', 'wali'
+    'toh', 'achha', 'acha', 'wala', 'wale', 'wali',
+    // Marathi conversational fillers (Devanagari + Romanised)
+    'दाखवा', 'सांगा', 'पाहिजे', 'हवे', 'हवी', 'आहे', 'आहेत', 'किमतीची', 'किमतीचे', 'किंमतीची', 'किंमतीचे',
+    'रुपयांची', 'रुपयांच्या', 'रुपये', 'रुपयांपेक्षा', 'रुपयां', 'मधील', 'साठी', 'ची', 'चा', 'चे', 'च्या', 'मला', 'आणि',
+    'dakhva', 'dakhava', 'sanga', 'pahije', 'have', 'havi', 'ahe', 'ahet', 'kimtichi', 'kimtiche',
+    'rupayanchi', 'rupayanche', 'rupayanchya', 'rupayan', 'madhil', 'sathi', 'mala', 'ani', 'chya',
+    // Kannada conversational fillers (Native + Romanised)
+    'ತೋರಿಸಿ', 'ಕೊಡಿ', 'ಬೇಕು', 'ಇರುವ', 'ಬೆಲೆಯ', 'ಬೆಲೆಯಲ್ಲಿ', 'ರೂಪಾಯಿ', 'ರೂಪಾಯಿಗಿಂತ', 'ಮತ್ತು', 'ನನಗೆ', 'ಒಂದು',
+    'torisi', 'thorisi', 'kodi', 'beku', 'iruva', 'beleya', 'beleyalli', 'rupayi', 'rupayiginta', 'mattu', 'nanage', 'ondu'
   ]);
 
   const STATE_EXTRACTION_MAP = [
@@ -102,8 +114,14 @@
     ['tamil nadu', 'Tamil Nadu'],
     ['arunachal pradesh', 'Arunachal Pradesh'],
     ['karnataka', 'Karnataka'],
+    ['कर्नाटक', 'Karnataka'],
+    ['ಕರ್ನಾಟಕ', 'Karnataka'],
     ['rajasthan', 'Rajasthan'],
+    ['राजस्थान', 'Rajasthan'],
+    ['ರಾಜಸ್ಥಾನ', 'Rajasthan'],
     ['maharashtra', 'Maharashtra'],
+    ['महाराष्ट्र', 'Maharashtra'],
+    ['ಮಹಾರಾಷ್ಟ್ರ', 'Maharashtra'],
     ['gujarat', 'Gujarat'],
     ['odisha', 'Odisha'],
     ['orissa', 'Odisha'],
@@ -128,18 +146,29 @@
 
   const CITY_TO_STATE_MAP = [
     ['jaipur', 'Rajasthan'],
+    ['जयपूर', 'Rajasthan'],
+    ['ಜೈಪುರ', 'Rajasthan'],
     ['jodhpur', 'Rajasthan'],
     ['sanganer', 'Rajasthan'],
     ['mysore', 'Karnataka'],
+    ['मैसूर', 'Karnataka'],
+    ['ಮೈಸೂರು', 'Karnataka'],
     ['channapatna', 'Karnataka'],
+    ['चन्नपटना', 'Karnataka'],
+    ['ಚನ್ನಪಟ್ಟಣ', 'Karnataka'],
     ['bidar', 'Karnataka'],
+    ['बीदर', 'Karnataka'],
+    ['ಬೀದರ್', 'Karnataka'],
     ['kondagaon', 'Chhattisgarh'],
     ['bastar', 'Chhattisgarh'],
     ['sawantwadi', 'Maharashtra'],
+    ['सावंतवाडी', 'Maharashtra'],
     ['kolhapur', 'Maharashtra'],
     ['paithan', 'Maharashtra'],
     ['hupari', 'Maharashtra'],
     ['kullu', 'Himachal Pradesh'],
+    ['कुल्लू', 'Himachal Pradesh'],
+    ['ಕುಲ್ಲು', 'Himachal Pradesh'],
     ['kinnaur', 'Himachal Pradesh'],
     ['chamba', 'Himachal Pradesh'],
     ['kangra', 'Himachal Pradesh'],
@@ -234,7 +263,94 @@
     cap: ['topi', 'headwear'],
     lacquer: ['lacquered', 'lacquer'],
     kulu: ['kullu'],
-    stoll: ['stole']
+    stoll: ['stole'],
+    // Marathi (Devanagari & Romanised)
+    'लाकडी': ['wooden', 'wood', 'softwood'],
+    'लाकूड': ['wooden', 'wood', 'softwood'],
+    lakud: ['wooden', 'wood', 'softwood'],
+    'खेळणी': ['toy', 'toys', 'doll'],
+    'खेळणे': ['toy', 'toys', 'doll'],
+    khelani: ['toy', 'toys', 'doll'],
+    khelane: ['toy', 'toys', 'doll'],
+    'बाहुली': ['doll', 'dolls'],
+    'बाहुल्या': ['doll', 'dolls'],
+    bahuli: ['doll', 'dolls'],
+    bahulya: ['doll', 'dolls'],
+    'निळी': ['blue'],
+    'निळा': ['blue'],
+    'निळे': ['blue'],
+    nili: ['blue'],
+    nile: ['blue'],
+    'मातीची': ['pottery', 'clay', 'ceramic', 'terracotta'],
+    'मातीचे': ['pottery', 'clay', 'ceramic', 'terracotta'],
+    'माती': ['pottery', 'clay', 'ceramic', 'terracotta'],
+    matichi: ['pottery', 'clay', 'ceramic', 'terracotta'],
+    mati: ['pottery', 'clay', 'ceramic', 'terracotta'],
+    'फुलदाणी': ['vase', 'pottery', 'surahi', 'urn'],
+    'फुलदाण्या': ['vase', 'pottery', 'surahi', 'urn'],
+    fuldani: ['vase', 'pottery', 'surahi', 'urn'],
+    phuldani: ['vase', 'pottery', 'surahi', 'urn'],
+    'शाल': ['shawl'],
+    'साडी': ['saree'],
+    saadi: ['saree'],
+    sadi: ['saree'],
+    'दागिने': ['jewelry', 'jewellery', 'ornament', 'choker', 'payal'],
+    'दागिना': ['jewelry', 'jewellery', 'ornament', 'choker', 'payal'],
+    dagine: ['jewelry', 'jewellery', 'ornament', 'choker', 'payal'],
+    'चांदी': ['silver'],
+    'हत्ती': ['elephant'],
+    hatti: ['elephant'],
+    'टोपी': ['topi', 'cap', 'headwear'],
+    'जयपूर': ['jaipur'],
+    'सावंतवाडी': ['sawantwadi'],
+    'कुल्लू': ['kullu'],
+    'चन्नपटना': ['channapatna'],
+    'कोल्हापुरी': ['kolhapuri'],
+    'पैठणी': ['paithani'],
+    'वारली': ['warli'],
+    // Kannada (Native & Romanised)
+    'ಮರದ': ['wooden', 'wood', 'softwood'],
+    'ಮರ': ['wooden', 'wood', 'softwood'],
+    marada: ['wooden', 'wood', 'softwood'],
+    mara: ['wooden', 'wood', 'softwood'],
+    'ಆಟಿಕೆಗಳು': ['toy', 'toys', 'doll'],
+    'ಆಟಿಕೆಗಳನ್ನು': ['toy', 'toys', 'doll'],
+    'ಆಟಿಕೆ': ['toy', 'toys', 'doll'],
+    aatikegalu: ['toy', 'toys', 'doll'],
+    aatike: ['toy', 'toys', 'doll'],
+    atikegalu: ['toy', 'toys', 'doll'],
+    atike: ['toy', 'toys', 'doll'],
+    'ಗೊಂಬೆ': ['doll', 'dolls'],
+    'ಗೊಂಬೆಗಳು': ['doll', 'dolls'],
+    gombe: ['doll', 'dolls'],
+    gombegalu: ['doll', 'dolls'],
+    'ನೀಲಿ': ['blue'],
+    'ಮಣ್ಣಿನ': ['pottery', 'clay', 'ceramic', 'terracotta'],
+    'ಮಣ್ಣು': ['pottery', 'clay', 'ceramic', 'terracotta'],
+    mannina: ['pottery', 'clay', 'ceramic', 'terracotta'],
+    mannu: ['pottery', 'clay', 'ceramic', 'terracotta'],
+    'ಹೂದಾನಿ': ['vase', 'pottery', 'surahi', 'urn'],
+    hoodani: ['vase', 'pottery', 'surahi', 'urn'],
+    hudani: ['vase', 'pottery', 'surahi', 'urn'],
+    'ಶಾಲು': ['shawl'],
+    shaalu: ['shawl'],
+    shalu: ['shawl'],
+    'ಸೀರೆ': ['saree'],
+    seere: ['saree'],
+    'ಆಭರಣ': ['jewelry', 'jewellery', 'ornament', 'choker', 'payal'],
+    'ಒಡವೆ': ['jewelry', 'jewellery', 'ornament', 'choker', 'payal'],
+    aabharan: ['jewelry', 'jewellery', 'ornament', 'choker', 'payal'],
+    odave: ['jewelry', 'jewellery', 'ornament', 'choker', 'payal'],
+    'ಬೆಳ್ಳಿ': ['silver'],
+    belli: ['silver'],
+    'ಆನೆ': ['elephant'],
+    aane: ['elephant'],
+    'ಟೋಪಿ': ['topi', 'cap', 'headwear'],
+    'ಜೈಪುರ': ['jaipur'],
+    'ಚನ್ನಪಟ್ಟಣ': ['channapatna'],
+    'ಮೈಸೂರು': ['mysore'],
+    'ಬೀದರ್': ['bidar'],
+    'ಕುಲ್ಲು': ['kullu']
   };
 
   const PRODUCT_TYPE_GROUPS = [
@@ -275,9 +391,39 @@
    * Parse explicit price numbers from UI/query inputs; returns null for empty,
    * non-numeric, or negative values.
    */
+  function normalizeIndicNumerals(str) {
+    return String(str || '').replace(/[\u0966-\u096F\u0CE6-\u0CEF]/g, (ch) => {
+      const code = ch.charCodeAt(0);
+      if (code >= 0x0966 && code <= 0x096F) return String(code - 0x0966);
+      if (code >= 0x0CE6 && code <= 0x0CEF) return String(code - 0x0CE6);
+      return ch;
+    });
+  }
+
+  function detectQueryLanguage(rawQuery) {
+    const text = String(rawQuery || '').trim();
+    if (!text) return 'english';
+    if (/[\u0C80-\u0CFF]/.test(text)) return 'kannada';
+    if (/[\u0900-\u097F]/.test(text)) {
+      if (/(?:दिखाओ|चाहिए|रुपये|के\s+अंदर|से\s+कम|से\s+ज्यादा)/.test(text)) return 'hinglish';
+      return 'marathi';
+    }
+    const lower = text.toLowerCase();
+    if (/\b(?:peksha|dakhva|dakhava|khelani|khelane|kimtichi|kimtiche|pahije|nako|fuldani|phuldani|matichi|rupayanpeksha|paryant|sanga|ahe)\b/.test(lower)) {
+      return 'marathi';
+    }
+    if (/\b(?:kadime|kammi|ginta|kkinta|torisi|thorisi|aatike|aatikegalu|atike|atikegalu|marada|beleya|beleyalli|rupayiginta|beku|beda|hoodani|mannina|neeli|kodi)\b/.test(lower)) {
+      return 'kannada';
+    }
+    if (/\b(?:dikhao|chahiye|rupaye|rupay|andar|zyada|kam|behtar|achha|nahi|khilona|khilone|mitti|haathi|phool|neele|cheezein|pasand|kuch|milega)\b/.test(lower)) {
+      return 'hinglish';
+    }
+    return 'english';
+  }
+
   function parsePriceNumber(rawValue) {
     if (rawValue === null || rawValue === undefined) return null;
-    const cleaned = String(rawValue)
+    const cleaned = normalizeIndicNumerals(rawValue)
       .replace(/₹|rs\.?|inr/gi, '')
       .replace(/,/g, '')
       .trim();
@@ -304,7 +450,7 @@
       };
     }
 
-    let working = rawQuery.replace(/\bek\s+(rupaye|rupay|rupees?|rs\.?|inr)\b/gi, '1 $1');
+    let working = normalizeIndicNumerals(rawQuery).replace(/\bek\s+(rupaye|rupay|rupees?|rs\.?|inr)\b/gi, '1 $1');
     let minPrice = null;
     let minInclusive = true;
     let maxPrice = null;
@@ -314,7 +460,7 @@
     const unitSuffixGuard = '(?!\\s*(?:ml|l|litre|liters|g|gm|grams|kg|cm|mm|m|ft|inch|inches|in|x\\s*\\d|%|st|nd|rd|th|pcs|pieces|items|pack|sets|yr|yrs|years)\\b)';
     const numGroup = '(\\d[\\d,]*(?:\\.\\d+)?)' + unitSuffixGuard;
     const currencyOpt = '(?:(?:rs\\.?|inr|₹)\\s*)?';
-    const currWordOpt = '(?:\\s*(?:rupees?|rupaye|rupay|rs\\.?|inr))?';
+    const currWordOpt = '(?:\\s*(?:rupees?|rupaye|rupayan?|rupay|rupayi|rs\\.?|inr|रुपये|रुपयां|रुपयांपेक्षा|रुपयांच्या|ರೂಪಾಯಿ(?:ಗಳ)?))?';
 
     const applyMax = (val, inclusive, matchedText) => {
       const parsed = parsePriceNumber(val);
@@ -447,6 +593,71 @@
     );
     working = working.replace(hinglishStrictLowerRegex, (full, clause, valRaw) => {
       applyMin(valRaw, false, clause);
+      return ' ';
+    });
+
+    // 5a. Marathi & Kannada numeric ranges: "1000 te 3000 rupaye", "१००० ते ३००० रुपये", "1000 rinda 3000 rupayi"
+    const indicRangeRegex = new RegExp(
+      '(?:^|[\\s,;(])(' + currencyOpt + numGroup + currWordOpt + '\\s*(?:ते|te|ರಿಂದ|rinda)\\s*' + currencyOpt + numGroup + currWordOpt + ')',
+      'gi'
+    );
+    working = working.replace(indicRangeRegex, (full, clause, lowRaw, highRaw) => {
+      const low = parsePriceNumber(lowRaw);
+      const high = parsePriceNumber(highRaw);
+      if (low !== null && high !== null) {
+        applyMin(Math.min(low, high), true, clause);
+        applyMax(Math.max(low, high), true, null);
+        return ' ';
+      }
+      return full;
+    });
+
+    // 5b. Marathi & Kannada strict upper: "१००० रुपयांपेक्षा कमी", "1000 rupayanpeksha kami", "₹1000ಕ್ಕಿಂತ ಕಡಿಮೆ", "1000 rupayiginta kadime"
+    const indicStrictUpperRegex = new RegExp(
+      '(?:^|[\\s,;(])(' + currencyOpt + numGroup + '\\s*(?:रुपयां?पेक्षा|रुपये\\s*पेक्षा|rupayan?peksha|rupaye\\s*peksha|पेक्षा|peksha|ರೂಪಾಯಿ(?:ಗಳ)?(?:ಕ್ಕಿಂತ|ಗಿಂತ)|rupayi(?:ginta|kkinta)|ಕ್ಕಿಂತ|ಗಿಂತ|kkinta|ginta)\\s*(?:कमी|लहान|स्वस्त|kami|lahan|swast|ಕಡಿಮೆ|ಕಮ್ಮಿ|kadime|kammi))',
+      'gi'
+    );
+    working = working.replace(indicStrictUpperRegex, (full, clause, valRaw) => {
+      applyMax(valRaw, false, clause);
+      return ' ';
+    });
+
+    // 5c. Marathi & Kannada inclusive upper: "१००० रुपयांच्या आत", "१००० पर्यंत", "1000 paryant", "1000 olage", "1000 varege"
+    const indicInclusiveUpperRegex = new RegExp(
+      '(?:^|[\\s,;(])(' + currencyOpt + numGroup + '\\s*(?:रुपये|रुपयां?च्या|rupaye|rupayanchya|ರೂಪಾಯಿ(?:ಗಳ)?|rupayi)?\\s*(?:पर्यंत|आत|paryant|chya\\s+aat|aat|ಒಳಗೆ|ಒಳಗಾಗಿ|ವರೆಗೆ|olage|olagagi|varege))',
+      'gi'
+    );
+    working = working.replace(indicInclusiveUpperRegex, (full, clause, valRaw) => {
+      applyMax(valRaw, true, clause);
+      return ' ';
+    });
+
+    const indicPrefixMaxRegex = new RegExp(
+      '(?:^|[\\s,;(])((?:जास्तीत\\s*जास्त|jastit\\s*jast|ಗರಿಷ್ಠ|garishta)\\s*' + currencyOpt + numGroup + currWordOpt + ')',
+      'gi'
+    );
+    working = working.replace(indicPrefixMaxRegex, (full, clause, valRaw) => {
+      applyMax(valRaw, true, clause);
+      return ' ';
+    });
+
+    // 5d. Marathi & Kannada strict lower: "१००० रुपयांपेक्षा जास्त", "1000 rupayanpeksha jast", "1000 rupayiginta hechhu"
+    const indicStrictLowerRegex = new RegExp(
+      '(?:^|[\\s,;(])(' + currencyOpt + numGroup + '\\s*(?:रुपयां?पेक्षा|रुपये\\s*पेक्षा|rupayan?peksha|rupaye\\s*peksha|पेक्षा|peksha|ರೂಪಾಯಿ(?:ಗಳ)?(?:ಕ್ಕಿಂತ|ಗಿಂತ)|rupayi(?:ginta|kkinta)|ಕ್ಕಿಂತ|ಗಿಂತ|kkinta|ginta)\\s*(?:जास्त|अधिक|महाग|jast|adhik|mahag|ಹೆಚ್ಚು|ಜಾಸ್ತಿ|hechhu|jaasti))',
+      'gi'
+    );
+    working = working.replace(indicStrictLowerRegex, (full, clause, valRaw) => {
+      applyMin(valRaw, false, clause);
+      return ' ';
+    });
+
+    // 5e. Marathi & Kannada inclusive lower: "किमान १०००", "कमीत कमी १०००", "kamit kami 1000", "ಕನಿಷ್ಠ 1000", "kanishta 1000"
+    const indicInclusiveLowerRegex = new RegExp(
+      '(?:^|[\\s,;(])((?:किमान|कमीत\\s*कमी|kiman|kamit\\s*kami|ಕನಿಷ್ಠ|kanishta)\\s*' + currencyOpt + numGroup + currWordOpt + ')',
+      'gi'
+    );
+    working = working.replace(indicInclusiveLowerRegex, (full, clause, valRaw) => {
+      applyMin(valRaw, true, clause);
       return ' ';
     });
 
@@ -976,11 +1187,24 @@
     const s = String(w || '').toLowerCase().trim();
     if (!s) return '';
     if (IRREGULAR_MORPH[s]) return IRREGULAR_MORPH[s];
-    if (s.length > 4 && s.endsWith('ies')) return s.slice(0, -3) + 'y';
-    if (s.length > 4 && s.endsWith('es') && !/(?:ses|xes|zes|ches|shes)$/.test(s)) {
-      return s.slice(0, -1);
+    if (BILINGUAL_SYNONYMS[s]) return s;
+    if (/^[a-z]+$/.test(s)) {
+      if (s.length > 4 && s.endsWith('ies')) return s.slice(0, -3) + 'y';
+      if (s.length > 4 && s.endsWith('es') && !/(?:ses|xes|zes|ches|shes)$/.test(s)) {
+        return s.slice(0, -1);
+      }
+      if (s.length > 3 && s.endsWith('s') && !s.endsWith('ss')) return s.slice(0, -1);
+      return s;
     }
-    if (s.length > 3 && s.endsWith('s') && !s.endsWith('ss')) return s.slice(0, -1);
+    const indicSuffixes = ['च्या', 'ची', 'चा', 'चे', 'मध्ये', 'मधील', 'साठी', 'ಗಳನ್ನು', 'ಗಳು', 'ಯಲ್ಲಿ', 'ಅಲ್ಲಿ', 'ನ', 'ದ', 'ಕ್ಕೆ', 'ಗೆ'];
+    for (const suf of indicSuffixes) {
+      if (s.length > suf.length + 2 && s.endsWith(suf)) {
+        const base = s.slice(0, -suf.length);
+        if (BILINGUAL_SYNONYMS[base] || CITY_TO_STATE_MAP.some(([c]) => c === base) || STATE_EXTRACTION_MAP.some(([st]) => st === base)) {
+          return base;
+        }
+      }
+    }
     return s;
   }
 
@@ -988,7 +1212,7 @@
     return String(text || '')
       .toLowerCase()
       .replace(/[\u2018\u2019']/g, '')
-      .replace(/[^\w\s-]/g, ' ')
+      .replace(/[^\p{L}\p{M}\p{N}\s-]/gu, ' ')
       .replace(/-/g, ' ')
       .split(/\s+/)
       .map(t => stemWord(t))
@@ -1056,11 +1280,11 @@
     const excludedRaw = [];
 
     // 1. Extract explicit negations BEFORE stop-word or preference splitting
-    working = working.replace(/\b([a-zA-Z]+)\s+(?:nahi|nahin|mat)\b/gi, (_, term) => {
+    working = working.replace(/(?:^|\s)([^\s,;.!?()]+)\s+(?:nahi|nahin|mat|nako|beda|नाही|नको|ಬೇಡ)(?=$|\s|[,;.!?()])/gi, (_, term) => {
       excludedRaw.push(term.toLowerCase());
       return ' ';
     });
-    working = working.replace(/\b(?:not|no|without|except|excluding|bina)\s+(?:a|an|the|any)?\s*([a-zA-Z]+)\b/gi, (_, term) => {
+    working = working.replace(/\b(?:not|no|without|except|excluding|bina|shivay|illade)\s+(?:a|an|the|any)?\s*([^\s,;.!?()]+)/gi, (_, term) => {
       excludedRaw.push(term.toLowerCase());
       return ' ';
     });
@@ -1098,7 +1322,10 @@
     // 3. Extract state (explicit state first, then well-known craft city -> state)
     let detectedState = null;
     for (const [alias, canonical] of STATE_EXTRACTION_MAP) {
-      const rx = new RegExp('\\b' + escapeRegex(alias) + '\\b', 'i');
+      const isAscii = /^[a-zA-Z\s]+$/.test(alias);
+      const rx = isAscii
+        ? new RegExp('\\b' + escapeRegex(alias) + '\\b', 'i')
+        : new RegExp('(?:^|[\\s,;.!?()])' + escapeRegex(alias) + '(?:च्या|ची|चा|चे|मध्ये|ದ|ನ|ದಲ್ಲಿ)?(?=$|[\\s,;.!?()])', 'i');
       if (rx.test(mandatoryText)) {
         detectedState = canonical;
         mandatoryText = mandatoryText.replace(new RegExp(rx.source, 'ig'), ' ');
@@ -1108,7 +1335,10 @@
 
     if (!detectedState) {
       for (const [city, canonicalState] of CITY_TO_STATE_MAP) {
-        const rx = new RegExp('\\b' + escapeRegex(city) + '\\b', 'i');
+        const isAscii = /^[a-zA-Z\s]+$/.test(city);
+        const rx = isAscii
+          ? new RegExp('\\b' + escapeRegex(city) + '\\b', 'i')
+          : new RegExp('(?:^|[\\s,;.!?()])' + escapeRegex(city) + '(?:च्या|ची|चा|चे|मध्ये|ದ|ನ|ದಲ್ಲಿ)?(?=$|[\\s,;.!?()])', 'i');
         if (rx.test(mandatoryText)) {
           detectedState = canonicalState;
           break;
@@ -1120,7 +1350,7 @@
       const words = String(txt || '')
         .toLowerCase()
         .replace(/[\u2018\u2019']/g, '')
-        .replace(/[^\w\s-]/g, ' ')
+        .replace(/[^\p{L}\p{M}\p{N}\s-]/gu, ' ')
         .replace(/-/g, ' ')
         .split(/\s+/)
         .map(t => t.trim())
@@ -1761,6 +1991,9 @@
     rankCatalogItems,
     selectRelatedProducts,
     buildMongoQuery,
-    queryCatalogItems
+    queryCatalogItems,
+    detectQueryLanguage,
+    normalizeIndicNumerals,
+    analyzeSearchQuery
   };
 }));

@@ -26,7 +26,8 @@ const {
   resolveBudgetConstraints,
   normalizeProduct,
   buildMongoQuery,
-  queryCatalogItems
+  queryCatalogItems,
+  detectQueryLanguage
 } = require('../services/catalogService');
 const shippingPolicy = require('../services/shippingPolicy');
 
@@ -272,10 +273,10 @@ router.post('/', async (req, res) => {
       remaining = remaining.replace(/\b(all\s+states|any\s+state|all\s+india|remove\s+state(?:\s+filter)?|clear\s+state|every\s+state)\b/ig, ' ');
     }
     const cleanTokens = remaining
-      .replace(/[^\w\s-]/g, ' ')
+      .replace(/[^\p{L}\p{M}\p{N}\s-]/gu, ' ')
       .split(/\s+/)
       .map(t => t.trim())
-      .filter(t => t.length > 2 && !CHAT_FILLER_WORDS.has(t.toLowerCase()) && !/^\d+$/.test(t));
+      .filter(t => t.length >= 2 && !CHAT_FILLER_WORDS.has(t.toLowerCase()) && !/^\d+$/.test(t));
 
     const cleanedKeywords = cleanTokens.join(' ');
     const isPureRefinement = !isReset && (
@@ -771,7 +772,17 @@ router.post('/', async (req, res) => {
         ? `\n\n*Note: Live database is currently offline; showing verified items from our local GI archive (live stock availability cannot be verified).*`
         : '';
 
-      reply = `Here are certified heritage masterpieces${statePrefix}${budgetPrefix} from our **${usedFallback ? 'local GI archive' : 'live product catalog'}**${pageNotice}:\n\n${productItemsText}${fallbackNotice}\n\nEvery piece guarantees a 70% direct payment to the master artisan. Click **View Piece** for GI provenance or **[Browse all ${totalMatching} matching results in Shop](${shopLink})**.`;
+      const queryLang = detectQueryLanguage(rawMessage);
+      let introLine = `Here are certified heritage masterpieces${statePrefix}${budgetPrefix} from our **${usedFallback ? 'local GI archive' : 'live product catalog'}**${pageNotice}:`;
+      if (queryLang === 'marathi') {
+        introLine = `येथे आपल्या शोधाशी जुळणाऱ्या अस्सल हस्तकला वस्तू${statePrefix}${budgetPrefix} (**${usedFallback ? 'स्थानिक GI संग्रह' : 'थेट कॅटलॉग'}**)${pageNotice} आहेत:`;
+      } else if (queryLang === 'kannada') {
+        introLine = `ನಿಮ್ಮ ಹುಡುಕಾಟಕ್ಕೆ ಹೊಂದುವ ಅಧಿಕೃತ ಕರಕುಶಲ ವಸ್ತುಗಳು${statePrefix}${budgetPrefix} (**${usedFallback ? 'ಸ್ಥಳೀಯ GI ಸಂಗ್ರಹ' : 'ಲೈವ್ ಕ್ಯಾಟಲಾಗ್'}**)${pageNotice} ಇಲ್ಲಿವೆ:`;
+      } else if (queryLang === 'hinglish') {
+        introLine = `Aapki pasand ke mutabik pramanit hastashilp kalakritiyan${statePrefix}${budgetPrefix} (**${usedFallback ? 'local GI archive' : 'live product catalog'}**)${pageNotice} yahan hain:`;
+      }
+
+      reply = `${introLine}\n\n${productItemsText}${fallbackNotice}\n\nEvery piece guarantees a 70% direct payment to the master artisan. Click **View Piece** for GI provenance or **[Browse all ${totalMatching} matching results in Shop](${shopLink})**.`;
       suggestions = [
         totalMatching > (skipOffset + matchedProducts.length) ? 'Show more crafts' : `🛍️ View all ${stateName}`,
         'Only from Karnataka',
@@ -781,6 +792,7 @@ router.post('/', async (req, res) => {
       return res.json({
         reply,
         suggestions,
+        language: queryLang,
         source: usedFallback ? 'fallback' : 'database',
         total: totalMatching
       });
@@ -800,11 +812,21 @@ router.post('/', async (req, res) => {
       formatBudgetSummary().trim() || null
     ].filter(Boolean).join(' ');
 
-    reply = `I couldn't find any available crafts matching ${criteriaDesc || 'that request'} right now.\n\nI will not show items outside your budget. You can try broadening your budget, removing the state filter, or starting a fresh search.`;
+    const emptyLang = detectQueryLanguage(rawMessage);
+    if (emptyLang === 'marathi') {
+      reply = `सध्या ${criteriaDesc || 'या शोधासाठी'} उपलब्ध हस्तकला वस्तू आढळल्या नाहीत.\n\nमी आपल्या बजेटबाहेरील वस्तू दाखवणार नाही. आपण बजेट वाढवून किंवा राज्य फिल्टर काढून पुन्हा शोधू शकता.`;
+    } else if (emptyLang === 'kannada') {
+      reply = `ಪ್ರಸ್ತುತ ${criteriaDesc || 'ಈ ಹುಡುಕಾಟಕ್ಕೆ'} ಲಭ್ಯವಿರುವ ಕರಕುಶಲ ವಸ್ತುಗಳು ಕಂಡುಬಂದಿಲ್ಲ.\n\nನಿಮ್ಮ ಬಜೆಟ್ ಮೀರಿದ ವಸ್ತುಗಳನ್ನು ನಾನು ತೋರಿಸುವುದಿಲ್ಲ. ನೀವು ಬಜೆಟ್ ಹೆಚ್ಚಿಸಿ ಅಥವಾ ರಾಜ್ಯ ಫಿಲ್ಟರ್ ತೆಗೆದು ಮತ್ತೆ ಹುಡುಕಬಹುದು.`;
+    } else if (emptyLang === 'hinglish') {
+      reply = `Abhi ${criteriaDesc || 'is khoj'} ke liye koi uplabdh kalakriti nahi mili.\n\nMain aapke budget ke bahar ke products nahi dikhaunga. Aap budget badha kar ya state filter hata kar dubara try kar sakte hain.`;
+    } else {
+      reply = `I couldn't find any available crafts matching ${criteriaDesc || 'that request'} right now.\n\nI will not show items outside your budget. You can try broadening your budget, removing the state filter, or starting a fresh search.`;
+    }
     suggestions = ['Show all states again', 'Crafts under ₹3,000', 'Clear my previous search', 'Browse Shop'];
     return res.json({
       reply,
       suggestions,
+      language: emptyLang,
       source: usedFallback ? 'fallback' : 'database',
       total: 0
     });

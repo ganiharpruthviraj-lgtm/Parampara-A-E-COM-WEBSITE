@@ -718,7 +718,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   </script>
   <script>
    if (typeof Lenis !== 'undefined') {
-     const lenis = new Lenis({ duration: 1.2, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true });
+     if (typeof Lenis === 'function') { const lenis = new Lenis({ duration: 1.2, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true }); }
      function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
      requestAnimationFrame(raf);
    }

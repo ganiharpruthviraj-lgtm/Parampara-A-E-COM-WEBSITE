@@ -1395,7 +1395,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
    setTimeout(() => { const progress = document.getElementById('preloader-progress'); if (progress) progress.style.width = '100%'; }, 100); setTimeout(() => { const preloader = document.getElementById('preloader'); if (preloader) { preloader.style.opacity = '0'; setTimeout(() => { preloader.style.display = 'none'; }, 1000); } }, 2000);
   </script>
   <script>
-   try { const lenis = new Lenis({ duration: 1.2, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true, }); function raf(time) { lenis.raf(time); requestAnimationFrame(raf); } requestAnimationFrame(raf); } catch(e) { console.error('Lenis failed:', e); }
+   if (typeof Lenis === 'function') { try { const lenis = new Lenis({ duration: 1.2, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true, }); function raf(time) { lenis.raf(time); requestAnimationFrame(raf); } requestAnimationFrame(raf); } catch(e) { /* Lenis fallback */ } }
 const container = document.getElementById('india-map-container');
   if (container) {
     const svgElement = container.querySelector('svg');
