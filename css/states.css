@@ -108,3 +108,39 @@ h1, h2, h3, h4 {
   top: 100%;
   opacity: 1;
 }
+
+/* Step 08: Accessibility, Keyboard Focus & Reduced Motion */
+html,
+body {
+  overflow-x: hidden;
+}
+
+.state-card:focus-visible .explore-btn,
+.state-card:focus-within .explore-btn {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+a:focus-visible,
+button:focus-visible,
+.state-card:focus-visible,
+.region-btn:focus-visible {
+  outline: 2px solid #7A1521 !important;
+  outline-offset: 2px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+  .card-img,
+  .explore-btn,
+  .state-card,
+  .state-card::after {
+    transition: none !important;
+  }
+  .state-card:hover .card-img {
+    transform: none !important;
+  }
+}

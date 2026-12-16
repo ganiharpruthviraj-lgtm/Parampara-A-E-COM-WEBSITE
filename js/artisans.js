@@ -1312,7 +1312,7 @@
       DOM.statStatesCount.textContent = `${uniqueStates.size}`;
     }
     if (DOM.statArtisansCount) {
-      DOM.statArtisansCount.textContent = `${state.artisans.length}+`;
+      DOM.statArtisansCount.textContent = `${state.artisans.length}`;
     }
   }
 

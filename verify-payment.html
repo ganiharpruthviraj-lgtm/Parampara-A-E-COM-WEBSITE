@@ -26,12 +26,12 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   <title>Payment &amp; UTR Verification Portal | Parampara Royal Ateliers</title>
   <link rel="icon" type="image/webp" href="assets/parampara_logo_crest.webp">
   
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="css/tailwind.css" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
   
   <script id="tailwind-config">
-    tailwind.config = {
+    if (typeof tailwind !== 'undefined') tailwind.config = {
       darkMode: "class",
       theme: {
         extend: {

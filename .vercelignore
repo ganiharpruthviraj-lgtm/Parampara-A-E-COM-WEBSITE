@@ -1,0 +1,41 @@
+# Private Planning, Audit & Engineering Docs
+PARAMPARA_PLAN.md
+PARAMPARA_Tracker.html
+TECH_STACK_EXPLAINER.md
+.planning/
+.github/
+.git/
+
+# Environment & Secrets
+.env
+backend/.env
+*.pem
+*.key
+
+# Tests, Scripts & Backups
+tests/
+scripts/
+scratch/
+*.bak
+*.log
+backend/tests/
+backend/scripts/
+backend/models/
+backend/routes/
+backend/config/
+backend/data/
+backend/server.js
+backend/seed.js
+backend/app.js
+backend/package*.json
+backend/node_modules/
+node_modules/
+
+# Non-browser backend-only services (keep catalogService.js & shippingPolicy.js public for frontend scripts)
+backend/services/emailService.js
+backend/services/pdfInvoiceService.js
+backend/services/razorpayService.js
+backend/services/saathiService.js
+backend/services/shippingService.js
+backend/services/smsService.js
+backend/services/youpiService.js

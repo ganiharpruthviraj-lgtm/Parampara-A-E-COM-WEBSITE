@@ -40,10 +40,10 @@ describe('Shipping & Logistics API Engine (India Post & Shiprocket)', () => {
       {
         name: 'Authentic Jaipur Blue Pottery Royal Vase',
         qty: 1,
-        price: 4800,
+        price: 3400,
         giNumber: 'GI/42/RAJ/POTTERY',
         artisanName: 'Gopal Saini (Shilp Guru)',
-        artisanPayoutAmount: 3360,
+        artisanPayoutAmount: 2380,
         product: 'rj-blue-pottery-01'
       }
     ],
@@ -57,10 +57,10 @@ describe('Shipping & Logistics API Engine (India Post & Shiprocket)', () => {
       phone: '9876543210'
     },
     paymentMethod: 'Razorpay UPI',
-    itemsPrice: 4800,
+    itemsPrice: 3400,
     shippingPrice: 0,
     taxPrice: 240,
-    totalPrice: 5040
+    totalPrice: 3640
   };
 
   describe('POST /api/shipping/calculate-rates', () => {

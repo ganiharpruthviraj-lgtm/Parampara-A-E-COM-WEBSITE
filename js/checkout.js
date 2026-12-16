@@ -37,20 +37,34 @@
  * - PDF Certified GI Invoice Generation & Local Order Caching
  */
 
-const API_BASE = window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1')
+const API_BASE = (window.location.port === '5500' || window.location.port === '8080' || window.location.port === '3000')
   ? 'http://localhost:5000/api'
-  : (window.location.hostname.includes('github.io')
-      ? 'https://parampara-a-e-com-website-1.onrender.com/api'
-      : '/api');
+  : (window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1'))
+    ? `${window.location.origin}/api`
+    : (window.location.hostname.includes('github.io')
+        ? 'https://parampara-a-e-com-website-1.onrender.com/api'
+        : '/api');
 
 // Checkout State
 let currentPayMethod = 'youpi';
 let verifiedInlineUtr = null;
-let selectedTransit = 'standard'; // 'standard' | 'white_glove'
-let selectedPackaging = 'silk_coffer'; // 'silk_coffer' | 'lokta_paper'
-let promoApplied = true; // Default promo HERITAGE10 active as shown in Stitch design
-let promoDiscountRate = 0.10;
+let selectedTransit = 'standard'; // 'standard' | 'express' | 'white_glove'
+let selectedPackaging = 'lokta_paper'; // 'lokta_paper' | 'silk_coffer' (optional add-on)
+let promoApplied = false;
+let activePromoCode = '';
+let promoDiscountRate = 0;
+try {
+  const savedPromo = (localStorage.getItem('parampara_promo') || '').trim().toUpperCase();
+  const sp = window.ParamparaShippingPolicy;
+  const promoRates = (sp && sp.PROMO_RATES) || { ARTISAN10: 10, HERITAGE10: 10, HERITAGE15: 15, PATRON10: 10, PARAMPARA: 10, ROYAL20: 20 };
+  if (savedPromo && promoRates[savedPromo]) {
+    promoApplied = true;
+    activePromoCode = savedPromo;
+    promoDiscountRate = promoRates[savedPromo] / 100;
+  }
+} catch (e) {}
 let activeOrderData = null;
+let activeZoneEstimate = { zoneLabel: 'National', standardDays: '4–6 Business Days', expressDays: '2–3 Business Days', whiteGloveDays: '2–3 Business Days', fromApi: false };
 
 // Authentic Payment Gateway State
 let selectedBank = 'State Bank of India';
@@ -59,14 +73,16 @@ let otpTimerInterval = null;
 let upiTimerInterval = null;
 let pendingOrderContext = null;
 
+const ShippingPolicy = window.ParamparaShippingPolicy;
 const PACKAGING_FEES = {
-  'silk_coffer': 350,
+  'silk_coffer': ShippingPolicy ? ShippingPolicy.RAW_SILK_BOX_FEE_INR : 350,
   'lokta_paper': 0
 };
 
 const TRANSIT_FEES = {
-  'standard': 0,
-  'white_glove': 450
+  'standard': ShippingPolicy ? ShippingPolicy.STANDARD_SHIPPING_FEE_INR : 149,
+  'express': ShippingPolicy ? ShippingPolicy.EXPRESS_SHIPPING_FEE_INR : 299,
+  'white_glove': ShippingPolicy ? ShippingPolicy.WHITE_GLOVE_FEE_INR : 450
 };
 
 // Stitch Design Curated Initial Masterpiece Inventory (Sum = ₹21,600)
@@ -179,7 +195,33 @@ function showToast(msg, type = 'info') {
 }
 
 function formatINR(n) {
-  return '₹' + Number(n).toLocaleString('en-IN');
+  if (ShippingPolicy && typeof ShippingPolicy.formatINR === 'function') {
+    return ShippingPolicy.formatINR(n);
+  }
+  const paise = Math.round((Number(n) || 0) * 100);
+  if (paise % 100 !== 0) {
+    return '₹' + (paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  return '₹' + Math.round(paise / 100).toLocaleString('en-IN');
+}
+
+function getCheckoutQuote() {
+  const itemsPayload = cartItems.map(item => ({
+    price: Number(item.price) || 0,
+    qty: Number(item.qty || item.quantity) || 1
+  }));
+  if (ShippingPolicy && typeof ShippingPolicy.calculateOrderQuote === 'function') {
+    return ShippingPolicy.calculateOrderQuote({
+      items: itemsPayload,
+      promoCode: promoApplied && activePromoCode ? activePromoCode : '',
+      discountAmount: promoApplied && activePromoCode ? undefined : 0,
+      transitTier: selectedTransit,
+      packaging: selectedPackaging,
+      isCod: currentPayMethod === 'cod'
+    });
+  }
+  const gross = itemsPayload.reduce((acc, i) => acc + (i.price * i.qty), 0);
+  return { grossSubtotal: gross, discountAmount: 0, eligibleSubtotal: gross, isEmptyCart: gross === 0, isFreeStandard: gross >= 2000, remainingForFree: Math.max(0, 2000 - gross), transitFee: 0, packagingFee: 0, codFee: 0, totalPayable: gross };
 }
 
 /**
@@ -360,12 +402,14 @@ function saveCartToLocalStorage() {
  * Recalculate Subtotal, Promo, Packaging, Transit, 70% Artisan Share, and Net Payable
  */
 function recalculate() {
-  const craftSubtotal = cartItems.reduce((acc, item) => acc + (item.price * (item.qty || 1)), 0);
-  const discount = promoApplied ? Math.round(craftSubtotal * promoDiscountRate) : 0;
-  const packagingFee = PACKAGING_FEES[selectedPackaging] || 0;
-  const transitFee = TRANSIT_FEES[selectedTransit] || 0;
-  const totalPayable = Math.max(0, craftSubtotal - discount + packagingFee + transitFee);
-  const artisanPayout = Math.round(craftSubtotal * 0.70);
+  const quote = getCheckoutQuote();
+  const craftSubtotal = quote.grossSubtotal;
+  const discount = quote.discountAmount;
+  const packagingFee = quote.packagingFee;
+  const transitFee = quote.transitFee;
+  const codFee = quote.codFee;
+  const totalPayable = quote.totalPayable;
+  const artisanPayout = quote.artisanShare !== undefined ? quote.artisanShare : Math.round(quote.eligibleSubtotal * 0.70);
 
   // Update Subtotal
   const subEl = document.getElementById('price-subtotal');
@@ -383,7 +427,7 @@ function recalculate() {
     }
   }
 
-  // Update Packaging Row
+  // Update Packaging Row (strictly separated optional add-on)
   const packRow = document.getElementById('row-packaging');
   const packEl = document.getElementById('price-packaging');
   if (packRow && packEl) {
@@ -396,10 +440,50 @@ function recalculate() {
     }
   }
 
-  // Update Transit Fee
+  // Update Standard Delivery Card Price Label & Free Progress Indicator
+  const stdCardText = document.getElementById('standard-delivery-text');
+  if (stdCardText) {
+    if (quote.isEmptyCart) {
+      stdCardText.textContent = '₹0 (Empty)';
+    } else {
+      stdCardText.textContent = quote.isFreeStandard ? 'Complimentary' : formatINR(ShippingPolicy ? ShippingPolicy.STANDARD_SHIPPING_FEE_INR : 149);
+    }
+  }
+  const progEl = document.getElementById('checkout-shipping-progress');
+  if (progEl) {
+    if (quote.isEmptyCart) {
+      progEl.textContent = 'Add ₹2,000 more to unlock free standard delivery (packaging, GST & COD excluded).';
+    } else if (quote.isFreeStandard) {
+      progEl.innerHTML = '<span class="text-emerald-700 font-bold">✓ Free standard delivery unlocked</span> (Express &amp; White-Glove remain separate paid options).';
+    } else {
+      progEl.textContent = `Add ${formatINR(quote.remainingForFree)} more to unlock free standard delivery (currently ₹149).`;
+    }
+  }
+
+  // Update Transit Fee Row
+  const shipRowLbl = document.getElementById('shipping-row-label');
+  if (shipRowLbl) {
+    shipRowLbl.textContent = selectedTransit === 'express' ? 'Express Air Courier' : (selectedTransit === 'white_glove' ? 'Imperial White-Glove Transit' : 'Standard Transit Delivery');
+  }
   const shipEl = document.getElementById('price-shipping');
   if (shipEl) {
-    shipEl.textContent = transitFee === 0 ? 'Complimentary' : `+${formatINR(transitFee)}`;
+    if (quote.isEmptyCart) {
+      shipEl.textContent = '₹0';
+    } else {
+      shipEl.textContent = transitFee === 0 ? 'Complimentary (₹2,000+)' : `+${formatINR(transitFee)}`;
+    }
+  }
+
+  // Update COD Handling Row
+  const codRow = document.getElementById('row-cod');
+  const codEl = document.getElementById('price-cod');
+  if (codRow && codEl) {
+    if (codFee > 0) {
+      codRow.classList.remove('hidden');
+      codEl.textContent = `+${formatINR(codFee)}`;
+    } else {
+      codRow.classList.add('hidden');
+    }
   }
 
   // Update Grand Total
@@ -575,20 +659,25 @@ function handleTransitChange(radio) {
   }
   updateDeliveryDateEstimate();
   recalculate();
-  showToast(selectedTransit === 'white_glove'
-    ? 'Imperial White-Glove Museum Escort chosen (+₹450)'
-    : 'Standard Insured Carriage chosen (Complimentary)', 'info');
+  const msg = selectedTransit === 'white_glove'
+    ? 'Imperial White-Glove Museum Escort selected (+₹450)'
+    : (selectedTransit === 'express' ? 'Express Air Courier selected (+₹299)' : 'Standard Insured Carriage selected');
+  showToast(msg, 'info');
 }
 
 /**
- * Dynamic Estimated Delivery Date Calculation
+ * Dynamic Destination Zone Estimated Delivery Window (Avoids misleading guaranteed dates)
  */
 function updateDeliveryDateEstimate() {
-  const daysToAdd = selectedTransit === 'white_glove' ? 3 : 6;
-  const targetDate = new Date();
-  targetDate.setDate(targetDate.getDate() + daysToAdd);
-  const options = { weekday: 'long', month: 'short', day: 'numeric' };
-  const formatted = targetDate.toLocaleDateString('en-US', options);
+  let windowText = activeZoneEstimate.standardDays || '4–6 Business Days';
+  if (selectedTransit === 'express') {
+    windowText = activeZoneEstimate.expressDays || '2–3 Business Days';
+  } else if (selectedTransit === 'white_glove') {
+    windowText = activeZoneEstimate.whiteGloveDays || '2–3 Business Days';
+  }
+  const prefix = activeZoneEstimate.fromApi ? 'Est.' : 'Policy Est.';
+  const zoneNote = selectedTransit === 'white_glove' ? 'White-Glove' : (activeZoneEstimate.zoneLabel || 'National');
+  const formatted = `${prefix} ${windowText} (${zoneNote})`;
 
   const estEl = document.getElementById('estimated-delivery-date');
   if (estEl) estEl.textContent = formatted;
@@ -885,21 +974,51 @@ window.simulateRzpFailure = function() {
   }, 600);
 };
 
+function generateLocalDemoQrDataUri(text, size = 180) {
+  const n = 21;
+  const s = String(text || 'PARAMPARA_DEMO_UPI');
+  let seed = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    seed ^= s.charCodeAt(i);
+    seed = Math.imul(seed, 16777619);
+  }
+  const rects = [];
+  const cell = size / n;
+  const inFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+  const drawFinder = (r0, c0) => {
+    for (let dr = 0; dr < 7; dr++) {
+      for (let dc = 0; dc < 7; dc++) {
+        if (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)) {
+          rects.push(`<rect x="${(c0 + dc) * cell}" y="${(r0 + dr) * cell}" width="${cell}" height="${cell}"/>`);
+        }
+      }
+    }
+  };
+  drawFinder(0, 0); drawFinder(0, n - 7); drawFinder(n - 7, 0);
+  let state = seed >>> 0;
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (inFinder(r, c)) continue;
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      if ((state >>> 31) === 1) rects.push(`<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}"/>`);
+    }
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="#ffffff"/><g fill="#1A1715">${rects.join('')}</g></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
 window.updateUpiQr = function() {
-  const craftSubtotal = cartItems.reduce((acc, item) => acc + (item.price * (item.qty || 1)), 0);
-  const discount = promoApplied ? Math.round(craftSubtotal * promoDiscountRate) : 0;
-  const packagingFee = PACKAGING_FEES[selectedPackaging] || 0;
-  const transitFee = TRANSIT_FEES[selectedTransit] || 0;
-  const total = Math.max(0, craftSubtotal - discount + packagingFee + transitFee);
+  const quote = getCheckoutQuote();
+  const total = quote.totalPayable;
 
   const qrImg = document.getElementById('upi-dynamic-qr');
   const qrAmountEl = document.getElementById('upi-qr-amount-text');
   if (qrAmountEl) qrAmountEl.textContent = `Scan & Authorize ${formatINR(total)}`;
 
-  const upiUri = `upi://pay?pa=9901402758@yespop&pn=Parampara%20Heritage%20Ateliers&am=${total}&cu=INR&tn=Royal%20Patron%20Order`;
+  const upiUri = `parampara-demo://simulated-checkout?amount=${total}&note=Demo+Only`;
 
   if (qrImg) {
-    qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(upiUri)}`;
+    qrImg.src = generateLocalDemoQrDataUri(upiUri, 180);
   }
 
   // Sync Stitch Inline Panel
@@ -908,12 +1027,12 @@ window.updateUpiQr = function() {
 
   const inlineQrImg = document.getElementById('inline-youpi-qr-image');
   if (inlineQrImg) {
-    inlineQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(upiUri)}`;
+    inlineQrImg.src = generateLocalDemoQrDataUri(upiUri, 240);
   }
 
   ['gpay', 'phonepe', 'paytm', 'bhim', 'cred'].forEach(app => {
     const el = document.getElementById(`inline-app-${app}`);
-    if (el) el.href = upiUri;
+    if (el) { el.href = '#demo-payment-disabled'; el.setAttribute('aria-disabled', 'true'); }
   });
 };
 
@@ -1287,11 +1406,12 @@ window.confirmBankOtp = async function() {
 /**
  * Promo / Honorarium Voucher Code Application
  */
-const VALID_PROMOS = {
+const VALID_PROMOS = (ShippingPolicy && ShippingPolicy.PROMO_RATES) || {
   'HERITAGE10': 10,
   'ARTISAN10': 10,
   'PATRON10': 10,
-  'PARAMPARA': 15,
+  'HERITAGE15': 15,
+  'PARAMPARA': 10,
   'ROYAL20': 20
 };
 
@@ -1302,15 +1422,24 @@ window.applyPromo = function() {
   const msg = document.getElementById('promo-msg');
   if (!msg) return;
 
+  if (!code) {
+    promoApplied = false;
+    activePromoCode = '';
+    promoDiscountRate = 0;
+    msg.classList.add('hidden');
+    recalculate();
+    return;
+  }
+
   msg.classList.remove('hidden');
   if (VALID_PROMOS[code]) {
     promoApplied = true;
+    activePromoCode = code;
     promoDiscountRate = VALID_PROMOS[code] / 100;
-    const craftSubtotal = cartItems.reduce((acc, item) => acc + (item.price * (item.qty || 1)), 0);
-    const discAmount = Math.round(craftSubtotal * promoDiscountRate);
+    const quote = getCheckoutQuote();
     msg.innerHTML = `
       <span class="material-symbols-outlined text-[14px]">verified</span>
-      Royal Patron Honorarium: ${VALID_PROMOS[code]}% acquisition grant applied (-${formatINR(discAmount)}).
+      Royal Patron Honorarium: ${VALID_PROMOS[code]}% acquisition grant applied (-${formatINR(quote.discountAmount)}).
     `;
     msg.className = 'text-[11px] text-[#7A1521] font-serif font-semibold mt-1.5 flex items-center gap-1';
     const discLabel = document.getElementById('discount-label');
@@ -1318,6 +1447,8 @@ window.applyPromo = function() {
     showToast(`Honorarium code "${code}" ratified! ${VALID_PROMOS[code]}% acquisition grant applied.`, 'success');
   } else {
     promoApplied = false;
+    activePromoCode = '';
+    promoDiscountRate = 0;
     msg.innerHTML = `
       <span class="material-symbols-outlined text-[14px] text-red-600">error</span>
       Invalid honorarium code. Please try HERITAGE10 or ARTISAN10.
@@ -1399,13 +1530,15 @@ window.placeOrder = async function() {
   if (btnText) btnText.innerHTML = '<span class="material-symbols-outlined text-sm animate-spin inline-block mr-1">sync</span> Ratifying Imperial Sovereign Acquisition...';
   if (mobBtnText) mobBtnText.innerHTML = '<span class="material-symbols-outlined text-xs animate-spin inline-block mr-1">sync</span> Ratifying...';
 
-  // Order Details
+  // Order Details computed from authoritative shared policy
   const orderId = 'PAR-2026-' + Math.floor(1000 + Math.random() * 9000);
-  const craftSubtotal = cartItems.reduce((acc, i) => acc + (i.price * (i.qty || 1)), 0);
-  const discount = promoApplied ? Math.round(craftSubtotal * promoDiscountRate) : 0;
-  const packagingFee = PACKAGING_FEES[selectedPackaging] || 0;
-  const transitFee = TRANSIT_FEES[selectedTransit] || 0;
-  const total = Math.max(0, craftSubtotal - discount + packagingFee + transitFee);
+  const quote = getCheckoutQuote();
+  const craftSubtotal = quote.grossSubtotal;
+  const discount = quote.discountAmount;
+  const packagingFee = quote.packagingFee;
+  const transitFee = quote.transitFee;
+  const codFee = quote.codFee;
+  const total = quote.totalPayable;
 
   const firstName = document.getElementById('first-name').value.trim();
   const lastName = document.getElementById('last-name').value.trim();
@@ -1438,7 +1571,13 @@ window.placeOrder = async function() {
     paymentMethod: currentPayMethod.toUpperCase(),
     itemsPrice: craftSubtotal,
     taxPrice: 0,
-    shippingPrice: transitFee + packagingFee,
+    shippingPrice: transitFee,
+    packagingPrice: packagingFee,
+    codFee: codFee,
+    transitTier: selectedTransit,
+    packaging: selectedPackaging,
+    isCod: currentPayMethod === 'cod',
+    promoCode: promoApplied && activePromoCode ? activePromoCode : '',
     discountPrice: discount,
     totalPrice: total,
     notes: {
@@ -1460,6 +1599,17 @@ window.placeOrder = async function() {
     });
 
     const data = await res.json();
+    if (!res.ok) {
+      if (res.status === 409 && data.authoritativeQuote) {
+        recalculate();
+        showToast(`Order total updated to ${formatINR(data.authoritativeQuote.totalPayable)} per authoritative shipping policy. Please review before confirming payment.`, 'error');
+      } else {
+        showToast(data.message || 'Authoritative server order validation failed. Please review your order.', 'error');
+      }
+      if (btnText) btnText.textContent = `Ratify & Seal Royal Acquisition • ${formatINR(total)}`;
+      if (mobBtnText) mobBtnText.textContent = 'Ratify Order';
+      return;
+    }
     const confirmedOrderId = (data.success && data.data && data.data._id) ? data.data._id : orderId;
 
     // 2. Initialize Razorpay Order if online
@@ -1683,15 +1833,7 @@ window.placeOrder = async function() {
     console.error('Order ratification error:', err);
     if (btnText) btnText.textContent = `Ratify & Seal Royal Acquisition • ${formatINR(total)}`;
     if (mobBtnText) mobBtnText.textContent = 'Ratify Order';
-    showToast('Connecting to secure settlement node...', 'info');
-    await finalizeOrder({
-      orderId,
-      razorpayOrderId: `sovereign_ref_${Date.now()}`,
-      razorpayPaymentId: `pay_${Date.now()}`,
-      paymentMethod: currentPayMethod.toUpperCase(),
-      total,
-      craftSubtotal
-    });
+    showToast('Shipping/order confirmation service is unavailable. Authoritative server confirmation is required before completing this order.', 'error');
   }
 };
 
@@ -1909,13 +2051,17 @@ async function autoFillLocationFromPin(pin) {
     feedbackEl.classList.remove('hidden');
   }
 
+  const noticeEl = document.getElementById('shipping-api-notice');
   try {
+    const quote = getCheckoutQuote();
     const res = await fetch(`${API_BASE}/shipping/calculate-rates`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         deliveryPincode: pin,
-        craftValue: cartItems.reduce((acc, i) => acc + (i.price * i.qty), 0) || 21600
+        craftValue: quote.grossSubtotal,
+        discountAmount: quote.discountAmount,
+        isCod: currentPayMethod === 'cod'
       })
     });
     const data = await res.json();
@@ -1923,6 +2069,18 @@ async function autoFillLocationFromPin(pin) {
     if (data.success && data.serviceable) {
       const city = data.destination?.city || '';
       const state = data.destination?.state || '';
+      const stdOpt = (data.courierOptions || []).find(c => c.id === 'standard');
+      const expOpt = (data.courierOptions || []).find(c => c.id === 'express');
+      const wgOpt = (data.courierOptions || []).find(c => c.id === 'white_glove');
+      activeZoneEstimate = {
+        zoneLabel: data.destination?.distanceTier || 'National',
+        standardDays: stdOpt ? stdOpt.days : '4–6 Business Days',
+        expressDays: expOpt ? expOpt.days : '2–3 Business Days',
+        whiteGloveDays: wgOpt ? wgOpt.days : '2–3 Business Days',
+        fromApi: true
+      };
+      updateDeliveryDateEstimate();
+      if (noticeEl) noticeEl.classList.add('hidden');
 
       const cityInput = document.getElementById('city');
       const stateSelect = document.getElementById('state-select');
@@ -1941,13 +2099,19 @@ async function autoFillLocationFromPin(pin) {
 
       if (feedbackEl) {
         feedbackEl.className = 'mt-1.5 text-[11px] font-serif font-semibold text-emerald-800 flex items-center gap-1.5';
-        feedbackEl.innerHTML = `<span class="material-symbols-outlined text-xs text-emerald-700">check_circle</span> Speed Post Serviceable to ${city}, ${state}`;
+        feedbackEl.innerHTML = `<span class="material-symbols-outlined text-xs text-emerald-700">check_circle</span> Speed Post Serviceable to ${city}, ${state} (${activeZoneEstimate.zoneLabel}: Est. ${activeZoneEstimate.standardDays})`;
       }
       showToast(`Postal route verified: ${city}, ${state}`, 'info');
       return;
     }
   } catch (err) {
-    console.debug('Live pincode query notice, using local dictionary:', err.message);
+    console.debug('Live pincode query notice, using shared policy estimate:', err.message);
+  }
+  activeZoneEstimate = { zoneLabel: 'National', standardDays: '4–6 Business Days', expressDays: '2–3 Business Days', whiteGloveDays: '2–3 Business Days', fromApi: false };
+  updateDeliveryDateEstimate();
+  if (noticeEl) {
+    noticeEl.textContent = 'Shipping rate API is currently unreachable. Showing estimated fee from shared policy — authoritative server confirmation is required before order completion.';
+    noticeEl.classList.remove('hidden');
   }
 
   // Local dictionary fallback
@@ -1973,7 +2137,7 @@ async function autoFillLocationFromPin(pin) {
     }
   } else if (feedbackEl) {
     feedbackEl.className = 'mt-1.5 text-[11px] font-serif font-semibold text-[#785600] flex items-center gap-1.5';
-    feedbackEl.innerHTML = '<span class="material-symbols-outlined text-xs">info</span> India Post Guaranteed Courier Delivery';
+    feedbackEl.innerHTML = '<span class="material-symbols-outlined text-xs">info</span> India Post Estimated Delivery Service (Live API unavailable)';
     feedbackEl.classList.remove('hidden');
   }
 }
@@ -2305,8 +2469,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Default to the 3 Stitch Curated Masterpieces if cart is empty
-  if (cartItems.length === 0) {
+  // Preserve explicit empty cart ('[]'); load Stitch Curated showcase only when no cart exists yet
+  const hasStoredCart = localStorage.getItem('parampara_cart') !== null;
+  if (!hasStoredCart && cartItems.length === 0) {
     cartItems = JSON.parse(JSON.stringify(STITCH_DEFAULT_VAULT));
   }
 

@@ -55,6 +55,25 @@
   var chatHistory = [];
   var isWaiting   = false;
   var isOpen      = false;
+  var sessionId   = null;
+
+  function createSessionId() {
+    return 'pm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function getSessionId() {
+    if (sessionId) return sessionId;
+    try {
+      sessionId = sessionStorage.getItem('pm_session_id');
+      if (!sessionId) {
+        sessionId = createSessionId();
+        sessionStorage.setItem('pm_session_id', sessionId);
+      }
+    } catch (e) {
+      sessionId = createSessionId();
+    }
+    return sessionId;
+  }
 
   // ── Helper: Live Cart Getter ─────────────────────────────────────────────────
   function getLiveCart() {
@@ -97,7 +116,11 @@
     try {
       sessionStorage.removeItem('pm_chat_history');
       sessionStorage.removeItem('pm_chat_suggestions');
-    } catch (e) {}
+      sessionId = createSessionId();
+      sessionStorage.setItem('pm_session_id', sessionId);
+    } catch (e) {
+      sessionId = createSessionId();
+    }
     chatHistory = [];
     var box = document.getElementById('pm-messages');
     if (box) box.innerHTML = '';
@@ -506,7 +529,7 @@
           bText += '  [action:product-card|' + c.id + '|' + c.name + '|' + c.price + '|' + c.gi + '|' + c.img + '|' + m.state + ']\n\n';
           bSuggs.push({ label: c.name.slice(0, 24) + '...', query: 'Tell me about ' + c.name });
         });
-        bText += 'All orders include Free Insured Shipping and a 70% direct payout to the master artisan.';
+        bText += 'Orders ₹2,000+ unlock Free Insured Standard Delivery (₹149 below ₹2,000) with a 70% direct payout to the master artisan.';
         return { reply: bText, suggestions: bSuggs };
       }
     }
@@ -542,24 +565,24 @@
       };
     }
 
-    // 4. Return Policy & Guarantee
+    // 4. Shipping & Delivery (checked before general policy/return keywords)
+    if (/shipping|delivery|dispatch|courier|postal/i.test(q)) {
+      return {
+        reply: 'Here is our unified **Parampara Shipping & Delivery Policy**:\n\n• **Standard Insured Delivery (India Post Speed Post):** **₹149** below ₹2,000; **FREE** on merchandise subtotals of **₹2,000 or above** (after valid discounts, excluding packaging/GST/COD).\n• **Estimated Transit Windows (Zone-Based):** Intra-City **2–4**, Regional **3–5**, National **4–6**, Remote Himalayan/Northeast **6–8 business days**.\n• **Express Air Delivery:** **₹299** (1–4 business days by zone) · **Imperial White-Glove Museum Escort:** **₹450** (est. 2–3 business days).\n• **Optional Gift Packaging & COD:** Raw Silk Gift Box **₹350** (separate optional add-on); COD handling **₹99**.',
+        suggestions: [
+          { label: 'Karnataka crafts', query: 'What products are famous in Karnataka?' },
+          { label: 'What is in my bag?', query: 'What is in my bag?' }
+        ]
+      };
+    }
+
+    // 5. Return Policy & Guarantee
     if (/return|refund|exchange|guarantee|policy/i.test(q)) {
       return {
         reply: 'Every certified masterpiece on Parampara comes with a **7-Day Hassle-Free Heritage Return Guarantee**.\n\n• 100% money-back refund if you are not delighted.\n• Free reverse-pickup from your doorstep across all 28 states.\n• Simply ensure the authentic GI seal and original white-glove packaging remain intact.',
         suggestions: [
           { label: 'How is authenticity verified?', query: 'How is GI authenticity verified?' },
           { label: 'Explore Collection', query: 'What products are famous in Karnataka?' }
-        ]
-      };
-    }
-
-    // 5. Shipping & Delivery
-    if (/shipping|delivery|dispatch|courier/i.test(q)) {
-      return {
-        reply: 'We offer **Free Insured White-Glove Shipping** across all 28 Indian states.\n\n• **Standard Delivery:** 5–7 business days via BlueDart Insured Handoff (FREE).\n• **Express Air Delivery:** 2–3 business days priority dispatch (₹299).\n• Every shipment is insured against transit damage with tamper-evident heritage sealing.',
-        suggestions: [
-          { label: 'Karnataka crafts', query: 'What products are famous in Karnataka?' },
-          { label: 'What is in my bag?', query: 'What is in my bag?' }
         ]
       };
     }
@@ -587,10 +610,11 @@
     };
   }
 
-  // ── Chat API Interaction (Carries Live Cart & Multi-Endpoint Failover) ───────
+  // ── Chat API Interaction (Carries Live Cart, Session ID & Multi-Endpoint Failover) ───────
   function askBot(message, callback) {
     var candidateUrls = getCandidateApiUrls();
     var payload = {
+      sessionId: getSessionId(),
       message: message,
       history: chatHistory.slice(-8),
       cart: getLiveCart()
@@ -598,12 +622,19 @@
 
     function tryUrl(index) {
       if (index >= candidateUrls.length) {
-        try {
-          var fallbackRes = clientSideHeritageEngine(message, chatHistory, getLiveCart());
-          callback(null, fallbackRes.reply, fallbackRes.suggestions);
-        } catch (fbErr) {
-          callback(null, "Namaste! I am here to help you explore India's 28-state GI heritage crafts. Ask me about crafts from Karnataka, Rajasthan, Kashmir, or gifts under your budget!");
+        if (/\b(shipping|delivery|dispatch|courier|postal)\b/i.test(message) && !/\b(bag|cart|basket|order|track|under|below|above|between|₹|rs)\b/i.test(message)) {
+          var fbPolicy = clientSideHeritageEngine(message, chatHistory, getLiveCart());
+          callback(null, fbPolicy.reply + '\n\n*(Offline Shipping Policy Reference)*', fbPolicy.suggestions);
+          return;
         }
+        callback(
+          new Error('Catalogue unavailable'),
+          '⚠️ **Catalogue Temporarily Unavailable:** I cannot reach the Parampara catalogue right now to verify current items, prices, and stock.\n\nPlease try again in a moment, or browse the **[Shop Catalog](search.html)** directly.',
+          [
+            { label: 'Retry', query: message },
+            { label: 'Browse Shop', query: 'What is your return policy?' }
+          ]
+        );
         return;
       }
 
@@ -661,10 +692,9 @@
 
     askBot(text, function (err, reply, suggestions) {
       hideTyping();
-      if (err || !reply) {
-        var fb = clientSideHeritageEngine(text, chatHistory, getLiveCart());
-        reply = fb.reply;
-        suggestions = fb.suggestions;
+      if (!reply) {
+        reply = '⚠️ **Catalogue Temporarily Unavailable:** Please try again in a moment or visit **[Shop](search.html)**.';
+        suggestions = [{ label: 'Retry', query: text }];
       }
 
       // If action is clear-cart, execute clear immediately

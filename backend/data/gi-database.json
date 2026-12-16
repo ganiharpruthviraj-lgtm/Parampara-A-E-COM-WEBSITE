@@ -431,14 +431,15 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.9,
-    "image": "https://s7ap1.scene7.com/is/image/incredibleindia/bidriware-bidar-karnataka-craft-hero?qlt=82&ts=1726641338177",
+    "image": "assets/products/heritage_craft_placeholder.svg",
     "description": "Authentic 15th-century Bahmani Sultanate metalwork craft. Cast from 95% zinc and 5% copper alloy, hand-carved with chisels, inlaid with pure 99.9% silver wire, and blackened using soil from the unlit cellars of Bidar Fort.",
     "giNumber": "GI/RS/070/2015",
     "registrationYear": 2015,
     "applicant": "Karnataka State Handicrafts Development Corporation Ltd. (KSHDCL - Cauvery)",
     "district": "Bidar",
     "artisanCount": 5000,
-    "exportEligible": true
+    "exportEligible": true,
+    "imageUrl": "assets/products/heritage_craft_placeholder.svg"
   },
   {
     "id": "ka-channapatna-02",
@@ -452,14 +453,15 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.8,
-    "image": "https://s7ap1.scene7.com/is/image/incredibleindia/channapatna-toys-and-dolls-Karnataka-1-craft-hero?qlt=82&ts=1726641410733",
+    "image": "assets/products/heritage_craft_placeholder.svg",
     "description": "Lathe-turned Wrightia tinctoria softwood (Aale mara) hand-burnished with child-safe natural vegetable lac lacquers, colored with organic turmeric, indigo, and katha extracts.",
     "giNumber": "GI/RS/055/2013",
     "registrationYear": 2013,
     "applicant": "Karnataka State Handicrafts Dev Corp & Channapatna Crafts Guild",
     "district": "Ramanagara",
     "artisanCount": 4200,
-    "exportEligible": true
+    "exportEligible": true,
+    "imageUrl": "assets/products/heritage_craft_placeholder.svg"
   },
   {
     "id": "ka-kinhal-03",
@@ -473,14 +475,15 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.7,
-    "image": "https://cdn.shopify.com/s/files/1/0686/9437/6495/files/kinhal-toys-karnataka-s-royal-wooden-craft-legacy-make-an-image-about-this-topic.png?v=1769091656",
+    "image": "assets/products/heritage_craft_placeholder.svg",
     "description": "Lightweight seasoned wood hand-shaped with tamarind seed paste (kitta) and jute fibers, hand-painted with liquid gold leaf and vivid tempera pigments.",
     "giNumber": "GI/RS/212/2012",
     "registrationYear": 2012,
     "applicant": "Kinhal Chitragar Artisan Welfare Association",
     "district": "Koppal",
     "artisanCount": 1800,
-    "exportEligible": true
+    "exportEligible": true,
+    "imageUrl": "assets/products/heritage_craft_placeholder.svg"
   },
   {
     "id": "ka-rosewood-04",
@@ -494,14 +497,15 @@
     "currency": "INR",
     "inStock": true,
     "rating": 5,
-    "image": "https://www.ibef.org/experienceindia/images/mysore-rosewood-inlay/mysore-rosewood-1.png",
+    "image": "assets/products/heritage_craft_placeholder.svg",
     "description": "Fine Indian Rosewood (Dalbergia latifolia) intricately embedded with natural multi-colored timbers, ebony, and bone inlays depicting royal Dussehra processions and temple architecture.",
     "giNumber": "GI/RS/031/2005",
     "registrationYear": 2005,
     "applicant": "Karnataka State Handicrafts Development Corporation Ltd.",
     "district": "Mysuru",
     "artisanCount": 3200,
-    "exportEligible": true
+    "exportEligible": true,
+    "imageUrl": "assets/products/heritage_craft_placeholder.svg"
   },
   {
     "id": "ka-mysore-paint-05",

@@ -25,6 +25,8 @@
  * AWB generation, and real-time shipment tracking across all 28 Indian states.
  */
 
+const shippingPolicy = require('./shippingPolicy');
+
 // Comprehensive Indian Postal PIN Code Prefix Directory (All 28 States & UTs)
 const PINCODE_ZONE_MAP = [
   { prefix: ['11'], state: 'Delhi', city: 'New Delhi', zone: 'North' },
@@ -102,57 +104,75 @@ function resolvePincode(pincode) {
 
 /**
  * Calculates live shipping tariffs and estimated delivery time based on Indian postal zones.
+ * Uses shippingPolicy as the single authoritative source of truth for fees and eligibility.
  *
  * @param {Object} params
  * @param {string} params.deliveryPincode Destination PIN code
  * @param {string} [params.pickupPincode='302001'] Pickup cluster PIN code (default: Jaipur Craft Hub)
  * @param {number} [params.weightGrams=850] Parcel weight in grams
  * @param {boolean} [params.isCod=false] Whether Cash on Delivery handling applies
- * @param {number} [params.craftValue=4800] Order subtotal in INR
+ * @param {number} params.craftValue Merchandise gross subtotal in INR (0 allowed for empty cart)
+ * @param {number} [params.discountAmount=0] Applicable merchandise discount in INR
+ * @param {string} [params.promoCode] Optional promo code validated against policy
  */
 function calculateShippingRates({
   deliveryPincode,
   pickupPincode = '302001',
   weightGrams = 850,
   isCod = false,
-  craftValue = 4800
+  craftValue,
+  discountAmount,
+  promoCode
 }) {
   const destInfo = resolvePincode(deliveryPincode);
   if (!destInfo.valid) {
     throw new Error(destInfo.message);
   }
 
-  const originInfo = resolvePincode(pickupPincode);
-
-  // Compute postal distance tier
-  let distanceTier = 'National';
-  let standardDays = 4;
-  let expressDays = 2;
-
-  if (originInfo.pincode && destInfo.pincode && originInfo.pincode.slice(0, 3) === destInfo.pincode.slice(0, 3)) {
-    distanceTier = 'Intra-City';
-    standardDays = 2;
-    expressDays = 1;
-  } else if (originInfo.state === destInfo.state) {
-    distanceTier = 'Intra-State';
-    standardDays = 3;
-    expressDays = 2;
-  } else if (destInfo.zone.includes('Special Remote') || destInfo.zone.includes('Northeast')) {
-    distanceTier = 'Special Remote / Himalayan';
-    standardDays = 6;
-    expressDays = 3;
-  } else if (originInfo.zone === destInfo.zone) {
-    distanceTier = 'Regional Zone';
-    standardDays = 3;
-    expressDays = 2;
+  const parsedWeight = Number(weightGrams);
+  if (!Number.isFinite(parsedWeight) || parsedWeight <= 0) {
+    throw new Error('Parcel weight must be a positive number in grams.');
   }
 
-  // Tariff rules: Standard free for orders >= ₹2,000; nominal ₹149 for smaller items
-  const standardFee = craftValue >= 2000 ? 0 : 149;
-  const expressFee = 299;
-  const codFee = isCod ? 99 : 0;
+  const stdPolicy = shippingPolicy.calculateStandardShipping({
+    subtotal: craftValue,
+    discountAmount,
+    promoCode
+  });
 
-  // Delivery date calculations
+  const originInfo = resolvePincode(pickupPincode);
+
+  // Compute postal zone tier using canonical zone estimates (2-4, 3-5, 4-6, 6-8)
+  let zoneKey = 'national';
+  let distanceTier = 'National';
+  let zoneSpec = shippingPolicy.DELIVERY_ZONES.national;
+
+  if (originInfo.pincode && destInfo.pincode && originInfo.pincode.slice(0, 3) === destInfo.pincode.slice(0, 3)) {
+    zoneKey = 'intra_city';
+    distanceTier = 'Intra-City';
+    zoneSpec = shippingPolicy.DELIVERY_ZONES.intra_city;
+  } else if (originInfo.state === destInfo.state) {
+    zoneKey = 'regional';
+    distanceTier = 'Intra-State';
+    zoneSpec = shippingPolicy.DELIVERY_ZONES.regional;
+  } else if (destInfo.zone.includes('Special Remote') || destInfo.zone.includes('Northeast')) {
+    zoneKey = 'remote';
+    distanceTier = 'Special Remote / Himalayan';
+    zoneSpec = shippingPolicy.DELIVERY_ZONES.remote;
+  } else if (originInfo.zone === destInfo.zone) {
+    zoneKey = 'regional';
+    distanceTier = 'Regional Zone';
+    zoneSpec = shippingPolicy.DELIVERY_ZONES.regional;
+  }
+
+  const standardFee = stdPolicy.shippingFee;
+  const expressFee = stdPolicy.isEmptyCart ? 0 : shippingPolicy.EXPRESS_SHIPPING_FEE_INR;
+  const whiteGloveFee = stdPolicy.isEmptyCart ? 0 : shippingPolicy.WHITE_GLOVE_FEE_INR;
+  const codFee = (!stdPolicy.isEmptyCart && Boolean(isCod)) ? shippingPolicy.COD_SURCHARGE_INR : 0;
+
+  const whiteGloveZone = shippingPolicy.DELIVERY_ZONES.white_glove;
+
+  // Delivery date estimate ranges (strictly labelled estimates, not guaranteed arrival dates)
   const now = new Date();
   const getDeliveryRange = (minDays, maxDays) => {
     const start = new Date(now);
@@ -161,15 +181,16 @@ function calculateShippingRates({
     end.setDate(end.getDate() + maxDays);
     const opts = { month: 'short', day: 'numeric', year: 'numeric' };
     return {
-      formatted: `${start.toLocaleDateString('en-IN', opts)} – ${end.toLocaleDateString('en-IN', opts)}`,
+      formatted: `Estimated ${start.toLocaleDateString('en-IN', opts)} – ${end.toLocaleDateString('en-IN', opts)}`,
       minDays,
       maxDays,
       estimatedArrival: end
     };
   };
 
-  const standardDelivery = getDeliveryRange(standardDays, standardDays + 2);
-  const expressDelivery = getDeliveryRange(expressDays, expressDays + 1);
+  const standardDelivery = getDeliveryRange(zoneSpec.standardMinDays, zoneSpec.standardMaxDays);
+  const expressDelivery = getDeliveryRange(zoneSpec.expressMinDays, zoneSpec.expressMaxDays);
+  const whiteGloveDelivery = getDeliveryRange(whiteGloveZone.minDays, whiteGloveZone.maxDays);
 
   return {
     success: true,
@@ -179,6 +200,7 @@ function calculateShippingRates({
       city: destInfo.city,
       state: destInfo.state,
       zone: destInfo.zone,
+      zoneKey,
       distanceTier
     },
     origin: {
@@ -186,27 +208,37 @@ function calculateShippingRates({
       city: originInfo.city,
       state: originInfo.state
     },
-    weightGrams,
+    weightGrams: parsedWeight,
+    policySummary: {
+      freeShippingThreshold: stdPolicy.threshold,
+      standardShippingFee: stdPolicy.standardFee,
+      isEmptyCart: stdPolicy.isEmptyCart,
+      grossSubtotal: stdPolicy.grossSubtotal,
+      discountAmount: stdPolicy.discountAmount,
+      eligibleSubtotal: stdPolicy.eligibleSubtotal,
+      isFreeStandard: stdPolicy.isFree,
+      remainingForFree: stdPolicy.remainingForFree
+    },
     courierOptions: [
       {
         id: 'standard',
         name: 'India Post Speed Post (Insured GI Parcel)',
         tier: 'Standard Handoff',
-        days: `${standardDays}–${standardDays + 2} Business Days`,
+        days: `${zoneSpec.standardMinDays}–${zoneSpec.standardMaxDays} Business Days`,
         rate: standardFee,
-        isFree: standardFee === 0,
+        isFree: !stdPolicy.isEmptyCart && standardFee === 0,
         codFee,
         totalRate: standardFee + codFee,
         deliveryWindow: standardDelivery.formatted,
         estimatedDeliveryDate: standardDelivery.estimatedArrival,
-        coverage: 'Guaranteed 100% PIN Code Reach across all 28 States',
+        coverage: 'Estimated across all 19,000+ India Post PIN codes across 28 States (100% PIN Code Reach)',
         fragileCare: 'Dual-layer Museum Grade Foam & Bubble Wrap'
       },
       {
         id: 'express',
         name: 'BlueDart Air Express (via Shiprocket)',
         tier: 'Priority Air Transit',
-        days: `${expressDays}–${expressDays + 1} Business Days`,
+        days: `${zoneSpec.expressMinDays}–${zoneSpec.expressMaxDays} Business Days`,
         rate: expressFee,
         isFree: false,
         codFee,
@@ -215,6 +247,20 @@ function calculateShippingRates({
         estimatedDeliveryDate: expressDelivery.estimatedArrival,
         coverage: 'Fast-track Air Waybill & Priority Handoff',
         fragileCare: 'Wooden Crate / Reinforced Box with Shock Watch Sensor'
+      },
+      {
+        id: 'white_glove',
+        name: 'Imperial White-Glove Museum Escort',
+        tier: 'Curated Priority Escort',
+        days: `${whiteGloveZone.minDays}–${whiteGloveZone.maxDays} Business Days`,
+        rate: whiteGloveFee,
+        isFree: false,
+        codFee,
+        totalRate: whiteGloveFee + codFee,
+        deliveryWindow: whiteGloveDelivery.formatted,
+        estimatedDeliveryDate: whiteGloveDelivery.estimatedArrival,
+        coverage: 'Shock-isolated climate container & curator escort service',
+        fragileCare: 'Climate-isolated crate with tamper-evident seal'
       }
     ]
   };

@@ -25,7 +25,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
   <link href="/favicon.png" rel="icon" type="image/png"/>
   <title>
-   Search &amp; Discover Heritage Crafts | Parampara — 28 Indian States
+   Search &amp; Discover Heritage Crafts | Parampara — 30 Indian Regions
   </title>
   <meta content="Search and discover authentic Indian heritage crafts — handmade textiles, jewelry, pottery, metalwork and more from all 28 states of India." name="description"/>
   <meta content="website" property="og:type"/>
@@ -41,12 +41,22 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   <script crossorigin="anonymous" src="https://kit.fontawesome.com/8e98006f77.js">
   </script>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&amp;family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet"/>
-  <script src="https://cdn.tailwindcss.com">
-  </script>
+  <link href="css/tailwind.css" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&amp;family=Inter:wght@300;400;500;600;700&amp;family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&amp;display=swap" rel="stylesheet"/>
   <link href="css/search.css" rel="stylesheet"/>
   <link href="css/widget.css" rel="stylesheet"/>
   <script src="js/auth.js"></script>
+  <style>
+   .hidden { display: none; }
+   .product-card-img .absolute { position: absolute; top: 0.5rem; right: 0.5rem; z-index: 10; }
+   .search-box .search-box-btn { position: absolute !important; right: 1.25rem; top: 50% !important; bottom: auto !important; transform: translateY(-50%); min-width: 32px; height: 36px !important; }
+   .pagination-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 1rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+   .page-btn { font-family: 'Inter', sans-serif; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; padding: 0.45rem 0.85rem; border: 1px solid var(--border); background: #fff; color: var(--dark); cursor: pointer; transition: all 0.2s; }
+   .page-btn:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); background: #FBF8F2; }
+   .page-btn.active { background: var(--dark); border-color: var(--dark); color: #fff; }
+   .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+   .page-meta { font-size: 0.72rem; color: var(--mid); margin: 0 0.5rem; }
+  </style>
  </head>
  <body>
   <!-- Cinematic Preloader -->
@@ -143,10 +153,9 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     </em>
    </h1>
    <div class="search-box">
-    <input id="search-input" placeholder="Search by craft, region, or artisan…" type="text"/>
-    <button>
-     <i class="fa-solid fa-magnifying-glass">
-     </i>
+    <input id="search-input" placeholder="Search by craft, region, or artisan…" type="text" autocomplete="off" spellcheck="false"/>
+    <button type="button" id="search-btn" class="search-box-btn" aria-label="Search Heritage Catalog" title="Search">
+     <i class="fa-solid fa-magnifying-glass"></i>
     </button>
    </div>
    <div style="text-align:left;">
@@ -194,11 +203,12 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     </i>
    </button>
   </div>
+  <div id="did-you-mean-banner" class="hidden" style="max-width:1200px;margin:0 auto;padding:0.65rem 2rem 0;font-size:0.85rem;color:var(--mid);"></div>
   <!-- MAIN LAYOUT -->
   <div class="main-layout">
    <!-- SIDEBAR -->
    <aside class="sidebar">
-    <div class="filter-section">
+    <div class="filter-section" id="category-filters">
      <p class="filter-title">
       Category
      </p>
@@ -295,7 +305,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
      <a href="karnataka.html" style="display:flex;align-items:center;gap:0.5rem;padding:0.65rem 0.75rem;background:linear-gradient(135deg,#0D2318,#1a3020);color:#aef0c4;font-size:0.68rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;border-radius:3px;margin-bottom:0.5rem;">Karnataka GI Collection (9)</a>
      <p style="font-size:0.65rem;color:#8C8275;line-height:1.5;">Officially GI-certified regional artisan catalog.</p>
     </div>
-    <div class="filter-section">
+    <div class="filter-section" id="certification-filters">
      <p class="filter-title">
       Certification
      </p>
@@ -323,7 +333,26 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     </button>
    </aside>
    <!-- PRODUCT GRID -->
-   <div class="product-grid" id="product-grid">
+   <div style="flex:1;min-width:0;">
+    <div class="product-grid" id="product-grid">
+    </div>
+    <nav id="pagination-controls" aria-label="Search results pagination" class="pagination-bar hidden">
+    </nav>
+   </div>
+  </div>
+  <!-- RELATED PRODUCTS SECTION ("You May Also Like") -->
+  <div id="related-section" class="section-divider hidden">
+   <div class="section-header">
+    <div>
+     <p class="section-eyebrow">
+      Curated Alternatives
+     </p>
+     <h2 class="section-title">
+      You May Also Like
+     </h2>
+    </div>
+   </div>
+   <div class="product-grid" id="related-grid">
    </div>
   </div>
   <!-- RECOMMENDED SECTION -->
@@ -412,7 +441,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     </em>
    </h2>
    <p>
-    Our artisans create new legacies every season. Let us curate a selection just for you — handpicked across all 28 states.
+    Our artisans create new legacies every season. Let us curate a selection just for you — handpicked across 30 Indian regions.
    </p>
    <a class="cta-btn" href="states.html">
     Request Custom Curation
@@ -428,7 +457,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
        <img decoding="async" alt="Parampara Logo" class="h-12 w-auto object-contain brightness-0 invert" data-logo="" src="assets/parampara_logo.webp" onerror="this.src='assets/parampara_logo.png'" loading="lazy"/>
       </a>
       <p class="text-gray-400 text-sm leading-relaxed mb-6" style="font-family: var(--font-family-body);">
-       One State. One Masterpiece. Discover India's most iconic handcrafted treasures from each of the 28 states.
+       30 Regions · 28 States · 2 UTs. Discover India's iconic handcrafted treasures across 95 curated catalogue entries.
       </p>
       <div class="flex gap-4">
        <a class="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-[var(--primary-color)] transition-colors" href="#">
@@ -457,7 +486,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
       <ul class="space-y-3">
        <li class="">
         <a class="text-gray-400 hover:text-[var(--primary-color)] transition-colors text-sm" href="states.html">
-         All 28 States
+         All 30 Regions
         </a>
        </li>
        <li class="">
@@ -588,6 +617,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     </div>
    </div>
   </footer>
+  <script src="backend/services/catalogService.js"></script>
   <script>
    const observerOptions = { threshold: 0.1, rootMargin: '0px 0px -50px 0px' }; const observer = new IntersectionObserver((entries) => { entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add('active'); observer.unobserve(entry.target); } }); }, observerOptions); document.querySelectorAll('.reveal').forEach(el => observer.observe(el)); /* --- DYNAMIC PRODUCT LOADING --- */
   // API_URL is computed lazily inside loadProducts() so that
@@ -678,230 +708,649 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   }
 
   const productGrid = document.getElementById('product-grid');
+  const paginationControls = document.getElementById('pagination-controls');
+  const relatedSection = document.getElementById('related-section');
+  const relatedGrid = document.getElementById('related-grid');
+  const didYouMeanBanner = document.getElementById('did-you-mean-banner');
   const resultsCount = document.querySelector('.results-count');
   const searchInput = document.getElementById('search-input');
   const regionSelect = document.querySelector('.filter-select');
   const minPriceInput = document.querySelector('.price-inputs input:first-child');
   const maxPriceInput = document.querySelector('.price-inputs input:last-child');
   const sortBtn = document.querySelector('.sort-btn');
+  const categoryCheckboxes = document.querySelectorAll('#category-filters input[type="checkbox"]');
+  const certCheckboxes = document.querySelectorAll('#certification-filters input[type="checkbox"]');
+
+  const SEARCH_PAGE_SIZE = 12;
+  const SORT_OPTIONS = [
+    { key: 'relevance', label: 'Relevance' },
+    { key: 'price-asc', label: 'Price: Low to High' },
+    { key: 'price-desc', label: 'Price: High to Low' },
+    { key: 'rating', label: 'Top Rated' }
+  ];
+  let sortIndex = 0;
 
   let currentParams = {
     q: '',
     state: '',
     category: '',
     region: '',
+    cert: '',
     minPrice: '',
     maxPrice: '',
-    sort: 'newest'
+    sort: 'relevance',
+    page: 1
   };
 
-  async function loadProducts(params = {}) {
-    currentParams = { ...currentParams, ...params };
-    
-    // Normalize category parameter
-    if (currentParams.category) {
-      currentParams.category = normalizeCategory(currentParams.category);
+  let activeAbortController = null;
+  let latestRequestSeq = 0;
+  let lastRenderedQueryKey = null;
+  let debounceTimer;
+
+  const CatalogUtils = window.ParamparaCatalog || {};
+
+  function normalizeCategory(cat) {
+    if (typeof CatalogUtils.normalizeCategoryParam === 'function') {
+      return CatalogUtils.normalizeCategoryParam(cat);
     }
-    
-    productGrid.innerHTML = '<div class="col-span-full py-20 text-center font-serif text-xl opacity-50">Curating masterpieces... 🏺</div>';
-    
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 2000); // 2 seconds timeout
+    if (!cat) return '';
+    const mapping = {
+      'toys': 'Home Décor',
+      'home décor': 'Home Décor',
+      'home decor': 'Home Décor',
+      'paintings & art': 'Art & Paintings',
+      'art & paintings': 'Art & Paintings',
+      'textiles & clothing': 'Textiles & Weaves',
+      'textiles & weaves': 'Textiles & Weaves',
+      'jewelry & bangles': 'Jewelry & Ornaments',
+      'jewelry & ornaments': 'Jewelry & Ornaments',
+      'food & sweets': 'Natural Wellness',
+      'agricultural products': 'Natural Wellness',
+      'natural beauty products': 'Natural Wellness',
+      'natural wellness': 'Natural Wellness',
+      'wooden crafts': 'Wooden Crafts',
+      'gift collections': 'Home Décor'
+    };
+    return mapping[String(cat).toLowerCase()] || String(cat);
+  }
 
+  function parseSearchStateFromUrl(rawSearch) {
+    if (typeof CatalogUtils.parseSearchStateFromUrl === 'function') {
+      return CatalogUtils.parseSearchStateFromUrl(rawSearch);
+    }
+    const qs = typeof rawSearch === 'string' && rawSearch.startsWith('?') ? rawSearch.slice(1) : (rawSearch || '');
+    const p = new URLSearchParams(qs);
+    return {
+      q: (p.get('q') || '').trim(),
+      state: (p.get('state') || '').trim(),
+      region: (p.get('region') || '').trim(),
+      category: normalizeCategory(p.get('category') || ''),
+      cert: (p.get('cert') || '').trim(),
+      minPrice: (p.get('minPrice') || '').replace(/[^\d]/g, ''),
+      maxPrice: (p.get('maxPrice') || '').replace(/[^\d]/g, ''),
+      sort: SORT_OPTIONS.some(o => o.key === p.get('sort')) ? p.get('sort') : 'relevance',
+      page: Math.max(1, parseInt(p.get('page') || '1', 10) || 1)
+    };
+  }
+
+  function buildUrlSearchParams(state) {
+    if (typeof CatalogUtils.buildUrlSearchParams === 'function') {
+      return CatalogUtils.buildUrlSearchParams(state);
+    }
+    const p = new URLSearchParams();
+    if (state.q) p.set('q', state.q);
+    if (state.state) p.set('state', state.state);
+    if (state.region) p.set('region', state.region);
+    if (state.category) p.set('category', state.category);
+    if (state.cert) p.set('cert', state.cert);
+    if (state.minPrice) p.set('minPrice', state.minPrice);
+    if (state.maxPrice) p.set('maxPrice', state.maxPrice);
+    if (state.sort && state.sort !== 'relevance') p.set('sort', state.sort);
+    if (Number(state.page) > 1) p.set('page', String(state.page));
+    return p;
+  }
+
+  function getScrollStorageKey(searchStr) {
+    return `parampara_search_scroll:${window.location.pathname}${searchStr || ''}`;
+  }
+
+  function saveCurrentScroll() {
     try {
-      const apiBase = window.GLOBAL_API_BASE || (window.location.origin && window.location.origin.startsWith('http') ? window.location.origin : 'http://localhost:5000');
-      const url = new URL(`${apiBase}/api/products`);
-      Object.keys(currentParams).forEach(key => { 
-        if (currentParams[key]) url.searchParams.append(key, currentParams[key]); 
-      });
+      const searchStr = window.location.search || '';
+      const y = Math.max(0, Math.round(window.scrollY || window.pageYOffset || 0));
+      sessionStorage.setItem(getScrollStorageKey(searchStr), String(y));
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(
+          { searchState: { ...currentParams }, scrollY: y },
+          '',
+          window.location.pathname + searchStr
+        );
+      }
+    } catch (e) {}
+  }
 
-      const response = await fetch(url, { signal: controller.signal });
-      clearTimeout(timeoutId);
-      if (!response.ok) throw new Error('API Offline');
-      const data = await response.json();
-      renderProducts(data.products || []);
-    } catch (error) {
-      clearTimeout(timeoutId);
-      console.warn('Using local static catalog fallback...', error);
-      
-      let catalog = fallbackProducts;
-      try {
-        const localRes = await fetch('backend/data/gi-database.json');
-        if (localRes.ok) {
-          const giItems = await localRes.json();
-          catalog = giItems.map(g => ({
-            _id: g.id,
-            id: g.id,
-            name: g.name || g.title,
-            state: g.state,
-            craft: g.craft,
-            category: g.category || g.subCategory,
-            price: g.price || 4800,
-            badge: g.giTag || 'GI Tagged',
-            imageUrl: g.imageUrl || g.image
-          }));
-        }
-      } catch(e) {}
-
-      // Filter catalog based on search & category & state
-      const normalizedCategory = normalizeCategory(currentParams.category);
-      const filtered = catalog.filter(p => {
-        const matchesState = !currentParams.state || (p.state && p.state.toLowerCase().includes(currentParams.state.toLowerCase()));
-        const matchesCategory = !normalizedCategory || (p.category && p.category.toLowerCase().includes(normalizedCategory.toLowerCase()));
-        const matchesSearch = !currentParams.q || 
-          (p.name && p.name.toLowerCase().includes(currentParams.q.toLowerCase())) || 
-          (p.craft && p.craft.toLowerCase().includes(currentParams.q.toLowerCase())) ||
-          (p.state && p.state.toLowerCase().includes(currentParams.q.toLowerCase()));
-        return matchesState && matchesCategory && matchesSearch;
-      });
-      renderProducts(filtered, true);
+  function readSavedScroll(searchStr) {
+    try {
+      if (window.history.state && typeof window.history.state.scrollY === 'number') {
+        return window.history.state.scrollY;
+      }
+      const raw = sessionStorage.getItem(getScrollStorageKey(searchStr));
+      const num = Number(raw);
+      return Number.isFinite(num) && num >= 0 ? num : null;
+    } catch (e) {
+      return null;
     }
   }
 
-  function renderProducts(products, isFallback = false) {
-    if (products.length === 0) {
-      productGrid.innerHTML = '<div class="col-span-full py-20 text-center font-serif text-xl opacity-50">No crafts found in this collection. 🏺</div>';
-      resultsCount.innerHTML = 'Showing <strong>0</strong> results';
+  function syncUrlHistory(state, historyMode = 'push') {
+    if (historyMode === 'none' || !window.history) return;
+    const qs = buildUrlSearchParams(state).toString();
+    const targetSearch = qs ? `?${qs}` : '';
+    const targetUrl = window.location.pathname + targetSearch;
+    const currentSearch = window.location.search || '';
+    const historyPayload = { searchState: { ...state }, scrollY: historyMode === 'replace' ? (window.scrollY || 0) : 0 };
+
+    if (historyMode === 'replace') {
+      window.history.replaceState(historyPayload, '', targetUrl);
       return;
     }
+    if (targetSearch === currentSearch) {
+      window.history.replaceState(historyPayload, '', targetUrl);
+      return;
+    }
+    window.history.pushState(historyPayload, '', targetUrl);
+  }
 
-    let statusParts = [];
-    if (currentParams.state) statusParts.push(`from <em>${currentParams.state}</em>`);
-    if (currentParams.category) statusParts.push(`in <em>${currentParams.category}</em>`);
-    if (currentParams.q) statusParts.push(`matching <em>"${currentParams.q}"</em>`);
-    
-    let statusText = `Showing <strong>${products.length}</strong> masterpieces`;
-    if (statusParts.length > 0) statusText += ' ' + statusParts.join(' ');
-    if (isFallback) statusText += ' <span class="text-xs opacity-40 ml-2">(Offline Archive)</span>';
-    resultsCount.innerHTML = statusText;
+  function applyStateToControls(state) {
+    currentParams = {
+      q: state.q || '',
+      state: state.state || '',
+      category: normalizeCategory(state.category || ''),
+      region: state.region || '',
+      cert: state.cert || '',
+      minPrice: state.minPrice || '',
+      maxPrice: state.maxPrice || '',
+      sort: SORT_OPTIONS.some(o => o.key === state.sort) ? state.sort : 'relevance',
+      page: Math.max(1, Number(state.page) || 1)
+    };
 
-    productGrid.innerHTML = products.map(p => `
-      <div class="product-card reveal active" onclick="location.href='masterpiece.html?id=${p._id}'">
+    if (searchInput) searchInput.value = currentParams.q;
+    if (minPriceInput) minPriceInput.value = currentParams.minPrice;
+    if (maxPriceInput) maxPriceInput.value = currentParams.maxPrice;
+
+    if (regionSelect) {
+      const targetRegion = currentParams.region || 'All Regions';
+      const matchingOption = Array.from(regionSelect.options).find(
+        opt => opt.value.toLowerCase() === targetRegion.toLowerCase() || opt.textContent.trim().toLowerCase() === targetRegion.toLowerCase()
+      );
+      regionSelect.value = matchingOption ? matchingOption.value : 'All Regions';
+    }
+
+    categoryCheckboxes.forEach(input => {
+      const label = input.nextElementSibling ? input.nextElementSibling.textContent.trim() : '';
+      const matched = Boolean(currentParams.category) && label.toLowerCase() === currentParams.category.toLowerCase();
+      input.checked = matched;
+      const optEl = input.closest('.filter-option');
+      if (optEl) optEl.classList.toggle('active', matched);
+    });
+
+    certCheckboxes.forEach(input => {
+      const label = input.nextElementSibling ? input.nextElementSibling.textContent.trim() : '';
+      const matched = Boolean(currentParams.cert) && label.toLowerCase() === currentParams.cert.toLowerCase();
+      input.checked = matched;
+      const optEl = input.closest('.filter-option');
+      if (optEl) optEl.classList.toggle('active', matched);
+    });
+
+    const foundSortIdx = SORT_OPTIONS.findIndex(o => o.key === currentParams.sort);
+    sortIndex = foundSortIdx >= 0 ? foundSortIdx : 0;
+    if (sortBtn) {
+      const chosen = SORT_OPTIONS[sortIndex];
+      sortBtn.innerHTML = `Sort by: ${chosen.label} <i class="fa-solid fa-chevron-down" style="font-size:0.6rem;color:var(--mid)"></i>`;
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  window.navigateToProduct = function(id) {
+    saveCurrentScroll();
+    window.location.href = `masterpiece.html?id=${encodeURIComponent(id)}`;
+  };
+
+  function renderProductCardHtml(p) {
+    const id = p._id || p.id;
+    const priceNum = Number(p.price) || 0;
+    return `
+      <div class="product-card reveal active" onclick="navigateToProduct('${escapeHtml(id)}')">
         <div class="product-card-img" style="aspect-ratio:3/4">
-          ${p.badge ? `<div class="badge"><i class="fa-solid fa-award"></i> ${p.badge}</div>` : ''}
+          ${p.badge ? `<div class="badge"><i class="fa-solid fa-award"></i> ${escapeHtml(p.badge)}</div>` : ''}
           <div class="absolute top-2 right-2 z-10">
-            <button onclick="event.stopPropagation(); toggleCollection('${p._id}', this)" class="w-8 h-8 rounded-full bg-white/80 backdrop-blur-sm flex items-center justify-center text-gray-400 hover:text-red-500 transition-colors shadow-sm">
+            <button onclick="event.stopPropagation(); toggleCollection('${escapeHtml(id)}', this)" class="w-8 h-8 rounded-full bg-white/80 backdrop-blur-sm flex items-center justify-center text-gray-400 hover:text-red-500 transition-colors shadow-sm">
               <i class="fa-regular fa-heart"></i>
             </button>
           </div>
-          <img decoding="async" src="${p.imageUrl}" alt="${p.name}" loading="lazy">
+          <img decoding="async" src="${escapeHtml(p.imageUrl || p.image || 'assets/products/heritage_craft_placeholder.svg')}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.onerror=null;this.src='assets/products/heritage_craft_placeholder.svg';">
         </div>
         <div class="product-card-body">
-          <p class="product-state">${p.state}</p>
-          <p class="product-name">${p.name}</p>
+          <p class="product-state">${escapeHtml(p.state)}</p>
+          <p class="product-name">${escapeHtml(p.name)}</p>
           <div class="product-footer">
-            <span class="product-craft">${p.craft}</span>
+            <span class="product-craft">${escapeHtml(p.craft)}</span>
             <div style="display:flex;align-items:center;gap:0.5rem">
-              <span class="product-price">₹ ${p.price.toLocaleString('en-IN')}</span>
-              <button type="button" onclick="event.stopPropagation(); quickAddCraft('${p._id}', '${(p.name || '').replace(/'/g, "\\'")}', ${p.price || 0}, '${(p.state || '').replace(/'/g, "\\'")}', '${p.imageUrl || ''}', '${(p.craft || '').replace(/'/g, "\\'")}', this)" style="background:none;border:none;cursor:pointer;padding:0.25rem 0.5rem;color:var(--gold);font-size:0.85rem;border-radius:9999px;transition:all 0.2s" title="Add to Shopping Bag">
+              <span class="product-price">₹ ${priceNum.toLocaleString('en-IN')}</span>
+              <button type="button" onclick="event.stopPropagation(); quickAddCraft('${escapeHtml(id)}', '${(p.name || '').replace(/'/g, "\\'")}', ${priceNum}, '${(p.state || '').replace(/'/g, "\\'")}', '${(p.imageUrl || '').replace(/'/g, "\\'")}', '${(p.craft || '').replace(/'/g, "\\'")}', this)" style="background:none;border:none;cursor:pointer;padding:0.25rem 0.5rem;color:var(--gold);font-size:0.85rem;border-radius:9999px;transition:all 0.2s" title="Add to Shopping Bag">
                 <i class="fa-solid fa-bag-shopping"></i>
               </button>
             </div>
           </div>
         </div>
       </div>
-    `).join('');
+    `;
   }
 
-  // Initial load from URL
-  const urlParams = new URLSearchParams(window.location.search);
-  const initialCategory = normalizeCategory(urlParams.get('category') || '');
-  const initialState = urlParams.get('state') || '';
-  const initialQuery = urlParams.get('q') || '';
+  function renderPagination(currentPage, totalPages) {
+    if (!paginationControls) return;
+    if (!totalPages || totalPages <= 1) {
+      paginationControls.innerHTML = '';
+      paginationControls.classList.add('hidden');
+      return;
+    }
 
-  if (initialQuery) {
-    searchInput.value = initialQuery;
-  }
-
-  // Synchronize initial checkboxes
-  if (initialCategory) {
-    document.querySelectorAll('.filter-option input').forEach(input => {
-      const label = input.nextElementSibling.textContent.trim();
-      if (label.toLowerCase() === initialCategory.toLowerCase()) {
-        input.checked = true;
-        input.closest('.filter-option').classList.add('active');
-      } else {
-        input.checked = false;
-        input.closest('.filter-option').classList.remove('active');
+    const parts = [];
+    parts.push(`<button type="button" class="page-btn" data-page="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''}>Prev</button>`);
+    for (let i = 1; i <= totalPages; i++) {
+      if (i === 1 || i === totalPages || Math.abs(i - currentPage) <= 1) {
+        parts.push(`<button type="button" class="page-btn ${i === currentPage ? 'active' : ''}" data-page="${i}" aria-current="${i === currentPage ? 'page' : 'false'}">${i}</button>`);
+      } else if (parts[parts.length - 1] !== '<span class="page-meta">…</span>') {
+        parts.push('<span class="page-meta">…</span>');
       }
+    }
+    parts.push(`<button type="button" class="page-btn" data-page="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''}>Next</button>`);
+
+    paginationControls.innerHTML = parts.join('');
+    paginationControls.classList.remove('hidden');
+
+    paginationControls.querySelectorAll('button.page-btn[data-page]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextPage = Number(btn.getAttribute('data-page'));
+        if (!Number.isFinite(nextPage) || nextPage < 1 || nextPage > totalPages || nextPage === currentParams.page) {
+          return;
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        loadProducts({ page: nextPage }, { historyMode: 'push', resetPage: false });
+      });
     });
   }
 
-  loadProducts({ 
-    q: initialQuery,
-    state: initialState, 
-    category: initialCategory 
+  async function loadProducts(params = {}, navOptions = {}) {
+    const { historyMode = 'push', resetPage = false, restoreScroll = null, dedupe = false } = navOptions;
+
+    const merged = {
+      ...currentParams,
+      ...params
+    };
+    if (resetPage && params.page === undefined) {
+      merged.page = 1;
+    }
+
+    // Sanitize via shared state parser round-trip so URL, controls & API never drift
+    const nextQs = buildUrlSearchParams(merged).toString();
+    const nextKey = nextQs ? `?${nextQs}` : '';
+    const sanitized = parseSearchStateFromUrl(nextKey);
+    if (dedupe && lastRenderedQueryKey !== null && nextKey === lastRenderedQueryKey && productGrid.children.length > 0) {
+      applyStateToControls(sanitized);
+      return;
+    }
+    applyStateToControls(sanitized);
+    syncUrlHistory(sanitized, historyMode);
+
+    const requestId = ++latestRequestSeq;
+    if (activeAbortController) {
+      activeAbortController.abort();
+    }
+    const controller = new AbortController();
+    activeAbortController = controller;
+    let timedOut = false;
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 2500);
+
+    productGrid.innerHTML = '<div class="col-span-full py-20 text-center font-serif text-xl opacity-50">Curating masterpieces... 🏺</div>';
+    if (paginationControls) paginationControls.classList.add('hidden');
+    if (relatedSection) relatedSection.classList.add('hidden');
+    if (didYouMeanBanner) didYouMeanBanner.classList.add('hidden');
+
+    const applyRenderAndScroll = (products, isFallback, meta) => {
+      lastRenderedQueryKey = window.location.search || '';
+      renderProducts(products, isFallback, meta);
+      if (restoreScroll !== null && restoreScroll > 0) {
+        requestAnimationFrame(() => window.scrollTo(0, restoreScroll));
+      }
+    };
+
+    try {
+      const apiBase = window.GLOBAL_API_BASE || (window.location.origin && window.location.origin.startsWith('http') ? window.location.origin : 'http://localhost:5000');
+      const url = new URL(`${apiBase}/api/products`);
+      const apiParams = buildUrlSearchParams(currentParams);
+      apiParams.forEach((value, key) => url.searchParams.set(key, value));
+      url.searchParams.set('limit', String(SEARCH_PAGE_SIZE));
+      if (!url.searchParams.has('page')) {
+        url.searchParams.set('page', String(currentParams.page || 1));
+      }
+
+      const response = await fetch(url, { signal: controller.signal });
+      clearTimeout(timeoutId);
+      if (requestId !== latestRequestSeq) return;
+      if (!response.ok) throw new Error('API Offline');
+      const data = await response.json();
+      if (requestId !== latestRequestSeq) return;
+      applyRenderAndScroll(data.products || [], false, {
+        total: typeof data.total === 'number' ? data.total : (data.products || []).length,
+        page: data.page || currentParams.page || 1,
+        totalPages: data.totalPages || 1,
+        effectiveFilters: data.effectiveFilters || null,
+        relatedProducts: data.relatedProducts || [],
+        didYouMean: data.didYouMean || null,
+        originalQuery: data.originalQuery || currentParams.q || ''
+      });
+    } catch (error) {
+      clearTimeout(timeoutId);
+      // Cancelled by a newer search: never overwrite newer results or trigger offline fallback
+      if ((error && error.name === 'AbortError' && !timedOut) || requestId !== latestRequestSeq) {
+        return;
+      }
+      console.warn('Using local static catalog fallback...', error);
+
+      let catalog = fallbackProducts;
+      try {
+        const localRes = await fetch('backend/data/gi-database.json');
+        if (localRes.ok) {
+          catalog = await localRes.json();
+        }
+      } catch (e) {}
+
+      if (requestId !== latestRequestSeq) return;
+
+      if (typeof CatalogUtils.queryCatalogItems === 'function') {
+        const offlineResult = CatalogUtils.queryCatalogItems(catalog, {
+          ...currentParams,
+          limit: SEARCH_PAGE_SIZE
+        });
+        applyRenderAndScroll(offlineResult.products, true, {
+          total: offlineResult.total,
+          page: offlineResult.page,
+          totalPages: offlineResult.totalPages,
+          effectiveFilters: offlineResult.effectiveFilters,
+          relatedProducts: offlineResult.relatedProducts || [],
+          didYouMean: offlineResult.didYouMean || null,
+          originalQuery: offlineResult.originalQuery || currentParams.q || ''
+        });
+        return;
+      }
+
+      applyRenderAndScroll(catalog, true, { total: catalog.length, page: 1, totalPages: 1, relatedProducts: [] });
+    }
+  }
+
+  function renderProducts(products, isFallback = false, meta = {}) {
+    const effectiveFilters = meta.effectiveFilters || null;
+    const relatedProducts = Array.isArray(meta.relatedProducts) ? meta.relatedProducts : [];
+    const didYouMean = meta.didYouMean || null;
+    const total = typeof meta.total === 'number' ? meta.total : products.length;
+    const page = Number(meta.page) || currentParams.page || 1;
+    const totalPages = Number(meta.totalPages) || 1;
+
+    const conflictNoteHtml = (effectiveFilters && effectiveFilters.conflictNotice)
+      ? ` <span class="text-xs text-[#9A7209] ml-2">(${escapeHtml(effectiveFilters.conflictNotice)})</span>`
+      : '';
+
+    if (didYouMeanBanner) {
+      if (didYouMean) {
+        didYouMeanBanner.innerHTML = `Showing results near <em>"${escapeHtml(meta.originalQuery || currentParams.q)}"</em> — Did you mean: <button type="button" id="did-you-mean-btn" style="background:none;border:none;color:var(--gold);font-weight:600;text-decoration:underline;cursor:pointer;padding:0 0.25rem;">${escapeHtml(didYouMean)}</button>?`;
+        didYouMeanBanner.classList.remove('hidden');
+        const dymBtn = document.getElementById('did-you-mean-btn');
+        if (dymBtn) {
+          dymBtn.addEventListener('click', () => {
+            searchInput.value = didYouMean;
+            loadProducts({ q: didYouMean }, { historyMode: 'push', resetPage: true });
+          });
+        }
+      } else {
+        didYouMeanBanner.innerHTML = '';
+        didYouMeanBanner.classList.add('hidden');
+      }
+    }
+
+    if (products.length === 0) {
+      const emptyMsg = relatedProducts.length > 0
+        ? 'No exact matches found for your search. Explore related handcrafted pieces below. 🏺'
+        : 'No crafts matched your search or filters. Try broadening your budget or clearing filters. 🏺';
+      productGrid.innerHTML = `<div class="col-span-full py-20 text-center font-serif text-xl opacity-50">${emptyMsg}</div>`;
+      resultsCount.innerHTML = `Showing <strong>0</strong> results${currentParams.q ? ` matching <em>"${escapeHtml(currentParams.q)}"</em>` : ''}${isFallback ? ' <span class="text-xs opacity-40 ml-2">(Offline Archive)</span>' : ''}${conflictNoteHtml}`;
+      renderPagination(1, 1);
+    } else {
+      const statusParts = [];
+      if (currentParams.state) statusParts.push(`from <em>${escapeHtml(currentParams.state)}</em>`);
+      if (currentParams.region) statusParts.push(`in <em>${escapeHtml(currentParams.region)}</em>`);
+      if (currentParams.category) statusParts.push(`in <em>${escapeHtml(currentParams.category)}</em>`);
+      if (currentParams.cert) statusParts.push(`(${escapeHtml(currentParams.cert)})`);
+      if (currentParams.maxPrice) statusParts.push(`up to <em>₹${Number(currentParams.maxPrice).toLocaleString('en-IN')}</em>`);
+      if (currentParams.q) statusParts.push(`matching <em>"${escapeHtml(currentParams.q)}"</em>`);
+
+      let statusText;
+      if (totalPages > 1) {
+        const startIdx = ((page - 1) * SEARCH_PAGE_SIZE) + 1;
+        const endIdx = startIdx + products.length - 1;
+        statusText = `Showing <strong>${startIdx}–${endIdx}</strong> of <strong>${total}</strong> masterpieces`;
+      } else {
+        const noun = total === 1 ? 'masterpiece' : 'masterpieces';
+        statusText = `Showing <strong>${total}</strong> ${noun}`;
+      }
+      if (statusParts.length > 0) statusText += ' ' + statusParts.join(' ');
+      if (totalPages > 1) statusText += ` <span class="text-xs opacity-60">(Page ${page} of ${totalPages})</span>`;
+      if (isFallback) statusText += ' <span class="text-xs opacity-40 ml-2">(Offline Archive)</span>';
+      statusText += conflictNoteHtml;
+      resultsCount.innerHTML = statusText;
+
+      productGrid.innerHTML = products.map(renderProductCardHtml).join('');
+      renderPagination(page, totalPages);
+    }
+
+    if (relatedSection && relatedGrid) {
+      if (relatedProducts.length > 0) {
+        relatedGrid.innerHTML = relatedProducts.map(renderProductCardHtml).join('');
+        relatedSection.classList.remove('hidden');
+      } else {
+        relatedGrid.innerHTML = '';
+        relatedSection.classList.add('hidden');
+      }
+    }
+  }
+
+  // Initial load from URL (single source of truth)
+  const initialState = parseSearchStateFromUrl(window.location.search);
+  const initialSavedScroll = readSavedScroll(window.location.search);
+  applyStateToControls(initialState);
+  loadProducts(initialState, {
+    historyMode: 'replace',
+    resetPage: false,
+    restoreScroll: initialSavedScroll
   });
 
-  // Search input with debounce
-  let debounceTimer;
+  // History Back/Forward navigation
+  window.addEventListener('popstate', () => {
+    clearTimeout(debounceTimer);
+    const restoredState = parseSearchStateFromUrl(window.location.search);
+    const savedScroll = readSavedScroll(window.location.search);
+    loadProducts(restoredState, {
+      historyMode: 'none',
+      resetPage: false,
+      restoreScroll: savedScroll
+    });
+  });
+
+  // Back-forward cache (bfcache) & form-autofill divergence recovery
+  window.addEventListener('pageshow', (event) => {
+    const urlState = parseSearchStateFromUrl(window.location.search);
+    const savedScroll = readSavedScroll(window.location.search);
+    const currentKey = window.location.search || '';
+    const needsSync = event.persisted
+      || lastRenderedQueryKey !== currentKey
+      || (searchInput && searchInput.value !== urlState.q)
+      || currentParams.minPrice !== urlState.minPrice
+      || currentParams.maxPrice !== urlState.maxPrice
+      || currentParams.sort !== urlState.sort;
+
+    if (needsSync) {
+      applyStateToControls(urlState);
+      if (lastRenderedQueryKey !== currentKey || productGrid.children.length === 0) {
+        loadProducts(urlState, {
+          historyMode: 'none',
+          resetPage: false,
+          restoreScroll: savedScroll
+        });
+      } else if (savedScroll !== null && savedScroll > 0) {
+        requestAnimationFrame(() => window.scrollTo(0, savedScroll));
+      }
+    }
+  });
+
+  // Passive scroll snapshot for Back restoration
+  let scrollSaveTimer;
+  window.addEventListener('scroll', () => {
+    clearTimeout(scrollSaveTimer);
+    scrollSaveTimer = setTimeout(saveCurrentScroll, 150);
+  }, { passive: true });
+  window.addEventListener('pagehide', saveCurrentScroll);
+
+  // Committed Search Button & Enter Key (pushes one history entry, resets page)
+  const searchBtn = document.getElementById('search-btn');
+  if (searchBtn) {
+    searchBtn.addEventListener('click', () => {
+      clearTimeout(debounceTimer);
+      loadProducts({ q: searchInput.value.trim() }, { historyMode: 'push', resetPage: true });
+    });
+  }
+  searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      clearTimeout(debounceTimer);
+      loadProducts({ q: e.target.value.trim() }, { historyMode: 'push', resetPage: true });
+    }
+  });
+
+  // Sort cycling (preserves filters, pushes history, resets to page 1)
+  if (sortBtn) {
+    sortBtn.addEventListener('click', () => {
+      sortIndex = (sortIndex + 1) % SORT_OPTIONS.length;
+      const chosen = SORT_OPTIONS[sortIndex];
+      loadProducts({ sort: chosen.key }, { historyMode: 'push', resetPage: true });
+    });
+  }
+
+  // Live typing debounce uses replaceState so individual keystrokes do not clutter history
   searchInput.addEventListener('input', (e) => {
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => { loadProducts({ q: e.target.value }); }, 500);
+    debounceTimer = setTimeout(() => {
+      loadProducts({ q: e.target.value.trim() }, { historyMode: 'replace', resetPage: true, dedupe: true });
+    }, 450);
   });
 
-  // Trending pills
+  // Trending collection pills (only search pills with href="#", preserve dedicated state links)
   document.querySelectorAll('.pill').forEach(pill => {
-    pill.addEventListener('click', (e) => {
-      e.preventDefault();
-      const term = pill.textContent;
-      searchInput.value = term;
-      loadProducts({ q: term });
+    const href = pill.getAttribute('href') || '#';
+    if (href === '#') {
+      pill.addEventListener('click', (e) => {
+        e.preventDefault();
+        clearTimeout(debounceTimer);
+        const term = pill.textContent.trim();
+        searchInput.value = term;
+        loadProducts({ q: term, state: '', category: '', region: '', cert: '' }, { historyMode: 'push', resetPage: true });
+      });
+    }
+  });
+
+  // Category filters (independent from certification filters)
+  categoryCheckboxes.forEach(input => {
+    input.addEventListener('change', (e) => {
+      categoryCheckboxes.forEach(i => {
+        if (i !== e.target) {
+          i.checked = false;
+          const opt = i.closest('.filter-option');
+          if (opt) opt.classList.remove('active');
+        }
+      });
+      const label = e.target.nextElementSibling ? e.target.nextElementSibling.textContent.trim() : '';
+      const opt = e.target.closest('.filter-option');
+      if (opt) opt.classList.toggle('active', e.target.checked);
+      loadProducts({ category: e.target.checked ? label : '' }, { historyMode: 'push', resetPage: true });
     });
   });
 
-  // Category filters (Checkboxes)
-  document.querySelectorAll('.filter-option input').forEach(input => {
+  // Functional Certification filters
+  certCheckboxes.forEach(input => {
     input.addEventListener('change', (e) => {
-      document.querySelectorAll('.filter-option input').forEach(i => {
+      certCheckboxes.forEach(i => {
         if (i !== e.target) {
           i.checked = false;
-          i.closest('.filter-option').classList.remove('active');
+          const opt = i.closest('.filter-option');
+          if (opt) opt.classList.remove('active');
         }
       });
-      const label = e.target.nextElementSibling.textContent.trim();
-      if (e.target.checked) {
-        e.target.closest('.filter-option').classList.add('active');
-      } else {
-        e.target.closest('.filter-option').classList.remove('active');
-      }
-      loadProducts({ category: e.target.checked ? label : '' });
+      const label = e.target.nextElementSibling ? e.target.nextElementSibling.textContent.trim() : '';
+      const opt = e.target.closest('.filter-option');
+      if (opt) opt.classList.toggle('active', e.target.checked);
+      loadProducts({ cert: e.target.checked ? label : '' }, { historyMode: 'push', resetPage: true });
     });
   });
 
   // Region filter
   regionSelect.addEventListener('change', (e) => {
     const region = e.target.value === 'All Regions' ? '' : e.target.value;
-    loadProducts({ region });
+    loadProducts({ region }, { historyMode: 'push', resetPage: true });
   });
 
-  // Price Range
+  // Price Range (change or Enter submits cleanly and pushes one history entry)
   const updatePrice = () => {
-    loadProducts({ 
-      minPrice: minPriceInput.value, 
-      maxPrice: maxPriceInput.value 
-    });
+    loadProducts({
+      minPrice: minPriceInput.value.trim(),
+      maxPrice: maxPriceInput.value.trim()
+    }, { historyMode: 'push', resetPage: true, dedupe: true });
   };
   minPriceInput.addEventListener('change', updatePrice);
   maxPriceInput.addEventListener('change', updatePrice);
+  [minPriceInput, maxPriceInput].forEach(inp => {
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        updatePrice();
+      }
+    });
+  });
 
-  // Clear Filters Logic
+  // Clear All Filters (resets URL, controls, page, and results)
   const clearFiltersBtn = document.getElementById('clear-filters');
   clearFiltersBtn.addEventListener('click', () => {
-    document.querySelectorAll('.filter-option input').forEach(i => {
-      i.checked = false;
-      i.closest('.filter-option').classList.remove('active');
-    });
-    regionSelect.value = 'All Regions';
-    minPriceInput.value = '';
-    maxPriceInput.value = '';
-    searchInput.value = '';
-    currentParams = { q: '', state: '', category: '', region: '', minPrice: '', maxPrice: '', sort: 'newest' };
-    if (history.pushState) {
-        const newurl = window.location.protocol + "//" + window.location.host + window.location.pathname;
-        window.history.pushState({path:newurl},'',newurl);
-    }
-    loadProducts();
+    clearTimeout(debounceTimer);
+    const resetState = {
+      q: '',
+      state: '',
+      category: '',
+      region: '',
+      cert: '',
+      minPrice: '',
+      maxPrice: '',
+      sort: 'relevance',
+      page: 1
+    };
+    loadProducts(resetState, { historyMode: 'push', resetPage: true });
   });
 
   window.quickAddCraft = function(id, name, price, state, imageUrl, craft, btn) {
@@ -934,7 +1383,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   <script src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js">
   </script>
   <script>
-   const lenis = new Lenis({ duration: 1.2, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) }); function raf(time) { lenis.raf(time); requestAnimationFrame(raf); } requestAnimationFrame(raf);
+   if (typeof Lenis === 'function') { const lenis = new Lenis({ duration: 1.2, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) }); function raf(time) { lenis.raf(time); requestAnimationFrame(raf); } requestAnimationFrame(raf); }
   </script>
   <script>
    /* Preloader Logic */

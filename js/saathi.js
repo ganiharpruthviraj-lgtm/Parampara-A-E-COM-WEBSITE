@@ -42,23 +42,29 @@
     const stateParam = urlParams.get('state');
     const idParam = urlParams.get('id');
 
+    let detectedId = idParam || null;
     let detectedCraft = 'Indian Heritage Masterpieces';
     let detectedState = stateParam || 'All India';
-    let detectedArtisan = 'Master Heritage Guild';
-    let detectedPrice = 14500;
-    let detectedGi = 'GI Certified';
+    let detectedArtisan = '';
+    let detectedPrice = null;
+    let detectedGi = 'GI Verification Available';
 
-    // Page-specific detection
-    if (url.includes('product-jaipur-pottery.html') || stateParam === 'Rajasthan' || idParam === 'fallback-3') {
-      detectedCraft = 'Jaipur Blue Pottery';
+    if (url.includes('product-jaipur-pottery.html')) {
+      detectedId = '60a8f48pottery';
+      detectedCraft = 'Jaipur Blue Pottery Masterpiece Vase';
       detectedState = 'Rajasthan';
       detectedArtisan = 'Shri Gopal Saini';
-      detectedPrice = 24800;
+      detectedPrice = 24500;
       detectedGi = 'GI-34 (Class 21)';
     } else if (url.includes('masterpiece.html')) {
       const h1 = document.getElementById('dynamic-title') || document.querySelector('h1');
       if (h1 && h1.textContent.trim()) {
         detectedCraft = h1.textContent.replace(/\s+/g, ' ').trim();
+      }
+      const priceEl = document.getElementById('dynamic-price');
+      if (priceEl) {
+        const parsed = Number(priceEl.textContent.replace(/[^\d.]/g, ''));
+        if (Number.isFinite(parsed) && parsed > 0) detectedPrice = parsed;
       }
       const artisanEl = document.getElementById('artisan-name');
       if (artisanEl && artisanEl.textContent.trim() && artisanEl.textContent !== '--') {
@@ -68,11 +74,12 @@
       detectedCraft = 'Master Artisan Lineages';
       detectedState = 'National Craft Clusters';
     } else if (url.includes('states.html')) {
-      detectedCraft = '28 Regional Craft Traditions';
+      detectedCraft = '30 Regional Craft Traditions';
       detectedState = 'Pan-India';
     }
 
     return {
+      productId: detectedId,
       craft: detectedCraft,
       state: detectedState,
       artisan: detectedArtisan,
@@ -155,6 +162,7 @@
   // Session state
   let isDrawerOpen = false;
   let pageContext = {};
+  const saathiSessionId = 'widget-' + Math.random().toString(36).slice(2, 10);
 
   function initSaathiSession() {
     pageContext = detectPageContext();
@@ -206,13 +214,17 @@
     addDrawerMessage('user', message);
 
     // Call API or Fallback
+    const apiBase = window.GLOBAL_API_BASE || window.location.origin;
     try {
-      const res = await fetch(`${window.location.origin}/api/saathi/chat`, {
+      const res = await fetch(`${apiBase}/api/saathi/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: message,
+          productId: pageContext.productId || undefined,
+          sessionId: saathiSessionId,
           context: {
+            productId: pageContext.productId || undefined,
             state: pageContext.state,
             craft: pageContext.craft,
             artisan: pageContext.artisan,
@@ -224,11 +236,11 @@
       if (data.success) {
         addDrawerMessage('saathi', data.response, data.chips);
       } else {
-        throw new Error('API failed');
+        throw new Error(data.message || 'API failed');
       }
     } catch (err) {
-      // Local Grounded Fallback
-      addDrawerMessage('saathi', `Under Parampara's direct fair-trade model, **70% of every purchase** is transferred directly to **${pageContext.artisan}**'s cluster account. This authentic piece is verified under **${pageContext.gi}** and requires weeks of manual craftsmanship with zero synthetic shortcuts.`);
+      const est = pageContext.price ? ` (illustrative 70% share estimate: ₹${Math.round(pageContext.price * 0.7).toLocaleString('en-IN')}, not a verified transfer)` : '';
+      addDrawerMessage('saathi', `Unable to reach the Saathi service right now. Currently viewing **${pageContext.craft}** (${pageContext.state})${est}. Please retry when online.`);
     }
   };
 

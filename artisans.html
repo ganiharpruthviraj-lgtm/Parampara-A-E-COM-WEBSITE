@@ -41,7 +41,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   <meta content="assets/parampara_logo_crest.webp" name="twitter:image"/>
   
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="css/tailwind.css" rel="stylesheet"/>
   
   <!-- Fonts & Icons -->
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -52,6 +52,9 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   <!-- Stylesheets -->
   <link href="css/artisans.css" rel="stylesheet"/>
   <link href="css/widget.css" rel="stylesheet"/>
+  <style id="step10-responsive-guard">
+    html, body { overflow-x: hidden; max-width: 100%; }
+  </style>
  </head>
  <body class="bg-[#FBF9F4] text-[#1A1A1A] antialiased">
   
@@ -117,7 +120,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     <!-- Trust Seal Ribbon -->
     <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold tracking-wider uppercase mb-6 shadow-sm">
      <i class="fa-solid fa-certificate text-amber-400"></i>
-     <span>Sovereign Artisan Guild · 28 Indian States &amp; UTs</span>
+     <span>Curated Artisan Guild · 29 Represented Regions (30 Directory Regions)</span>
     </div>
 
     <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold font-serif leading-tight mb-6 tracking-tight text-white">
@@ -134,7 +137,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     <!-- Hero CTA Suite -->
     <div class="flex flex-wrap justify-center items-center gap-4">
      <a href="#artisan-directory" class="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#B8860B] text-[#1A1715] font-bold text-sm shadow-xl hover:shadow-2xl hover:brightness-110 hover:-translate-y-0.5 transition-all">
-      <i class="fa-solid fa-users-viewfinder"></i> Explore 28-State Directory
+      <i class="fa-solid fa-users-viewfinder"></i> Explore 30-Region Directory
      </a>
      <a href="artisan-dashboard.html" class="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold text-sm backdrop-blur-sm transition-all">
       <i class="fa-solid fa-gauge-high text-amber-400"></i> Master Artisan Guild Portal
@@ -150,20 +153,20 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   <section class="bg-gradient-to-r from-[#9A7008] via-[#B8860B] to-[#785600] text-white shadow-inner border-y border-yellow-600/40">
    <div class="max-w-6xl mx-auto px-6 py-8 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
     <div class="p-2">
-     <p class="text-3xl sm:text-4xl font-extrabold tracking-tight" id="stat-states-count">28</p>
-     <p class="text-xs sm:text-sm mt-1 text-amber-100 font-medium uppercase tracking-wider">States &amp; UTs Represented</p>
+     <p class="text-3xl sm:text-4xl font-extrabold tracking-tight" id="stat-states-count">30</p>
+     <p class="text-xs sm:text-sm mt-1 text-amber-100 font-medium uppercase tracking-wider">Regions (28 States · 2 UTs)</p>
     </div>
     <div class="p-2">
-     <p class="text-3xl sm:text-4xl font-extrabold tracking-tight" id="stat-artisans-count">1,250+</p>
-     <p class="text-xs sm:text-sm mt-1 text-amber-100 font-medium uppercase tracking-wider">Verified Master Artisans</p>
+     <p class="text-3xl sm:text-4xl font-extrabold tracking-tight" id="stat-artisans-count">58</p>
+     <p class="text-xs sm:text-sm mt-1 text-amber-100 font-medium uppercase tracking-wider">Curated Artisan Profiles</p>
     </div>
     <div class="p-2">
-     <p class="text-3xl sm:text-4xl font-extrabold tracking-tight">100%</p>
-     <p class="text-xs sm:text-sm mt-1 text-amber-100 font-medium uppercase tracking-wider">Certified GI Provenance</p>
+     <p class="text-3xl sm:text-4xl font-extrabold tracking-tight">95</p>
+     <p class="text-xs sm:text-sm mt-1 text-amber-100 font-medium uppercase tracking-wider">Curated GI Craft Entries</p>
     </div>
     <div class="p-2">
      <p class="text-3xl sm:text-4xl font-extrabold tracking-tight">70%</p>
-     <p class="text-xs sm:text-sm mt-1 text-amber-100 font-medium uppercase tracking-wider">Direct Guild Remuneration</p>
+     <p class="text-xs sm:text-sm mt-1 text-amber-100 font-medium uppercase tracking-wider">Illustrative Pre-Discount Share</p>
     </div>
    </div>
   </section>
@@ -177,7 +180,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
      <p class="text-stone-500 text-sm mt-1">Honoring living legends who preserved India's intangible heritage across generations</p>
     </div>
     <a href="#artisan-directory" class="text-xs font-bold text-[#B8860B] hover:text-[#800000] uppercase tracking-wider flex items-center gap-1.5 transition-colors">
-     <span>View All 28 States Below</span>
+     <span>View All 30 Regions Below</span>
      <i class="fa-solid fa-arrow-down text-xs"></i>
     </a>
    </div>
@@ -277,7 +280,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
    <div class="text-center max-w-3xl mx-auto mb-10">
     <span class="text-xs font-bold tracking-[0.25em] text-[#B8860B] uppercase">National Registry</span>
     <h2 class="text-3xl sm:text-4xl font-extrabold font-serif text-gray-900 mt-2 mb-3">
-     Verified Artisans Across All 28 Indian States
+     Curated Artisans Across 29 Indian Regions
     </h2>
     <p class="text-stone-600 text-sm">
      Search by master name, state, craft technique, or GI registration number. Filter by geographical regions or craft specializations.
@@ -315,7 +318,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
         id="state-select-filter"
         class="w-full pl-10 pr-8 py-3.5 bg-stone-50 border border-stone-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-[#B8860B] focus:bg-white transition-all appearance-none text-gray-800 font-medium cursor-pointer"
       >
-        <option value="All">All 28 States &amp; UTs</option>
+        <option value="All">All 30 Regions (28 States · 2 UTs)</option>
       </select>
       <i class="fa-solid fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none text-xs"></i>
      </div>
@@ -325,7 +328,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" id="region-filters">
      <span class="text-xs font-bold uppercase tracking-wider text-stone-400 shrink-0 mr-1">Region:</span>
      <button data-region="All" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#B8860B] text-white shadow transition-all shrink-0">
-      All India (28 States)
+      All India (30 Regions)
      </button>
      <button data-region="North" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-stone-200 text-stone-700 hover:border-[#B8860B] transition-all shrink-0">
       North India
@@ -574,7 +577,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     </p>
     <div class="flex justify-center gap-6 text-sm text-gray-500">
      <a class="hover:text-[#B8860B] transition-colors" href="about.html">About Us</a>
-     <a class="hover:text-[#B8860B] transition-colors" href="states.html">All 28 States</a>
+     <a class="hover:text-[#B8860B] transition-colors" href="states.html">All 30 Regions</a>
      <a class="hover:text-[#B8860B] transition-colors" href="artisans.html">Our Artisans</a>
      <a class="hover:text-[#B8860B] transition-colors" href="verify-payment.html">Verify Provenance</a>
      <a class="hover:text-[#B8860B] transition-colors" href="artisan-dashboard.html">Artisan Portal</a>
@@ -585,9 +588,11 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   <!-- Lenis Smooth Scrolling -->
   <script src="https://unpkg.com/lenis@1.1.20/dist/lenis.min.js"></script>
   <script>
-   const lenis = new Lenis({ duration: 1.2, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
-   function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
-   requestAnimationFrame(raf);
+   if (typeof Lenis === 'function') {
+     const lenis = new Lenis({ duration: 1.2, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+     function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+     requestAnimationFrame(raf);
+   }
   </script>
 
   <!-- Preloader & Reveal Script -->
