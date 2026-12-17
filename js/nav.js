@@ -44,26 +44,37 @@ document.addEventListener('DOMContentLoaded', () => {
         const svg = toggleBtn.querySelector('svg');
         const path = svg ? svg.querySelector('path') : null;
 
-        toggleBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const isHidden = menu.classList.contains('hidden');
-
-            if (isHidden) {
+        const setMenuOpen = (open) => {
+            if (open) {
                 menu.classList.remove('hidden');
                 if (path) path.setAttribute('d', xPath);
+                toggleBtn.setAttribute('aria-expanded', 'true');
             } else {
                 menu.classList.add('hidden');
                 if (path) path.setAttribute('d', barsPath);
+                toggleBtn.setAttribute('aria-expanded', 'false');
             }
+        };
+
+        toggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setMenuOpen(menu.classList.contains('hidden'));
         });
 
         // Close menu when clicking outside
         document.addEventListener('click', (e) => {
             if (!menu.contains(e.target) && !toggleBtn.contains(e.target)) {
                 if (!menu.classList.contains('hidden')) {
-                    menu.classList.add('hidden');
-                    if (path) path.setAttribute('d', barsPath);
+                    setMenuOpen(false);
                 }
+            }
+        });
+
+        // Close menu on Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !menu.classList.contains('hidden')) {
+                setMenuOpen(false);
+                toggleBtn.focus();
             }
         });
 
@@ -71,50 +82,37 @@ document.addEventListener('DOMContentLoaded', () => {
         const menuLinks = menu.querySelectorAll('a');
         menuLinks.forEach(link => {
             link.addEventListener('click', () => {
-                menu.classList.add('hidden');
-                if (path) path.setAttribute('d', barsPath);
+                setMenuOpen(false);
             });
         });
     }
 
-    // 3. Interactive Ripple & Tap Feedback for All Buttons
-    function initButtonInteractions() {
-        const interactiveSelectors = 'button:not(.pm-launcher):not([id^="pm-"]), a[role="button"]:not(.pm-launcher), .btn, .btn-submit, .region-btn, a[class*="px-"][class*="py-"], .explore-btn, [class*="btn-"]:not(.pm-launcher)';
-        const elements = document.querySelectorAll(interactiveSelectors);
+    // 3. Delegated Interactive Ripple & Tap Feedback (zero MutationObserver / DOM-scan overhead)
+    const interactiveSelectors = 'button:not(.pm-launcher):not([id^="pm-"]), a[role="button"]:not(.pm-launcher):not(.skip-link), .btn, .btn-submit, .region-btn, a[class*="px-"][class*="py-"]:not(.skip-link), .explore-btn, [class*="btn-"]:not(.pm-launcher)';
+    document.addEventListener('pointerdown', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest(interactiveSelectors) : null;
+        if (!btn || btn.closest('#pm-root') || btn.classList.contains('pm-launcher') || btn.id === 'pm-fab') return;
+        btn.classList.add('btn-ripple');
 
-        elements.forEach(btn => {
-            if (btn.closest('#pm-root') || btn.classList.contains('pm-launcher') || btn.id === 'pm-fab') return;
-            if (btn.dataset.rippleAttached) return;
-            btn.dataset.rippleAttached = 'true';
-            btn.classList.add('btn-ripple');
+        const rect = btn.getBoundingClientRect();
+        const circle = document.createElement('span');
+        const diameter = Math.max(rect.width, rect.height);
+        const radius = diameter / 2;
 
-            btn.addEventListener('pointerdown', function (e) {
-                const rect = this.getBoundingClientRect();
-                const circle = document.createElement('span');
-                const diameter = Math.max(rect.width, rect.height);
-                const radius = diameter / 2;
+        circle.style.width = circle.style.height = `${diameter}px`;
+        circle.style.left = `${(e.clientX || (rect.left + rect.width / 2)) - rect.left - radius}px`;
+        circle.style.top = `${(e.clientY || (rect.top + rect.height / 2)) - rect.top - radius}px`;
+        circle.classList.add('ripple-circle');
 
-                circle.style.width = circle.style.height = `${diameter}px`;
-                circle.style.left = `${(e.clientX || (rect.left + rect.width / 2)) - rect.left - radius}px`;
-                circle.style.top = `${(e.clientY || (rect.top + rect.height / 2)) - rect.top - radius}px`;
-                circle.classList.add('ripple-circle');
+        const existingRipple = btn.querySelector('.ripple-circle');
+        if (existingRipple) existingRipple.remove();
 
-                const existingRipple = this.querySelector('.ripple-circle');
-                if (existingRipple) existingRipple.remove();
+        btn.appendChild(circle);
 
-                this.appendChild(circle);
-
-                setTimeout(() => {
-                    if (circle && circle.parentNode) circle.remove();
-                }, 600);
-            });
-        });
-    }
-
-    initButtonInteractions();
-    // Re-run for dynamic items inserted later
-    const observer = new MutationObserver(() => initButtonInteractions());
-    observer.observe(document.body, { childList: true, subtree: true });
+        setTimeout(() => {
+            if (circle && circle.parentNode) circle.remove();
+        }, 600);
+    }, { passive: true });
 
     // 4. Active Link Highlighting
     const currentPath = window.location.pathname.split('/').pop() || 'index.html';

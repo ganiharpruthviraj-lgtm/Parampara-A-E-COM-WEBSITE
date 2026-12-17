@@ -3,12 +3,10 @@ module.exports = {
   darkMode: 'class',
   content: [
     './*.html',
+    '!./PARAMPARA_Tracker.html',
     './js/**/*.js'
   ],
   safelist: [
-    {
-      pattern: /^(bg|text|border)-(emerald|amber|red|green|sky|stone|gray|blue|purple|teal|pink|indigo|rose|yellow|cyan|slate|fuchsia|violet|lime|orange)-(50|100|200|300|400|500|600|700|800|900|950)$/
-    },
     'hidden',
     'flex',
     'inline-flex',

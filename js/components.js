@@ -49,34 +49,34 @@
   // ─── NAV TEMPLATE ────────────────────────────────────────────────────────────
   const navHTML = /* html */`
 <header class="code-section" id="global-header">
-  <nav class="bg-[var(--light-background-color)] border-b border-[var(--light-border-color)] sticky top-0 z-50">
+  <nav aria-label="Primary navigation" class="bg-[var(--light-background-color)] border-b border-[var(--light-border-color)] sticky top-0 z-50">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex justify-between items-center h-20">
         <!-- Logo -->
-        <a class="flex items-center" href="index.html">
-          <img alt="Parampara Logo" class="h-12 w-auto object-contain" src="assets/parampara_logo.webp" onerror="this.src='assets/parampara_logo.png'" loading="lazy"/>
+        <a class="flex items-center" href="index.html" aria-label="Parampara Home">
+          <img alt="Parampara Logo" class="h-12 w-auto object-contain" src="assets/parampara_logo_nav.webp" width="211" height="48" decoding="async" onerror="this.src='assets/parampara_logo.webp'"/>
         </a>
         <!-- Desktop Navigation -->
         <div class="hidden lg:flex items-center space-x-8" id="nav-desktop-links">
           ${NAV_LINKS.map(l => makeLink(l.href, l.label)).join('\n          ')}
           <a href="search.html" class="bg-[var(--primary-color)] text-[var(--primary-button-text-color)] px-6 py-3 rounded-[var(--button-rounded-radius)] font-semibold hover:bg-[var(--primary-button-hover-bg-color)] transition-all duration-200 shadow-md hover:shadow-lg flex items-center gap-2">
-            <i class="fa-solid fa-magnifying-glass text-sm"></i>
+            <i aria-hidden="true" class="fa-solid fa-magnifying-glass text-sm"></i>
             Search
           </a>
           <!-- Shopping Bag Link -->
-          <a href="cart.html" class="relative text-[var(--dark-text-color)] hover:text-[var(--primary-color)] p-2.5 rounded-full hover:bg-black/5 transition-colors flex items-center justify-center" title="Shopping Bag" id="nav-cart-link">
-            <i class="fa-solid fa-bag-shopping text-lg"></i>
-            <span id="nav-cart-badge" class="hidden absolute -top-0.5 -right-0.5 bg-[#B8860B] text-white text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1 shadow">0</span>
+          <a href="cart.html" class="relative text-[var(--dark-text-color)] hover:text-[var(--primary-color)] p-2.5 rounded-full hover:bg-black/5 transition-colors flex items-center justify-center" title="Shopping Bag" aria-label="Shopping Bag" id="nav-cart-link">
+            <i aria-hidden="true" class="fa-solid fa-bag-shopping text-lg"></i>
+            <span id="nav-cart-badge" class="hidden absolute -top-0.5 -right-0.5 bg-[#8A6200] text-white text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1 shadow">0</span>
           </a>
           <!-- Login / Sign Up Collector Portal Button (Replaced Mitra AI in navbar) -->
           <a href="login.html" id="nav-signin-btn" class="nav-signin-btn flex items-center gap-2 px-4 py-2 rounded-full border border-[var(--primary-color)] text-[var(--primary-color)] hover:bg-[var(--primary-color)] hover:text-white font-semibold text-sm transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer group" title="Sign In or Sign Up — Collector Portal">
-            <i class="fa-regular fa-circle-user text-base group-hover:scale-110 transition-transform"></i>
+            <i aria-hidden="true" class="fa-regular fa-circle-user text-base group-hover:scale-110 transition-transform"></i>
             <span>Sign In / Sign Up</span>
           </a>
         </div>
         <!-- Mobile Menu Toggle -->
-        <button class="lg:hidden p-2 rounded-md text-[var(--dark-text-color)] hover:bg-[var(--medium-background-color)] transition-colors" data-landingsite-mobile-menu-toggle="" id="mobile-menu-toggle">
-          <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 24 24">
+        <button type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-menu" class="lg:hidden p-2 rounded-md text-[var(--dark-text-color)] hover:bg-[var(--medium-background-color)] transition-colors" data-landingsite-mobile-menu-toggle="" id="mobile-menu-toggle">
+          <svg aria-hidden="true" class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
           </svg>
         </button>
@@ -87,27 +87,27 @@
           ${NAV_LINKS.map(l => makeLink(l.href, l.label, 'py-2')).join('\n          ')}
           <a href="cart.html" class="flex items-center justify-between text-[var(--dark-text-color)] hover:text-[var(--primary-color)] font-medium py-2 transition-colors">
             <span class="flex items-center gap-2">
-              <i class="fa-solid fa-bag-shopping text-sm text-[#B8860B]"></i>
+              <i aria-hidden="true" class="fa-solid fa-bag-shopping text-sm text-[var(--primary-color)]"></i>
               Shopping Bag
             </span>
-            <span id="nav-cart-badge-mobile" class="bg-[#B8860B] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
+            <span id="nav-cart-badge-mobile" class="bg-[#8A6200] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
           </a>
           <a href="profile.html" class="flex items-center justify-between text-[var(--dark-text-color)] hover:text-[var(--primary-color)] font-medium py-2 transition-colors" id="mobile-nav-profile-link" style="display:none">
             <span class="flex items-center gap-2">
-              <i class="fa-regular fa-circle-user text-base text-[var(--primary-color)]"></i>
+              <i aria-hidden="true" class="fa-regular fa-circle-user text-base text-[var(--primary-color)]"></i>
               <span>My Profile</span>
             </span>
-            <i class="fa-solid fa-arrow-right text-xs text-[var(--primary-color)]"></i>
+            <i aria-hidden="true" class="fa-solid fa-arrow-right text-xs text-[var(--primary-color)]"></i>
           </a>
           <a href="login.html" id="mobile-nav-signin-btn" class="flex items-center justify-between text-[var(--dark-text-color)] hover:text-[var(--primary-color)] font-medium py-2 transition-colors w-full text-left cursor-pointer">
             <span class="flex items-center gap-2">
-              <i class="fa-regular fa-circle-user text-base text-[var(--primary-color)]"></i>
+              <i aria-hidden="true" class="fa-regular fa-circle-user text-base text-[var(--primary-color)]"></i>
               <span>Sign In / Sign Up</span>
             </span>
-            <i class="fa-solid fa-arrow-right text-xs text-[var(--primary-color)]"></i>
+            <i aria-hidden="true" class="fa-solid fa-arrow-right text-xs text-[var(--primary-color)]"></i>
           </a>
           <a href="search.html" class="bg-[var(--primary-color)] text-[var(--primary-button-text-color)] px-6 py-3 rounded-[var(--button-rounded-radius)] font-semibold text-center hover:bg-[var(--primary-button-hover-bg-color)] transition-all flex items-center justify-center gap-2">
-            <i class="fa-solid fa-magnifying-glass text-sm"></i>
+            <i aria-hidden="true" class="fa-solid fa-magnifying-glass text-sm"></i>
             Search
           </a>
         </div>
@@ -120,66 +120,77 @@
   const footerHTML = /* html */`
 <footer class="bg-[#1A1A1A] text-white py-12 text-center border-t border-white/10" id="global-footer">
   <div class="max-w-7xl mx-auto px-4">
-    <a href="index.html" class="inline-block mb-6">
-      <img alt="Parampara" class="h-10 w-auto mx-auto object-contain brightness-0 invert opacity-90 hover:opacity-100 transition-opacity" src="assets/parampara_logo.webp" onerror="this.src='assets/parampara_logo.png'" loading="lazy"/>
+    <a href="index.html" class="inline-block mb-6" aria-label="Parampara Home">
+      <img alt="Parampara" class="h-10 w-auto mx-auto object-contain brightness-0 invert opacity-90 hover:opacity-100 transition-opacity" src="assets/parampara_logo_nav.webp" width="176" height="40" decoding="async" onerror="this.src='assets/parampara_logo.webp'" loading="lazy"/>
     </a>
-    <p class="text-gray-400 text-sm mb-4">© 2026 Parampara. Preserving India's Craft Heritage.</p>
-    <div class="flex justify-center flex-wrap gap-6 text-sm text-gray-500">
-      <a class="hover:text-[var(--primary-color)] transition-colors" href="about.html">About Us</a>
-      <a class="hover:text-[var(--primary-color)] transition-colors" href="states.html">All Regions</a>
-      <a class="hover:text-[var(--primary-color)] transition-colors" href="artisans.html">Our Artisans</a>
-      <a class="hover:text-[var(--primary-color)] transition-colors" href="search.html">Shop</a>
-      <a class="hover:text-[var(--primary-color)] transition-colors" href="cart.html">Shopping Bag</a>
-      <a class="hover:text-[var(--primary-color)] transition-colors" href="saathi.html">Saathi AI</a>
-      <a class="hover:text-[var(--primary-color)] transition-colors" href="profile.html">Collector Profile</a>
-      <a class="hover:text-[var(--primary-color)] transition-colors" href="support.html">Help &amp; Policies</a>
-      <a class="hover:text-[var(--primary-color)] transition-colors" href="roadmap.html">Project Info &amp; Roadmap</a>
+    <p class="text-gray-300 text-sm mb-4">© 2026 Parampara. Preserving India's Craft Heritage.</p>
+    <div class="flex justify-center flex-wrap gap-6 text-sm text-gray-300">
+      <a class="hover:text-[#E5B84B] transition-colors" href="about.html">About Us</a>
+      <a class="hover:text-[#E5B84B] transition-colors" href="states.html">All Regions</a>
+      <a class="hover:text-[#E5B84B] transition-colors" href="artisans.html">Our Artisans</a>
+      <a class="hover:text-[#E5B84B] transition-colors" href="search.html">Shop</a>
+      <a class="hover:text-[#E5B84B] transition-colors" href="cart.html">Shopping Bag</a>
+      <a class="hover:text-[#E5B84B] transition-colors" href="saathi.html">Saathi AI</a>
+      <a class="hover:text-[#E5B84B] transition-colors" href="profile.html">Collector Profile</a>
+      <a class="hover:text-[#E5B84B] transition-colors" href="support.html">Help &amp; Policies</a>
+      <a class="hover:text-[#E5B84B] transition-colors" href="roadmap.html">Project Info &amp; Roadmap</a>
     </div>
-    <p class="text-gray-600 text-xs mt-6 flex items-center justify-center gap-3">
-      <a href="/api/health" target="_blank" class="hover:text-[var(--primary-color)] transition-colors" id="footer-status">🟢 Server Status</a>
-      <span class="text-gray-700">•</span>
-      <a href="roadmap.html" class="hover:text-[var(--primary-color)] transition-colors">📊 Platform Roadmap &amp; System Health</a>
+    <p class="text-gray-300 text-xs mt-6 flex items-center justify-center gap-3">
+      <a href="/api/health" target="_blank" rel="noopener noreferrer" class="hover:text-[#E5B84B] transition-colors" id="footer-status">🟢 Server Status</a>
+      <span aria-hidden="true" class="text-gray-400">•</span>
+      <a href="roadmap.html" class="hover:text-[#E5B84B] transition-colors">📊 Platform Roadmap &amp; System Health</a>
     </p>
   </div>
 </footer>`;
 
   // ─── INJECTION ────────────────────────────────────────────────────────────────
   function inject() {
-    // Inject nav: replace existing #global-header placeholder OR prepend to body
+    // Inject nav: skip unnecessary outerHTML rebuild when page already ships matching static header
     const existingHeader = document.getElementById('global-header');
     if (existingHeader) {
-      existingHeader.outerHTML = navHTML;
+      if (existingHeader.dataset.staticRendered !== 'true') {
+        existingHeader.outerHTML = navHTML;
+      }
     } else if (!document.querySelector('header#global-header')) {
       document.body.insertAdjacentHTML('afterbegin', navHTML);
     }
 
-    // Refresh auth state in the newly injected navigation
+    // Refresh auth state in the navigation
     if (typeof updateGlobalNav === 'function') {
       updateGlobalNav();
     }
 
-    // Inject footer: replace existing #global-footer OR existing <footer> OR append to body
+    // Inject footer: skip unnecessary outerHTML rebuild when page already ships matching static footer
     const existingFooter = document.getElementById('global-footer') || document.querySelector('footer');
     if (existingFooter) {
-      existingFooter.outerHTML = footerHTML;
+      if (existingFooter.dataset.staticRendered !== 'true') {
+        existingFooter.outerHTML = footerHTML;
+      }
     } else if (!document.querySelector('footer#global-footer')) {
       document.body.insertAdjacentHTML('beforeend', footerHTML);
     }
 
-    // Live server status badge in footer
-    fetch('/api/health')
-      .then(r => r.json())
-      .then(d => {
-        const el = document.getElementById('footer-status');
-        if (!el) return;
-        const icon = d.status === 'ok' ? '🟢' : '🟡';
-        const db = d.database?.status === 'connected' ? ' · DB ✓' : '';
-        el.textContent = `${icon} Server ${d.status}${db}`;
-      })
-      .catch(() => {
-        const el = document.getElementById('footer-status');
-        if (el) el.textContent = '🔴 Server offline';
-      });
+    // Live server status badge in footer (deferred until after load so it never competes with LCP)
+    const fetchFooterHealth = () => {
+      fetch('/api/health')
+        .then(r => r.json())
+        .then(d => {
+          const el = document.getElementById('footer-status');
+          if (!el) return;
+          const icon = d.status === 'ok' ? '🟢' : '🟡';
+          const db = d.database?.status === 'connected' ? ' · DB ✓' : '';
+          el.textContent = `${icon} Server ${d.status}${db}`;
+        })
+        .catch(() => {
+          const el = document.getElementById('footer-status');
+          if (el) el.textContent = '🔴 Server offline';
+        });
+    };
+    if (document.readyState === 'complete') {
+      fetchFooterHealth();
+    } else {
+      window.addEventListener('load', fetchFooterHealth, { once: true });
+    }
 
     // Synchronize Cart Badge
     function updateCartBadge() {

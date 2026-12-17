@@ -129,8 +129,39 @@
     saveSessionState(CONFIG.defaultSuggestions);
   }
 
-  // ── Inject Widget HTML ───────────────────────────────────────────────────────
+  // ── Lazy Chat Window State & Focus Return Reference ──────────────────────────
+  var windowMounted = false;
+  var windowWired = false;
+  var lastFocusedBeforeOpen = null;
+
+  // ── Inject Lightweight Launcher Immediately (Drawer Mounted Lazily on First Open) ──
   function injectHTML() {
+    loadSessionState();
+    var wrap = document.createElement('div');
+    wrap.id = 'pm-root';
+    wrap.innerHTML = '\
+      <button type="button" class="pm-launcher" id="pm-fab" aria-label="Open chat with Parampara Mitra" aria-expanded="false" aria-controls="pm-window">\
+        <span class="pm-launcher-icon" aria-hidden="true">🪔</span>\
+        <div class="pm-launcher-text">\
+          <span class="pm-launcher-title">Mitra AI</span>\
+          <span class="pm-launcher-sub">Shopping Concierge</span>\
+        </div>\
+        <span class="pm-launcher-close" aria-hidden="true">&#x2715;</span>\
+        <span class="pm-badge" aria-hidden="true">1</span>\
+      </button>';
+    document.body.appendChild(wrap);
+
+    if (isOpen) {
+      openChat(false);
+    }
+  }
+
+  function ensureChatWindow() {
+    if (windowMounted) return;
+    windowMounted = true;
+    var wrap = document.getElementById('pm-root');
+    if (!wrap) return;
+
     var initialSugg = loadSessionState() || CONFIG.defaultSuggestions;
     var suggHTML = initialSugg.map(function (s) {
       var label = typeof s === 'string' ? s : s.label;
@@ -138,11 +169,11 @@
       return '<button type="button" class="pm-sugg" data-q="' + escHtml(query) + '">' + escHtml(label) + '</button>';
     }).join('');
 
-    var html = '\
-      <div id="pm-window" class="pm-window" role="dialog" aria-label="Chat with Parampara Mitra" aria-hidden="true">\
+    var winHTML = '\
+      <div id="pm-window" class="pm-window" role="dialog" aria-label="Chat with Parampara Mitra" aria-hidden="true" inert>\
         <div class="pm-header">\
           <div class="pm-header-left">\
-            <div class="pm-hav">' + CONFIG.botAvatar + '</div>\
+            <div class="pm-hav" aria-hidden="true">' + CONFIG.botAvatar + '</div>\
             <div>\
               <div class="pm-hname">' + escHtml(CONFIG.botName) + '</div>\
               <div class="pm-hsub">' + escHtml(CONFIG.botSubtitle) + '</div>\
@@ -158,7 +189,7 @@
         <form class="pm-form" id="pm-form">\
           <input id="pm-input" type="text" maxlength="500" placeholder="' + escHtml(CONFIG.placeholder) + '" autocomplete="off" />\
           <button type="button" class="pm-mic-btn" id="pm-mic-btn" title="Speak to Parampara Mitra in English or Hindi" aria-label="Voice input">\
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">\
               <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>\
               <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>\
               <line x1="12" y1="19" x2="12" y2="23"/>\
@@ -166,29 +197,18 @@
             </svg>\
           </button>\
           <button type="submit" id="pm-send" aria-label="Send">\
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">\
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">\
               <line x1="22" y1="2" x2="11" y2="13"/>\
               <polygon points="22 2 15 22 11 13 2 9 22 2"/>\
             </svg>\
           </button>\
         </form>\
-      </div>\
-      <button class="pm-launcher" id="pm-fab" aria-label="Open chat with Parampara Mitra">\
-        <span class="pm-launcher-icon">🪔</span>\
-        <div class="pm-launcher-text">\
-          <span class="pm-launcher-title">Mitra AI</span>\
-          <span class="pm-launcher-sub">Shopping Concierge</span>\
-        </div>\
-        <span class="pm-launcher-close">&#x2715;</span>\
-        <span class="pm-badge">1</span>\
-      </button>';
+      </div>';
 
-    var wrap = document.createElement('div');
-    wrap.id = 'pm-root';
-    wrap.innerHTML = html;
-    document.body.appendChild(wrap);
+    wrap.insertAdjacentHTML('afterbegin', winHTML);
+    var win = document.getElementById('pm-window');
+    if (win) win.inert = true;
 
-    // Restore previous conversation if available, or show welcome
     if (chatHistory && chatHistory.length > 0) {
       chatHistory.forEach(function (msg) {
         addBubble(msg.role, msg.content, false);
@@ -197,9 +217,7 @@
       addBubble('assistant', CONFIG.welcomeMsg, false);
     }
 
-    if (isOpen) {
-      openChat(false);
-    }
+    wireWindowControls();
   }
 
   // ── Rich Markdown, Product Card & Bag Action Formatter ───────────────────────
@@ -333,16 +351,21 @@
   // ── Open / Close Controls ────────────────────────────────────────────────────
   function openChat(focusInput) {
     if (typeof focusInput === 'undefined') focusInput = true;
+    lastFocusedBeforeOpen = document.activeElement;
+    ensureChatWindow();
     isOpen = true;
     var win = document.getElementById('pm-window');
     var fab = document.getElementById('pm-fab');
     var triggers = document.querySelectorAll('#nav-pm-trigger, #nav-pm-trigger-mobile, .pm-nav-trigger');
     if (win) {
+      win.inert = false;
+      win.removeAttribute('inert');
       win.classList.add('pm-open');
       win.setAttribute('aria-hidden', 'false');
     }
     if (fab) {
       fab.classList.add('pm-active');
+      fab.setAttribute('aria-expanded', 'true');
       var badg = fab.querySelector('.pm-badge');
       if (badg) badg.style.display = 'none';
     }
@@ -354,7 +377,7 @@
       setTimeout(function () {
         var inp = document.getElementById('pm-input');
         if (inp) inp.focus();
-      }, 280);
+      }, 60);
     }
   }
 
@@ -366,12 +389,22 @@
     if (win) {
       win.classList.remove('pm-open');
       win.setAttribute('aria-hidden', 'true');
+      win.inert = true;
     }
-    if (fab) fab.classList.remove('pm-active');
+    if (fab) {
+      fab.classList.remove('pm-active');
+      fab.setAttribute('aria-expanded', 'false');
+    }
     for (var i = 0; i < triggers.length; i++) {
       triggers[i].classList.remove('pm-active');
     }
     saveSessionState();
+    if (lastFocusedBeforeOpen && typeof lastFocusedBeforeOpen.focus === 'function' && document.contains(lastFocusedBeforeOpen)) {
+      lastFocusedBeforeOpen.focus();
+    } else if (fab) {
+      fab.focus();
+    }
+    lastFocusedBeforeOpen = null;
   }
 
   // ── 🌐 Multi-Tier API Endpoint Resolver ──────────────────────────────────────
@@ -735,11 +768,9 @@
   }
 
   // ── Event Wiring & Interactive Cart Handlers ─────────────────────────────────
-  function wire() {
-    var fab = document.getElementById('pm-fab');
-    if (fab) {
-      fab.onclick = function () { isOpen ? closeChat() : openChat(); };
-    }
+  function wireWindowControls() {
+    if (windowWired) return;
+    windowWired = true;
 
     var xbtn = document.getElementById('pm-xbtn');
     if (xbtn) {
@@ -894,6 +925,13 @@
           addBubble('assistant', '⚠️ Could not initialize voice input on this PC: ' + (startErr.message || 'Unknown error') + '. Please type your query.', true);
         }
       };
+    }
+  }
+
+  function wire() {
+    var fab = document.getElementById('pm-fab');
+    if (fab) {
+      fab.onclick = function () { isOpen ? closeChat() : openChat(); };
     }
 
     // Delegated click handler
