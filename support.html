@@ -371,7 +371,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
         </div>
 
         <div>
-          <h3 class="font-bold text-sm text-[#1A1715] mb-1.5">3. Data Privacy &amp; Collector Protection</h3>
+          <h3 id="privacy-policy-heading" class="font-bold text-sm text-[#1A1715] mb-1.5">3. Data Privacy &amp; Collector Protection</h3>
           <p>
             We strictly protect collector contact and payment information under the Digital Personal Data Protection Act, 2023. We never sell, rent, or monetize your personal details. Payment transactions are processed with 256-bit encryption by Razorpay; Parampara never stores full card details on its servers.
           </p>
@@ -409,9 +409,10 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
         activeSec.classList.remove('hidden');
       }
 
-      // Update URL hash without reload
+      // Update URL hash without reload (preserve #privacy alias when viewing Privacy Policy)
       if (history.replaceState) {
-        history.replaceState(null, '', '#' + sectionId);
+        const targetHash = arguments[1] || sectionId;
+        history.replaceState(null, '', '#' + targetHash);
       }
     }
 
@@ -433,12 +434,24 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
       }, 900);
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      const hash = (window.location.hash || '').replace('#', '');
-      if (hash && ['faq', 'contact', 'shipping', 'returns', 'terms'].includes(hash)) {
-        switchSection(hash);
+    function applyHashRoute() {
+      const rawHash = (window.location.hash || '').replace('#', '').toLowerCase();
+      if (!rawHash) return;
+      if (rawHash === 'privacy') {
+        switchSection('terms', 'privacy');
+        const privacyHeading = document.getElementById('privacy-policy-heading');
+        if (privacyHeading) {
+          requestAnimationFrame(() => privacyHeading.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+        }
+        return;
       }
-    });
+      if (['faq', 'contact', 'shipping', 'returns', 'terms'].includes(rawHash)) {
+        switchSection(rawHash);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', applyHashRoute);
+    window.addEventListener('hashchange', applyHashRoute);
   </script>
 </body>
 </html>

@@ -670,12 +670,12 @@ function renderOrderCard(order) {
 
   const items = Array.isArray(order.orderItems) ? order.orderItems : [];
   const itemsHTML = items.map(item => {
-    const itemImg = item.image || 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?w=200&q=80';
+    const itemImg = item.image || 'assets/products/blue_pottery_vase.webp';
     const giTag = item.giNumber || 'GI-AUTHENTIC';
     const artisan = item.artisanName || 'Verified Heritage Guild';
     return `
       <li class="order-item-row">
-        <img src="${escapeHtml(itemImg)}" alt="${escapeHtml(item.name || 'Craft')}" class="order-item-thumb w-14 h-14 rounded-lg object-cover flex-shrink-0" style="width: 56px !important; height: 56px !important; max-width: 56px !important; max-height: 56px !important; object-fit: cover !important; flex-shrink: 0 !important; border-radius: 8px !important;" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?w=200&q=80';"/>
+        <img src="${escapeHtml(itemImg)}" alt="${escapeHtml(item.name || 'Craft')}" class="order-item-thumb w-14 h-14 rounded-lg object-cover flex-shrink-0" style="width: 56px !important; height: 56px !important; max-width: 56px !important; max-height: 56px !important; object-fit: cover !important; flex-shrink: 0 !important; border-radius: 8px !important;" loading="lazy" onerror="this.src='assets/products/blue_pottery_vase.webp';"/>
         <div class="order-item-meta">
           <div class="order-item-name">${escapeHtml(item.name || 'Heritage Craft')}</div>
           <div class="order-item-sub">
@@ -934,7 +934,7 @@ function renderCollectionCard(product, index = 0) {
   const state    = escapeHtml(product.state || 'India');
   const craft    = escapeHtml(product.craft || product.category || 'GI Certified Masterpiece');
   const price    = product.price || 0;
-  const imageUrl = escapeHtml(product.imageUrl || 'https://images.unsplash.com/photo-1641468118437-71516df9e0da?w=600&q=80');
+  const imageUrl = escapeHtml(product.imageUrl || 'assets/products/banarasi_saree.webp');
   const giTagged = product.giTagged !== false;
 
   return `
@@ -946,7 +946,7 @@ function renderCollectionCard(product, index = 0) {
           <i class="fa-solid fa-heart"></i>
         </button>
         ${giTagged ? '<span class="product-gi-tag">GI Certified</span>' : ''}
-        <img decoding="async" src="${imageUrl}" alt="${name}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1641468118437-71516df9e0da?w=600&q=80'"/>
+        <img decoding="async" src="${imageUrl}" alt="${name}" loading="lazy" onerror="this.src='assets/products/banarasi_saree.webp'"/>
       </div>
       <div class="product-card-body">
         <p class="product-state">${state}</p>

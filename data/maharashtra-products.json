@@ -11,8 +11,9 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.9,
-    "image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=900&q=80",
-    "description": "Known as the 'Queen of Sarees', woven from mulberry silk and fine gold zari using the interlocking weft technique to render the iconic Mor-Bangadi (peacock in bangle) pallu motif."
+    "image": "assets/artisans/artisan-mh-paithani.jpg",
+    "description": "Known as the 'Queen of Sarees', woven from mulberry silk and fine gold zari using the interlocking weft technique to render the iconic Mor-Bangadi (peacock in bangle) pallu motif.",
+    "imageUrl": "assets/artisans/artisan-mh-paithani.jpg"
   },
   {
     "id": "mh-warli-02",
@@ -26,8 +27,9 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.9,
-    "image": "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=900&q=80",
-    "description": "Ritualistic wall art created by Sahyadri indigenous tribes using chewed bamboo twigs, rice flour tempera, and cow-dung mud grounds celebrating harvest and the Tarpa spiral dance."
+    "image": "assets/artisans/artisan-mh-warli.jpg",
+    "description": "Ritualistic wall art created by Sahyadri indigenous tribes using chewed bamboo twigs, rice flour tempera, and cow-dung mud grounds celebrating harvest and the Tarpa spiral dance.",
+    "imageUrl": "assets/artisans/artisan-mh-warli.jpg"
   },
   {
     "id": "mh-kolhapuri-03",
@@ -41,8 +43,9 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.8,
-    "image": "https://images.unsplash.com/photo-1608256246200-53e635b5b65f?auto=format&fit=crop&w=900&q=80",
-    "description": "Tanned with hard-myrobalan nuts and babul bark, hand-stitched exclusively using leather cords with no iron nails or synthetic adhesives."
+    "image": "assets/artisans/artisan-mh-kolhapuri.jpg",
+    "description": "Tanned with hard-myrobalan nuts and babul bark, hand-stitched exclusively using leather cords with no iron nails or synthetic adhesives.",
+    "imageUrl": "assets/artisans/artisan-mh-kolhapuri.jpg"
   },
   {
     "id": "mh-sawantwadi-craft-04",
@@ -56,8 +59,9 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.7,
-    "image": "https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=900&q=80",
-    "description": "Carved from indigenous Pangara and Hale wood, polished with non-toxic lac lacquers derived from tree resins."
+    "image": "assets/hero/hero-walnut.webp",
+    "description": "Carved from indigenous Pangara and Hale wood, polished with non-toxic lac lacquers derived from tree resins.",
+    "imageUrl": "assets/hero/hero-walnut.webp"
   },
   {
     "id": "mh-ganjifa-05",
@@ -71,8 +75,9 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.8,
-    "image": "https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=900&q=80",
-    "description": "Circular playing cards layered with cloth and tamarind glue, hand-painted with mineral tempera representing the ten avatars of Lord Vishnu."
+    "image": "assets/products/pattachitra_painting.webp",
+    "description": "Circular playing cards layered with cloth and tamarind glue, hand-painted with mineral tempera representing the ten avatars of Lord Vishnu.",
+    "imageUrl": "assets/products/pattachitra_painting.webp"
   },
   {
     "id": "mh-solapur-chaddar-06",
@@ -86,8 +91,9 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.6,
-    "image": "https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=900&q=80",
-    "description": "Woven on jacquard looms using heavy-count combed cotton, producing signature geometric diamond relief weaves and floral end-borders."
+    "image": "assets/products/banarasi_saree.webp",
+    "description": "Woven on jacquard looms using heavy-count combed cotton, producing signature geometric diamond relief weaves and floral end-borders.",
+    "imageUrl": "assets/products/banarasi_saree.webp"
   },
   {
     "id": "mh-solapur-towel-07",
@@ -101,8 +107,9 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.7,
-    "image": "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?auto=format&fit=crop&w=900&q=80",
-    "description": "Engineered with double warp-loop structures for rapid moisture absorption and long-lasting softness."
+    "image": "assets/products/banarasi_saree.webp",
+    "description": "Engineered with double warp-loop structures for rapid moisture absorption and long-lasting softness.",
+    "imageUrl": "assets/products/banarasi_saree.webp"
   },
   {
     "id": "mh-karvath-08",
@@ -116,8 +123,9 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.9,
-    "image": "https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=900&q=80",
-    "description": "Unbleached wild Kosa silk handwoven using a three-shuttle interlocking technique that creates the saw-tooth border along the temple edge."
+    "image": "assets/artisans/artisan-mh-paithani.jpg",
+    "description": "Unbleached wild Kosa silk handwoven using a three-shuttle interlocking technique that creates the saw-tooth border along the temple edge.",
+    "imageUrl": "assets/artisans/artisan-mh-paithani.jpg"
   },
   {
     "id": "mh-miraj-tanpura-09",
@@ -131,8 +139,9 @@
     "currency": "INR",
     "inStock": true,
     "rating": 5,
-    "image": "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80",
-    "description": "Crafted from hollowed Pandharpur river-gourds and seasoned red cedar with bone bridges, providing harmonic drone sustain for Hindustani ragas."
+    "image": "assets/hero/hero-walnut.webp",
+    "description": "Crafted from hollowed Pandharpur river-gourds and seasoned red cedar with bone bridges, providing harmonic drone sustain for Hindustani ragas.",
+    "imageUrl": "assets/hero/hero-walnut.webp"
   },
   {
     "id": "mh-miraj-sitar-10",
@@ -146,8 +155,9 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.9,
-    "image": "https://images.unsplash.com/photo-1465847899084-d164df4dedc6?auto=format&fit=crop&w=900&q=80",
-    "description": "Featuring carved celluloid inlays on seasoned teak tabli, paired with hand-tuned frets for microtonal precision."
+    "image": "assets/hero/hero-walnut.webp",
+    "description": "Featuring carved celluloid inlays on seasoned teak tabli, paired with hand-tuned frets for microtonal precision.",
+    "imageUrl": "assets/hero/hero-walnut.webp"
   },
   {
     "id": "mh-hupari-silver-11",
@@ -161,8 +171,9 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.8,
-    "image": "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=900&q=80",
-    "description": "Crafted from 92.5% sterling silver using die-stamped hollow bead links and hand-burnished ghungroos without visible solder seams."
+    "image": "assets/hero/hero-jewelry.webp",
+    "description": "Crafted from 92.5% sterling silver using die-stamped hollow bead links and hand-burnished ghungroos without visible solder seams.",
+    "imageUrl": "assets/hero/hero-jewelry.webp"
   },
   {
     "id": "mh-puneri-pagadi-12",
@@ -176,8 +187,9 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.7,
-    "image": "https://images.unsplash.com/photo-1582533561751-ef6f6ab93a2e?auto=format&fit=crop&w=900&q=80",
-    "description": "Historical Maharashtrian headdress structured over stiffened card-and-gond armature, wrapped in crimson silk and framed with zari border laces."
+    "image": "assets/artisans/artisan-mh-paithani.jpg",
+    "description": "Historical Maharashtrian headdress structured over stiffened card-and-gond armature, wrapped in crimson silk and framed with zari border laces.",
+    "imageUrl": "assets/artisans/artisan-mh-paithani.jpg"
   },
   {
     "id": "mh-pen-ganesh-13",
@@ -191,8 +203,9 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.9,
-    "image": "https://images.unsplash.com/photo-1567591414240-e17926fb966f?auto=format&fit=crop&w=900&q=80",
-    "description": "Hand-sculpted using biodegradable riverine Shadu clay and painted with water-soluble mineral pigments and natural lacquers."
+    "image": "assets/master_potter_artisan.webp",
+    "description": "Hand-sculpted using biodegradable riverine Shadu clay and painted with water-soluble mineral pigments and natural lacquers.",
+    "imageUrl": "assets/master_potter_artisan.webp"
   },
   {
     "id": "mh-tuljapur-kavdi-14",
@@ -206,7 +219,8 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.8,
-    "image": "https://images.unsplash.com/photo-1611080626919-7cf5a9dbab5b?auto=format&fit=crop&w=900&q=80",
-    "description": "Sacred devotional garland made of marine cowrie shells hand-sorted, smoothed, and knotted on colored cotton cords, worn as an emblem of faith by devotees of Goddess Bhavani."
+    "image": "assets/hero/hero-jewelry.webp",
+    "description": "Sacred devotional garland made of marine cowrie shells hand-sorted, smoothed, and knotted on colored cotton cords, worn as an emblem of faith by devotees of Goddess Bhavani.",
+    "imageUrl": "assets/hero/hero-jewelry.webp"
   }
 ]

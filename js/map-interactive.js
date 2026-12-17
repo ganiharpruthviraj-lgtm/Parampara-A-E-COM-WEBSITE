@@ -54,7 +54,7 @@ window.STATE_CRAFT_DATA = {
     region: 'west',
     masterArtisan: 'Meera Kumari',
     award: 'Export Excellence Awardee',
-    imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAprV_evWv9fBTiuUU5-pgVoyqsyfFJtyrmNnPruafwHfhWanZMghKy4PxZAtKqnqWA50if4mC3KXl49fO-GQkLepxkU25MqMHjH1pC-_3Rcs2937xi0qHrG7e17vU3RSs_v5mNFMlienR329eOfn2REG04Enzb_B9Wx9mrKklRw1nTr3STtYThY40LUCLv6vXO2EgcrJDsR34eErjtmTbD9Fi8IsGh-ysGLyUViwBK3NGqZqgrTLGf',
+    imageUrl: 'assets/products/blue_pottery_vase.webp',
     description: 'Double-ikat silk weaving of Patan where warp and weft threads are individually tie-dyed before weaving.',
     link: 'state_categories.html?name=Gujarat'
   },
@@ -65,7 +65,7 @@ window.STATE_CRAFT_DATA = {
     region: 'south',
     masterArtisan: 'Ramanathan Achari',
     award: 'Heritage Master Goldsmith',
-    imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDeITt6rebpBA8djqWobOyk4s0GE8wPMEAVByzrVK65MCsS0HFWuEI3BTKFyrAdMAWN3adq19WqcwyNYKO1mDmP5dYGoWd0HvV0WrLk5NP38NAyHXWOdInBpw7mjbqJxKiDTGPZiPNL20N3tnWMR94xJW-EOrErX4U9d31w-27veKgB-UZopnNE7npCFjGTcJMPk9C6CHIPRp3y2TdI-_Nx7onXUhtjTX-JXNovA3YLJ5KI2FNBeVSS',
+    imageUrl: 'assets/products/banarasi_saree.webp',
     description: 'Heavy mulberry silk with pure gold zari borders and sacred 24k gold leaf Thanjavur relief paintings.',
     link: 'state_categories.html?name=Tamil%20Nadu'
   },
@@ -98,7 +98,7 @@ window.STATE_CRAFT_DATA = {
     region: 'north',
     masterArtisan: 'Ustad Abdul Karim',
     award: 'UNESCO Heritage Recognition',
-    imageUrl: 'https://picsum.photos/seed/kashmirWood/600/400',
+    imageUrl: 'assets/hero/hero-walnut.webp',
     description: 'Ultra-fine hand-spun Changthangi goat Pashmina and intricately carved walnut wood chests.',
     link: 'state_categories.html?name=Jammu%20and%20Kashmir'
   },
@@ -109,7 +109,7 @@ window.STATE_CRAFT_DATA = {
     region: 'central',
     masterArtisan: 'Smt. Ratan Devi',
     award: 'National Awardee · Mithila Art',
-    imageUrl: 'https://picsum.photos/seed/RatanDevi/600/600',
+    imageUrl: 'assets/artisans/artisan-br-baua-devi.jpg',
     description: 'Ancient Mithila folk canvas painting using twig brushes, natural dyes, and geometric narrative line work.',
     link: 'state_categories.html?name=Bihar'
   },
@@ -120,7 +120,7 @@ window.STATE_CRAFT_DATA = {
     region: 'central',
     masterArtisan: 'Bhuribai Gond',
     award: 'Padma Shri Awardee',
-    imageUrl: 'https://picsum.photos/seed/MadhyaPradesh/600/400',
+    imageUrl: 'assets/artisans/artisan-mp-chanderi.jpg',
     description: 'Feather-light sheer silk-cotton Chanderi weaves adorned with golden zari and mythic dots of Gond painting.',
     link: 'state_categories.html?name=Madhya%20Pradesh'
   },
@@ -131,7 +131,7 @@ window.STATE_CRAFT_DATA = {
     region: 'northeast',
     masterArtisan: 'Pranita Gogoi',
     award: 'Master Weaver Award',
-    imageUrl: 'https://picsum.photos/seed/Assam/600/400',
+    imageUrl: 'assets/artisans/artisan-as-sualkuchi.jpg',
     description: 'Naturally lustrous golden-yellow Muga silk, exclusive to the Brahmaputra valley, growing richer with every wash.',
     link: 'state_categories.html?name=Assam'
   },
@@ -142,7 +142,7 @@ window.STATE_CRAFT_DATA = {
     region: 'south',
     masterArtisan: 'Janardhanan Achari',
     award: 'Metallurgy Heritage Craftsman',
-    imageUrl: 'https://picsum.photos/seed/Kerala/600/400',
+    imageUrl: 'assets/artisans/artisan-kl-aranmula.jpg',
     description: 'Secret copper-tin alloy front-surface metal mirrors handcrafted without silvering or glass.',
     link: 'state_categories.html?name=Kerala'
   },
@@ -153,7 +153,7 @@ window.STATE_CRAFT_DATA = {
     region: 'south',
     masterArtisan: 'Basavaraja Gudigar',
     award: 'State Shilpa Award',
-    imageUrl: 'https://picsum.photos/seed/Karnataka/600/400',
+    imageUrl: 'assets/artisans/artisan-ka-quadri.jpg',
     description: 'Aromatic Malnad sandalwood relief sculpture and pure gold zari-bordered Mysore silk sarees.',
     link: 'state_categories.html?name=Karnataka'
   },
@@ -164,7 +164,7 @@ window.STATE_CRAFT_DATA = {
     region: 'west',
     masterArtisan: 'Shantaram Peshwe',
     award: 'Master Loom Weaver',
-    imageUrl: 'https://picsum.photos/seed/Maharashtra/600/400',
+    imageUrl: 'assets/artisans/artisan-mh-paithani.jpg',
     description: 'Handwoven silk sarees with peacock tapestries in pure gold zari and ancient Warli white-pigment ritual motifs.',
     link: 'state_categories.html?name=Maharashtra'
   },
@@ -175,7 +175,7 @@ window.STATE_CRAFT_DATA = {
     region: 'central',
     masterArtisan: 'Biren Basak',
     award: 'National Master Weaver',
-    imageUrl: 'https://picsum.photos/seed/WestBengal/600/400',
+    imageUrl: 'assets/artisans/artisan-wb-baluchari.jpg',
     description: 'Featherweight sheer muslin Jamdani woven on pit looms using floating supplementary wrap threads.',
     link: 'state_categories.html?name=West%20Bengal'
   },
@@ -186,7 +186,7 @@ window.STATE_CRAFT_DATA = {
     region: 'north',
     masterArtisan: 'Harpreet Kaur',
     award: 'Folk Textile Master',
-    imageUrl: 'https://picsum.photos/seed/Punjab/600/400',
+    imageUrl: 'assets/artisans/artisan-pb-virasat.jpg',
     description: 'Vibrant geometric untwisted silk thread damask stitching on coarse cotton khaddar.',
     link: 'state_categories.html?name=Punjab'
   },
@@ -197,7 +197,7 @@ window.STATE_CRAFT_DATA = {
     region: 'north',
     masterArtisan: 'Lal Chand Thakur',
     award: 'National Handloom Award',
-    imageUrl: 'https://picsum.photos/seed/HimachalPradesh/600/400',
+    imageUrl: 'assets/artisans/artisan-hp-bhuttico.jpg',
     description: 'Geometric woollen border shawls and double-sided needlework silk Chamba miniature embroidery.',
     link: 'state_categories.html?name=Himachal%20Pradesh'
   },
@@ -208,7 +208,7 @@ window.STATE_CRAFT_DATA = {
     region: 'south',
     masterArtisan: 'Gurappa Chetty',
     award: 'Shilp Guru Awardee',
-    imageUrl: 'https://picsum.photos/seed/AndhraPradesh/600/400',
+    imageUrl: 'assets/artisans/artisan-ap-kalamkari.jpg',
     description: 'Pen-drawn freehand organic dye Kalamkari on cotton depicting temple iconography and epics.',
     link: 'state_categories.html?name=Andhra%20Pradesh'
   },
@@ -219,7 +219,7 @@ window.STATE_CRAFT_DATA = {
     region: 'south',
     masterArtisan: 'Shah Rasheed Qadri',
     award: 'Padma Shri Awardee',
-    imageUrl: 'https://picsum.photos/seed/Telangana/600/400',
+    imageUrl: 'assets/artisans/artisan-ts-pochampally.jpg',
     description: 'Blackened zinc-copper alloy encrusted with delicate pure silver wire inlay and geometric Ikats.',
     link: 'state_categories.html?name=Telangana'
   },
@@ -230,7 +230,7 @@ window.STATE_CRAFT_DATA = {
     region: 'north',
     masterArtisan: 'Meenakshi Khati',
     award: 'Kumaon Folk Art Preservation',
-    imageUrl: 'https://picsum.photos/seed/Uttarakhand/600/400',
+    imageUrl: 'assets/artisans/artisan-uk-aipan.jpg',
     description: 'Sacred ritualistic red-clay and rice-paste floor/wall motifs along with high-altitude Ringal bamboo weaving.',
     link: 'state_categories.html?name=Uttarakhand'
   },
@@ -241,7 +241,7 @@ window.STATE_CRAFT_DATA = {
     region: 'central',
     masterArtisan: 'Justin Karim',
     award: 'Tribal Heritage Award',
-    imageUrl: 'https://picsum.photos/seed/Jharkhand/600/400',
+    imageUrl: 'assets/artisans/artisan-jh-bulu-imam.jpg',
     description: 'Natural earth-pigment mural painting executed by tribal women celebrating harvest and fertility.',
     link: 'state_categories.html?name=Jharkhand'
   },
@@ -252,7 +252,7 @@ window.STATE_CRAFT_DATA = {
     region: 'west',
     masterArtisan: 'Orlando de Noronha',
     award: 'Luso-Indian Tile Master',
-    imageUrl: 'https://picsum.photos/seed/Goa/600/400',
+    imageUrl: 'assets/artisans/artisan-ga-bicholim.webp',
     description: 'Hand-painted cobalt glazed ceramic tiles reflecting 400 years of Portuguese-Goan fusion.',
     link: 'state_categories.html?name=Goa'
   },
@@ -263,7 +263,7 @@ window.STATE_CRAFT_DATA = {
     region: 'north',
     masterArtisan: 'Ram Pal Prajapati',
     award: 'Terracotta Master Craftsman',
-    imageUrl: 'https://picsum.photos/seed/Haryana/600/400',
+    imageUrl: 'assets/artisans/artisan-hr-panipat.jpg',
     description: 'Traditional low-fire red clay water vessels and thick handloom durries.',
     link: 'state_categories.html?name=Haryana'
   },
@@ -274,7 +274,7 @@ window.STATE_CRAFT_DATA = {
     region: 'northeast',
     masterArtisan: 'Tenzin Norbu',
     award: 'Monastic Thangka Master',
-    imageUrl: 'https://picsum.photos/seed/Sikkim/600/400',
+    imageUrl: 'assets/artisans/artisan-sk-directorate.jpg',
     description: 'Sacred Buddhist Thangka scroll paintings on silk canvas detailed with ground gold leaf.',
     link: 'state_categories.html?name=Sikkim'
   },
@@ -285,7 +285,7 @@ window.STATE_CRAFT_DATA = {
     region: 'northeast',
     masterArtisan: 'Chow Phangan',
     award: 'Dawn-Lit Tribal Award',
-    imageUrl: 'https://picsum.photos/seed/ArunachalPradesh/600/400',
+    imageUrl: 'assets/artisans/artisan-ar-idumishmi.jpg',
     description: 'Intricate seed bead neckwear and loin-loom geometric tribal tapestries.',
     link: 'state_categories.html?name=Arunachal%20Pradesh'
   },
@@ -296,7 +296,7 @@ window.STATE_CRAFT_DATA = {
     region: 'northeast',
     masterArtisan: 'Phyrnai Ryngksai',
     award: 'Ahimsa Silk Pioneer',
-    imageUrl: 'https://picsum.photos/seed/Meghalaya/600/400',
+    imageUrl: 'assets/artisans/artisan-ml-bamboo.jpg',
     description: 'Non-violent Ahimsa Eri silk processed without harming silkworms, dyed in organic forest barks.',
     link: 'state_categories.html?name=Meghalaya'
   },
@@ -307,7 +307,7 @@ window.STATE_CRAFT_DATA = {
     region: 'northeast',
     masterArtisan: 'Abeno Ao',
     award: 'Naga Cultural Lineage Honor',
-    imageUrl: 'https://picsum.photos/seed/Nagaland/600/400',
+    imageUrl: 'assets/artisans/artisan-nl-chakhesang.jpg',
     description: 'Hand-spun warrior shawls featuring symbolic tribal stripes and traditional glass bead ornaments.',
     link: 'state_categories.html?name=Nagaland'
   },
@@ -318,7 +318,7 @@ window.STATE_CRAFT_DATA = {
     region: 'northeast',
     masterArtisan: 'Machihan Sasa',
     award: 'Padma Shri Awardee',
-    imageUrl: 'https://picsum.photos/seed/Manipur/600/400',
+    imageUrl: 'assets/artisans/artisan-mn-kauna.jpg',
     description: 'Black earthenware Longpi pottery shaped by hand from weathered serpentinite stone powder.',
     link: 'state_categories.html?name=Manipur'
   },
@@ -329,7 +329,7 @@ window.STATE_CRAFT_DATA = {
     region: 'northeast',
     masterArtisan: 'Lalropuii',
     award: 'Mizo Weaving Master',
-    imageUrl: 'https://picsum.photos/seed/Mizoram/600/400',
+    imageUrl: 'assets/artisans/artisan-mz-thenzawl.jpg',
     description: 'Intricately patterned ceremonial Puan fabric woven on traditional waist-frame looms.',
     link: 'state_categories.html?name=Mizoram'
   },
@@ -340,7 +340,7 @@ window.STATE_CRAFT_DATA = {
     region: 'northeast',
     masterArtisan: 'Manindra Debbarma',
     award: 'Bamboo Master Craftsman',
-    imageUrl: 'https://picsum.photos/seed/Tripura/600/400',
+    imageUrl: 'assets/artisans/artisan-tr-tribac.jpg',
     description: 'Ultra-fine split bamboo lampshades, screens, and furniture crafted from indigenous bamboo species.',
     link: 'state_categories.html?name=Tripura'
   }

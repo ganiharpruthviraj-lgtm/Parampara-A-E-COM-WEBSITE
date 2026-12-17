@@ -39,8 +39,6 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   <meta content="Authenticated Heritage Masterpiece | Parampara — 28 States Craft Archive" name="twitter:title"/>
   <meta content="Explore a one-of-a-kind authenticated heritage masterpiece from India's finest craft traditions." name="twitter:description"/>
   <meta content="assets/parampara_logo_crest.webp" name="twitter:image"/>
-  <script crossorigin="anonymous" src="https://kit.fontawesome.com/8e98006f77.js">
-  </script>
   <script src="js/auth.js">
   </script>
   <link href="css/tailwind.css" rel="stylesheet"/>
@@ -140,7 +138,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     <!-- Left Column: Product Photography & Optional Genuine Gallery -->
     <div class="order-1 w-full">
      <div class="mp-media-stage shadow-lg" id="mp-media-stage">
-      <img decoding="async" alt="Parampara Heritage Masterpiece" class="opacity-100" id="main-product-image" onerror="this.onerror=null;this.src='assets/products/heritage_craft_placeholder.svg';" src="https://images.unsplash.com/photo-1610701596007-11502861dcfa?ixlib=rb-4.0.3&amp;auto=format&amp;fit=crop&amp;w=800&amp;q=80" loading="eager"/>
+      <img decoding="async" alt="Parampara Heritage Masterpiece" class="opacity-100" id="main-product-image" onerror="this.onerror=null;this.src='assets/products/heritage_craft_placeholder.svg';" src="assets/products/blue_pottery_vase.webp" loading="eager"/>
      </div>
      <div id="product-gallery-thumbs" class="mp-gallery-thumbs hidden" role="group" aria-label="Product image gallery"></div>
     </div>
@@ -236,7 +234,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
    <section class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-32 h-[350px]">
     <!-- Card 1 -->
     <div class="relative bg-gray-200 p-8 flex flex-col justify-end group overflow-hidden cursor-pointer h-full">
-     <img decoding="async" alt="Dough" class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" src="https://images.unsplash.com/photo-1513506003901-1e6a229e0815?ixlib=rb-4.0.3&amp;auto=format&amp;fit=crop&amp;w=600&amp;q=80" loading="lazy"/>
+     <img decoding="async" alt="Dough" class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" src="assets/hero/hero-pottery.webp" loading="lazy"/>
      <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent">
      </div>
      <div class="relative z-10">
@@ -287,7 +285,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     <div class="flex flex-col md:flex-row items-center gap-16">
      <!-- Portrait -->
      <div class="md:w-5/12 relative">
-      <img decoding="async" alt="Artisan" class="w-full h-auto grayscale shadow-xl" src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?ixlib=rb-4.0.3&amp;auto=format&amp;fit=crop&amp;w=600&amp;q=80" loading="lazy"/>
+      <img decoding="async" alt="Artisan" class="w-full h-auto grayscale shadow-xl" src="assets/master_potter_artisan.webp" loading="lazy"/>
       <!-- Quote Overlap Block -->
       <div class="mt-4 md:mt-0 md:absolute md:top-1/2 md:-right-12 lg:-right-20 md:transform md:-translate-y-1/2 bg-brand-red text-white p-6 md:p-8 shadow-2xl w-full md:w-64 z-10">
        <i class="fa-solid fa-quote-left text-brand-gold/50 text-3xl mb-4">
@@ -398,12 +396,12 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
    const API_URL = `${window.GLOBAL_API_BASE || ''}/api/products`;
   
   const fallbackDetails = {
-    'fallback-1': { name: 'Royal Meenakari Choker', state: 'Rajasthan', craft: 'Enamel Jewelry', price: 96000, description: 'A timeless masterpiece of Rajasthani craftsmanship, featuring intricate hand-painted enamel and semi-precious stones.', imageUrl: 'https://picsum.photos/seed/re/800/800', artisan: 'Gopal Saini', artisanBio: 'A 4th generation master jeweler from Jaipur, specializing in the precision art of Meenakari.' },
-    'fallback-2': { name: 'Zari-Work Crimson Saree', state: 'Uttar Pradesh', craft: 'Banarasi Brocade', price: 186000, description: 'Handwoven with pure silk and silver-dipped zari threads, this saree represents centuries of weaving tradition.', imageUrl: 'https://picsum.photos/seed/saree/800/800', artisan: 'Mustafa Ahmed', artisanBio: 'Mustafa has been weaving Banarasi silks for 40 years, preserving the complex silk-weaving traditions of Varanasi.' },
-    'fallback-3': { name: 'Azure Floral Vase', state: 'Rajasthan', craft: 'Quartz Pottery', price: 24800, description: 'Vibrant blue pottery made from quartz, raw glaze, and sodium sulphate. A unique non-clay craft of the Pink City.', imageUrl: 'https://picsum.photos/seed/vase/800/800', artisan: 'Suresh Kumar', artisanBio: 'Suresh is a pioneer in the revival of Blue Pottery, using zero-clay techniques passed down through his family.' },
-    'fallback-4': { name: 'Dokra Metallic Figurine', state: 'Chhattisgarh', craft: 'Lost Wax Casting', price: 15500, description: 'Ancient tribal metal craft using the non-ferrous lost-wax casting technique. Every piece is unique.', imageUrl: 'https://picsum.photos/seed/dokra/800/800', artisan: 'Budhilal Dewangan', artisanBio: 'A tribal elder from Bastar, Budhilal uses the 4,000-year-old lost-wax casting method to create unique figurines.' },
-    'fallback-5': { name: 'Hand-Painted Pattachitra', state: 'Odisha', craft: 'Pattachitra Painting', price: 42000, description: 'Traditional scroll painting on cloth, using natural pigments derived from stones and shells.', imageUrl: 'https://picsum.photos/seed/paint/800/800', artisan: 'Bhaskar Mohapatra', artisanBio: 'Bhaskar lives in the artistic village of Raghurajpur, painting epic narratives using only natural pigments.' },
-    'fallback-6': { name: 'Kashmiri Walnut Wood Carving', state: 'Srinagar, Jammu & Kashmir', craft: 'Wood Carving', price: 28500, description: 'Intricately hand-carved decorative walnut wood tray featuring deep floral and chinar leaf motifs.', imageUrl: 'https://picsum.photos/seed/kashmirWood/800/800', artisan: 'Tariq Ahmad', artisanBio: 'Master carver from Srinagar, protecting the GI-tagged Kashmiri Walnut woodcraft legacy.' }
+    'fallback-1': { name: 'Royal Meenakari Choker', state: 'Rajasthan', craft: 'Enamel Jewelry', price: 96000, description: 'A timeless masterpiece of Rajasthani craftsmanship, featuring intricate hand-painted enamel and semi-precious stones.', imageUrl: 'assets/products/meenakari_choker.webp', artisan: 'Gopal Saini', artisanBio: 'A 4th generation master jeweler from Jaipur, specializing in the precision art of Meenakari.' },
+    'fallback-2': { name: 'Zari-Work Crimson Saree', state: 'Uttar Pradesh', craft: 'Banarasi Brocade', price: 186000, description: 'Handwoven with pure silk and silver-dipped zari threads, this saree represents centuries of weaving tradition.', imageUrl: 'assets/products/banarasi_saree.webp', artisan: 'Mustafa Ahmed', artisanBio: 'Mustafa has been weaving Banarasi silks for 40 years, preserving the complex silk-weaving traditions of Varanasi.' },
+    'fallback-3': { name: 'Azure Floral Vase', state: 'Rajasthan', craft: 'Quartz Pottery', price: 24800, description: 'Vibrant blue pottery made from quartz, raw glaze, and sodium sulphate. A unique non-clay craft of the Pink City.', imageUrl: 'assets/products/blue_pottery_vase.webp', artisan: 'Suresh Kumar', artisanBio: 'Suresh is a pioneer in the revival of Blue Pottery, using zero-clay techniques passed down through his family.' },
+    'fallback-4': { name: 'Dokra Metallic Figurine', state: 'Chhattisgarh', craft: 'Lost Wax Casting', price: 15500, description: 'Ancient tribal metal craft using the non-ferrous lost-wax casting technique. Every piece is unique.', imageUrl: 'assets/products/dokra_figurine.webp', artisan: 'Budhilal Dewangan', artisanBio: 'A tribal elder from Bastar, Budhilal uses the 4,000-year-old lost-wax casting method to create unique figurines.' },
+    'fallback-5': { name: 'Hand-Painted Pattachitra', state: 'Odisha', craft: 'Pattachitra Painting', price: 42000, description: 'Traditional scroll painting on cloth, using natural pigments derived from stones and shells.', imageUrl: 'assets/products/pattachitra_painting.webp', artisan: 'Bhaskar Mohapatra', artisanBio: 'Bhaskar lives in the artistic village of Raghurajpur, painting epic narratives using only natural pigments.' },
+    'fallback-6': { name: 'Kashmiri Walnut Wood Carving', state: 'Srinagar, Jammu & Kashmir', craft: 'Wood Carving', price: 28500, description: 'Intricately hand-carved decorative walnut wood tray featuring deep floral and chinar leaf motifs.', imageUrl: 'assets/hero/hero-walnut.webp', artisan: 'Tariq Ahmad', artisanBio: 'Master carver from Srinagar, protecting the GI-tagged Kashmiri Walnut woodcraft legacy.' }
   };
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -417,8 +415,8 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
     'Odisha': 'fallback-5',
     'Jammu and Kashmir': 'fallback-6',
     'Kashmir': 'fallback-6',
-    'Tamil Nadu': { name: 'Thanjavur Temple Jewelry', state: 'Tamil Nadu', craft: 'Temple Gold & Gem Setting', price: 145000, description: 'Handcrafted by master goldsmiths in Thanjavur using 24k gold leaf, uncut rubies, and emeralds rooted in Chola dynasty heritage.', imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuDeITt6rebpBA8djqWobOyk4s0GE8wPMEAVByzrVK65MCsS0HFWuEI3BTKFyrAdMAWN3adq19WqcwyNYKO1mDmP5dYGoWd0HvV0WrLk5NP38NAyHXWOdInBpw7mjbqJxKiDTGPZiPNL20N3tnWMR94xJW-EOrErX4U9d31w-27veKgB-UZopnNE7npCFjGTcJMPk9C6CHIPRp3y2TdI-_Nx7onXUhtjTX-JXNovA3YLJ5KI2FNBeVSS', artisan: 'Ramanathan Achari', artisanBio: 'Preserving sacred temple jewelry crafting techniques passed down through 5 generations of Thanjavur masters.' },
-    'Gujarat': { name: 'Patan Double Ikat Patola', state: 'Gujarat', craft: 'Double Ikat Weaving', price: 210000, description: 'The legendary royal textile of Gujarat, dyed in natural pigments and woven with pure silk warp and weft.', imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAprV_evWv9fBTiuUU5-pgVoyqsyfFJtyrmNnPruafwHfhWanZMghKy4PxZAtKqnqWA50if4mC3KXl49fO-GQkLepxkU25MqMHjH1pC-_3Rcs2937xi0qHrG7e17vU3RSs_v5mNFMlienR329eOfn2REG04Enzb_B9Wx9mrKklRw1nTr3STtYThY40LUCLv6vXO2EgcrJDsR34eErjtmTbD9Fi8IsGh-ysGLyUViwBK3NGqZqgrTLGf', artisan: 'Salvi Bharatbhai', artisanBio: 'One of the last surviving custodian families of authentic Patan Patola double-ikat weaving.' }
+    'Tamil Nadu': { name: 'Thanjavur Temple Jewelry', state: 'Tamil Nadu', craft: 'Temple Gold & Gem Setting', price: 145000, description: 'Handcrafted by master goldsmiths in Thanjavur using 24k gold leaf, uncut rubies, and emeralds rooted in Chola dynasty heritage.', imageUrl: 'assets/hero/hero-jewelry.webp', artisan: 'Ramanathan Achari', artisanBio: 'Preserving sacred temple jewelry crafting techniques passed down through 5 generations of Thanjavur masters.' },
+    'Gujarat': { name: 'Patan Double Ikat Patola', state: 'Gujarat', craft: 'Double Ikat Weaving', price: 210000, description: 'The legendary royal textile of Gujarat, dyed in natural pigments and woven with pure silk warp and weft.', imageUrl: 'assets/hero/hero-patola.webp', artisan: 'Salvi Bharatbhai', artisanBio: 'One of the last surviving custodian families of authentic Patan Patola double-ikat weaving.' }
   };
 
   async function loadMasterpiece() {
@@ -746,7 +744,7 @@ document.addEventListener('DOMContentLoaded', () => {
   <aside id="mobile-bottom-action-bar" aria-label="Quick Purchase Action Bar" class="fixed bottom-0 left-0 right-0 z-40 bg-[#FAF9F6]/95 dark:bg-[#1C1C1C]/95 backdrop-blur-md border-t border-[#EADBCC] shadow-[0_-8px_30px_rgba(0,0,0,0.12)] px-4 py-2.5 flex md:hidden items-center justify-between gap-3 pb-[calc(0.65rem+env(safe-area-inset-bottom,0px))]">
     <!-- Left: Item Meta & Price -->
     <div class="flex items-center gap-2.5 min-w-0 flex-1">
-      <img id="mobile-bar-thumb" onerror="this.onerror=null;this.src='assets/products/heritage_craft_placeholder.svg';" src="https://images.unsplash.com/photo-1610701596007-11502861dcfa?ixlib=rb-4.0.3&amp;auto=format&amp;fit=crop&amp;w=200&amp;q=80" alt="Masterpiece" class="w-11 h-11 rounded-lg object-cover border border-[#EADBCC] flex-shrink-0" loading="lazy"/>
+      <img id="mobile-bar-thumb" onerror="this.onerror=null;this.src='assets/products/heritage_craft_placeholder.svg';" src="assets/products/blue_pottery_vase.webp" alt="Masterpiece" class="w-11 h-11 rounded-lg object-cover border border-[#EADBCC] flex-shrink-0" loading="lazy"/>
       <div class="min-w-0 flex-1">
         <div class="text-[0.70rem] font-bold text-brand-red uppercase tracking-wider flex items-center gap-1 truncate" id="mobile-bar-state">
           <i class="fa-solid fa-award text-[10px] text-brand-gold"></i> Heritage Certified

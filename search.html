@@ -38,8 +38,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
   <meta content="Shop Authentic Heritage Crafts | Parampara" name="twitter:title"/>
   <meta content="Discover authentic Indian heritage crafts from all 28 states. Certified masterpieces by master artisans." name="twitter:description"/>
   <meta content="assets/parampara_logo_crest.webp" name="twitter:image"/>
-  <script crossorigin="anonymous" src="https://kit.fontawesome.com/8e98006f77.js">
-  </script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&amp;family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet"/>
   <link href="css/tailwind.css" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&amp;family=Inter:wght@300;400;500;600;700&amp;family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&amp;display=swap" rel="stylesheet"/>
@@ -680,9 +679,28 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
       category: 'Wooden Crafts',
       price: 28500,
       badge: 'GI Tagged',
-      imageUrl: 'https://picsum.photos/seed/kashmirWood/800/800'
+      imageUrl: 'assets/hero/hero-walnut.webp'
     }
   ];
+
+  // Cached sanitized public catalogue for resilient offline search fallback
+  let cachedPublicCatalog = null;
+  async function loadPublicCatalogFallback() {
+    if (Array.isArray(cachedPublicCatalog) && cachedPublicCatalog.length > 0) {
+      return cachedPublicCatalog;
+    }
+    try {
+      const localRes = await fetch('data/public-catalog.json', { cache: 'default' });
+      if (localRes.ok) {
+        const parsed = await localRes.json();
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          cachedPublicCatalog = parsed;
+          return cachedPublicCatalog;
+        }
+      }
+    } catch (e) {}
+    return fallbackProducts;
+  }
 
   // Category normalization mapper
   function normalizeCategory(cat) {
@@ -1068,13 +1086,7 @@ HOW TO EXPLAIN THIS PAGE IN AN INTERVIEW / VIVA:
       }
       console.warn('Using local static catalog fallback...', error);
 
-      let catalog = fallbackProducts;
-      try {
-        const localRes = await fetch('backend/data/gi-database.json');
-        if (localRes.ok) {
-          catalog = await localRes.json();
-        }
-      } catch (e) {}
+      const catalog = await loadPublicCatalogFallback();
 
       if (requestId !== latestRequestSeq) return;
 

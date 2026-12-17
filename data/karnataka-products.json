@@ -11,14 +11,15 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.9,
-    "image": "https://s7ap1.scene7.com/is/image/incredibleindia/bidriware-bidar-karnataka-craft-hero?qlt=82&ts=1726641338177",
+    "image": "assets/artisans/artisan-ka-quadri.jpg",
     "description": "Authentic 15th-century Bahmani Sultanate metalwork craft. Cast from 95% zinc and 5% copper alloy, hand-carved with chisels, inlaid with pure 99.9% silver wire, and blackened using soil from the unlit cellars of Bidar Fort.",
     "giNumber": "GI/RS/070/2015",
     "registrationYear": 2015,
     "applicant": "Karnataka State Handicrafts Development Corporation Ltd. (KSHDCL - Cauvery)",
     "district": "Bidar",
     "artisanCount": 5000,
-    "exportEligible": true
+    "exportEligible": true,
+    "imageUrl": "assets/artisans/artisan-ka-quadri.jpg"
   },
   {
     "id": "ka-channapatna-02",
@@ -32,14 +33,15 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.8,
-    "image": "https://s7ap1.scene7.com/is/image/incredibleindia/channapatna-toys-and-dolls-Karnataka-1-craft-hero?qlt=82&ts=1726641410733",
+    "image": "assets/artisans/artisan-ka-channapatna.jpg",
     "description": "Lathe-turned Wrightia tinctoria softwood (Aale mara) hand-burnished with child-safe natural vegetable lac lacquers, colored with organic turmeric, indigo, and katha extracts.",
     "giNumber": "GI/RS/055/2013",
     "registrationYear": 2013,
     "applicant": "Karnataka State Handicrafts Dev Corp & Channapatna Crafts Guild",
     "district": "Ramanagara",
     "artisanCount": 4200,
-    "exportEligible": true
+    "exportEligible": true,
+    "imageUrl": "assets/artisans/artisan-ka-channapatna.jpg"
   },
   {
     "id": "ka-kinhal-03",
@@ -53,14 +55,15 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.7,
-    "image": "https://cdn.shopify.com/s/files/1/0686/9437/6495/files/kinhal-toys-karnataka-s-royal-wooden-craft-legacy-make-an-image-about-this-topic.png?v=1769091656",
+    "image": "assets/artisans/artisan-ka-kinhal.jpg",
     "description": "Lightweight seasoned wood hand-shaped with tamarind seed paste (kitta) and jute fibers, hand-painted with liquid gold leaf and vivid tempera pigments.",
     "giNumber": "GI/RS/212/2012",
     "registrationYear": 2012,
     "applicant": "Kinhal Chitragar Artisan Welfare Association",
     "district": "Koppal",
     "artisanCount": 1800,
-    "exportEligible": true
+    "exportEligible": true,
+    "imageUrl": "assets/artisans/artisan-ka-kinhal.jpg"
   },
   {
     "id": "ka-rosewood-04",
@@ -74,14 +77,15 @@
     "currency": "INR",
     "inStock": true,
     "rating": 5,
-    "image": "https://www.ibef.org/experienceindia/images/mysore-rosewood-inlay/mysore-rosewood-1.png",
+    "image": "assets/artisans/artisan-ka-mysuru-inlay.jpg",
     "description": "Fine Indian Rosewood (Dalbergia latifolia) intricately embedded with natural multi-colored timbers, ebony, and bone inlays depicting royal Dussehra processions and temple architecture.",
     "giNumber": "GI/RS/031/2005",
     "registrationYear": 2005,
     "applicant": "Karnataka State Handicrafts Development Corporation Ltd.",
     "district": "Mysuru",
     "artisanCount": 3200,
-    "exportEligible": true
+    "exportEligible": true,
+    "imageUrl": "assets/artisans/artisan-ka-mysuru-inlay.jpg"
   },
   {
     "id": "ka-mysore-paint-05",
@@ -95,14 +99,15 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.9,
-    "image": "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?auto=format&fit=crop&w=800&q=80",
+    "image": "assets/artisans/artisan-ka-mysuru-inlay.jpg",
     "description": "Classical 17th-century Vijayanagara court-style painting featuring low-relief gesso work (makku) sculpted with zinc oxide and overlaid with pure 24-karat gold foil leafing.",
     "giNumber": "GI/RS/032/2005",
     "registrationYear": 2005,
     "applicant": "Mysuru Traditional Painters Association",
     "district": "Mysuru",
     "artisanCount": 2100,
-    "exportEligible": true
+    "exportEligible": true,
+    "imageUrl": "assets/artisans/artisan-ka-mysuru-inlay.jpg"
   },
   {
     "id": "ka-ganjifa-06",
@@ -116,14 +121,15 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.8,
-    "image": "https://images.unsplash.com/photo-1518895949257-7621c3c786d7?auto=format&fit=crop&w=800&q=80",
+    "image": "assets/artisans/artisan-ka-mysuru-inlay.jpg",
     "description": "Hand-cut circular cards made of stiffened cloth or ivory discs, hand-painted depicting the ten incarnations of Lord Vishnu (Dashavatara Ganjifa).",
     "giNumber": "GI/RS/033/2008",
     "registrationYear": 2008,
     "applicant": "Karnataka State Handicrafts Dev Corp",
     "district": "Mysuru",
     "artisanCount": 850,
-    "exportEligible": true
+    "exportEligible": true,
+    "imageUrl": "assets/artisans/artisan-ka-mysuru-inlay.jpg"
   },
   {
     "id": "ka-navalgund-07",
@@ -137,14 +143,15 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.6,
-    "image": "https://images.unsplash.com/photo-1600121848594-d8644e57abab?auto=format&fit=crop&w=800&q=80",
+    "image": "assets/artisans/artisan-hr-panipat.jpg",
     "description": "Vertical-frame handloom flat-weave cotton durrie dyed in bold jewel tones, featuring traditional Mayura (peacock) and Jahaz (ship) motifs.",
     "giNumber": "GI/RS/136/2011",
     "registrationYear": 2011,
     "applicant": "Navalgund Jamkhana Weavers Cooperative Society",
     "district": "Dharwad",
     "artisanCount": 1400,
-    "exportEligible": true
+    "exportEligible": true,
+    "imageUrl": "assets/artisans/artisan-hr-panipat.jpg"
   },
   {
     "id": "ka-lambani-08",
@@ -158,14 +165,15 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.8,
-    "image": "https://images.unsplash.com/photo-1582533561751-ef6f6ab93a2e?auto=format&fit=crop&w=800&q=80",
+    "image": "assets/artisans/artisan-gj-shrujan.jpg",
     "description": "Nomadic Lambani tribal patchwork incorporating 14 distinctive geometric needle stitches, embedded circular mirrors, and genuine cowrie shells.",
     "giNumber": "GI/RS/137/2010",
     "registrationYear": 2010,
     "applicant": "Sandur Kushala Kala Kendra",
     "district": "Ballari",
     "artisanCount": 3800,
-    "exportEligible": true
+    "exportEligible": true,
+    "imageUrl": "assets/artisans/artisan-gj-shrujan.jpg"
   },
   {
     "id": "ka-kasuti-09",
@@ -179,13 +187,14 @@
     "currency": "INR",
     "inStock": true,
     "rating": 4.7,
-    "image": "https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80",
+    "image": "assets/artisans/artisan-hp-lalita-vakil.jpg",
     "description": "Counted-thread needlework using four non-knot stitches (Gavanti, Murgi, Negi, Menthi) rendering temple chariot and lotus motifs identical on both faces.",
     "giNumber": "GI/RS/034/2009",
     "registrationYear": 2009,
     "applicant": "Karnataka Handloom Development Corporation",
     "district": "Dharwad",
     "artisanCount": 4500,
-    "exportEligible": true
+    "exportEligible": true,
+    "imageUrl": "assets/artisans/artisan-hp-lalita-vakil.jpg"
   }
 ]

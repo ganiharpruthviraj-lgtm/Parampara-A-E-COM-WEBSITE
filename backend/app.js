@@ -82,7 +82,8 @@ app.use(
           "'self'",
           "'unsafe-inline'",
           "https://fonts.googleapis.com",
-          "https://cdnjs.cloudflare.com"
+          "https://cdnjs.cloudflare.com",
+          "https://accounts.google.com"
         ],
         fontSrc: [
           "'self'",

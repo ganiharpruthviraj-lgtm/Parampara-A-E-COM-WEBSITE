@@ -61,7 +61,7 @@ const SIMULATOR_ITEMS = {
     artisan: 'Budhilal Dewangan',
     giNumber: 'GI-83',
     description: 'One-of-a-kind non-ferrous brass casting created via the lost-wax (cire perdue) technique.',
-    imageUrl: 'assets/products/dokra_sculpture.webp',
+    imageUrl: 'assets/products/dokra_figurine.webp',
     isDemo: true,
     sourceType: 'simulator_demo'
   },
@@ -76,7 +76,7 @@ const SIMULATOR_ITEMS = {
     artisan: 'Tariq Ahmad',
     giNumber: 'GI-182',
     description: 'Deep-relief walnut heartwood carving finished with river agate stone and natural beeswax.',
-    imageUrl: 'assets/products/walnut_tray.webp',
+    imageUrl: 'assets/hero/hero-walnut.webp',
     isDemo: true,
     sourceType: 'simulator_demo'
   },
@@ -91,7 +91,7 @@ const SIMULATOR_ITEMS = {
     artisan: 'Salvi Bharatbhai',
     giNumber: 'GI-232',
     description: 'Geometric double-ikat silk heirloom woven by the Salvi custodian lineage.',
-    imageUrl: 'assets/products/patola_saree.webp',
+    imageUrl: 'assets/hero/hero-patola.webp',
     isDemo: true,
     sourceType: 'simulator_demo'
   }
