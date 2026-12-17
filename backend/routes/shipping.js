@@ -21,12 +21,91 @@
 const express = require('express');
 const router = express.Router();
 const mongoose = require('mongoose');
+const jwt = require('jsonwebtoken');
 const Order = require('../models/Order');
+const User = require('../models/User');
 const shippingService = require('../services/shippingService');
 const shippingPolicy = require('../services/shippingPolicy');
 
 // In-memory fallback tracking store for offline testing
 const inMemoryShipments = new Map();
+
+const STRICT_OBJECT_ID_RE = /^[a-fA-F0-9]{24}$/;
+const VALID_AWB_OR_REF_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{4,47}$/;
+const TRACKING_ORDER_PROJECTION = '_id user awb courierPartner orderStatus pickupDetails shippingTimeline shippingAddress.city shippingAddress.state shippingAddress.postalCode shippingAddress.fullName shippingAddress.email';
+
+function isStrictObjectId(value) {
+  return typeof value === 'string' && STRICT_OBJECT_ID_RE.test(value) && mongoose.Types.ObjectId.isValid(value);
+}
+
+function isValidTrackingCode(value) {
+  return typeof value === 'string' && VALID_AWB_OR_REF_RE.test(value);
+}
+
+async function resolveOptionalAuthContext(req) {
+  const authHeader = req.headers && req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return { hasHeader: false, authenticated: false, userId: null, email: null, role: null };
+  }
+  const token = authHeader.slice(7).trim();
+  if (!token) {
+    return { hasHeader: true, authenticated: false, userId: null, email: null, role: null };
+  }
+  try {
+    const secret = process.env.JWT_SECRET || 'parampara_secret_key_2026';
+    const decoded = jwt.verify(token, secret);
+    const userId = decoded && decoded.id ? String(decoded.id) : null;
+    let email = decoded && decoded.email ? String(decoded.email) : null;
+    let role = decoded && decoded.role ? String(decoded.role) : 'user';
+
+    if (userId && mongoose.connection.readyState === 1 && isStrictObjectId(userId)) {
+      try {
+        const dbUser = await User.findById(userId).select('_id email role').lean();
+        if (dbUser) {
+          email = dbUser.email || email;
+          role = dbUser.role || role;
+        }
+      } catch (_) {}
+    }
+
+    return { hasHeader: true, authenticated: Boolean(userId), userId, email, role };
+  } catch (_) {
+    return { hasHeader: true, authenticated: false, userId: null, email: null, role: null };
+  }
+}
+
+function isOwnedByRegisteredUser(order) {
+  if (!order || !order.user) return false;
+  const uid = String(order.user).trim();
+  return Boolean(uid && uid !== 'guest-collector-session' && uid !== 'demo-collector-id');
+}
+
+function isAuthorizedForOrder(order, authCtx) {
+  if (!authCtx || !authCtx.authenticated) return false;
+  if (authCtx.role === 'admin' || authCtx.role === 'artisan') return true;
+  if (order.user && authCtx.userId && String(order.user) === String(authCtx.userId)) return true;
+  if (
+    authCtx.email &&
+    order.shippingAddress &&
+    order.shippingAddress.email &&
+    String(order.shippingAddress.email).toLowerCase() === String(authCtx.email).toLowerCase()
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function sanitizeTrackingData(trackingData, includeRecipientName) {
+  if (!trackingData || typeof trackingData !== 'object') return trackingData;
+  if (!includeRecipientName && trackingData.destination && typeof trackingData.destination === 'object') {
+    const { fullName, ...publicDestination } = trackingData.destination;
+    return {
+      ...trackingData,
+      destination: publicDestination
+    };
+  }
+  return trackingData;
+}
 
 /**
  * @desc    Return authoritative shared shipping policy configuration & delivery zones
@@ -156,31 +235,106 @@ router.post('/create-shipment', async (req, res) => {
 });
 
 /**
+ * @desc    Reject missing tracking identifier explicitly
+ * @route   GET /api/shipping/track
+ * @access  Public
+ */
+router.get('/track', (req, res) => {
+  return res.status(400).json({
+    success: false,
+    message: 'Tracking identifier (AWB or Order ID) is required.'
+  });
+});
+
+/**
  * @desc    Track shipment by AWB or Order ID
  * @route   GET /api/shipping/track/:awb
- * @access  Public
+ * @access  Public (AWB with PII redaction) / Authenticated Owner (Order ObjectId)
  */
 router.get('/track/:awb', async (req, res) => {
   try {
-    const queryId = req.params.awb;
+    const queryId = typeof req.params.awb === 'string' ? req.params.awb.trim() : '';
+    if (!queryId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Tracking identifier (AWB or Order ID) is required.'
+      });
+    }
+
+    const isObjectIdLookup = isStrictObjectId(queryId);
+    const isAwbLookup = !isObjectIdLookup && isValidTrackingCode(queryId);
+
+    if (!isObjectIdLookup && !isAwbLookup) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid tracking identifier format. Provide a valid AWB code or 24-character Order ID.'
+      });
+    }
+
+    const authCtx = await resolveOptionalAuthContext(req);
+    if (authCtx.hasHeader && !authCtx.authenticated) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid or expired authorization token.'
+      });
+    }
+
     let foundOrder = null;
 
     if (mongoose.connection.readyState === 1) {
       try {
-        if (mongoose.Types.ObjectId.isValid(queryId)) {
-          foundOrder = await Order.findById(queryId);
+        if (isObjectIdLookup) {
+          // Strict 24-hex ObjectId lookup — never passes non-ObjectId strings into _id
+          foundOrder = await Order.findById(queryId)
+            .select(TRACKING_ORDER_PROJECTION)
+            .lean();
+        } else {
+          // Ordinary AWB tracking number — query strictly on indexed { awb } field
+          foundOrder = await Order.findOne({ awb: queryId })
+            .select(TRACKING_ORDER_PROJECTION)
+            .lean();
         }
-        if (!foundOrder) {
-          foundOrder = await Order.findOne({ $or: [{ awb: queryId }, { _id: queryId }] });
+      } catch (dbErr) {
+        if (process.env.NODE_ENV !== 'test') {
+          console.error('Shipping tracking database lookup error:', dbErr.message);
         }
-      } catch (dbErr) {}
+        return res.status(503).json({
+          success: false,
+          message: 'Shipment tracking service is temporarily unavailable. Please try again shortly.'
+        });
+      }
     }
 
-    if (!foundOrder && inMemoryShipments.has(queryId)) {
+    if (foundOrder) {
+      const ownedByUser = isOwnedByRegisteredUser(foundOrder);
+      const isOwner = ownedByUser ? isAuthorizedForOrder(foundOrder, authCtx) : authCtx.authenticated;
+
+      if (ownedByUser) {
+        if (isObjectIdLookup && !authCtx.authenticated) {
+          return res.status(401).json({
+            success: false,
+            message: 'Authentication required to track this order by Order ID.'
+          });
+        }
+        if ((isObjectIdLookup || authCtx.authenticated) && !isOwner) {
+          return res.status(403).json({
+            success: false,
+            message: 'Not authorized to access tracking details for this order.'
+          });
+        }
+      }
+
+      const trackingData = sanitizeTrackingData(
+        shippingService.getTrackingDetails(queryId, foundOrder),
+        Boolean(isOwner)
+      );
+      return res.json({ success: true, data: trackingData });
+    }
+
+    if (inMemoryShipments.has(queryId)) {
       const cached = inMemoryShipments.get(queryId);
-      return res.json({
-        success: true,
-        data: shippingService.getTrackingDetails(queryId, {
+      const trackingData = sanitizeTrackingData(
+        shippingService.getTrackingDetails(queryId, {
           _id: cached.orderId,
           awb: cached.awb,
           courierPartner: cached.courierPartner,
@@ -188,12 +342,16 @@ router.get('/track/:awb', async (req, res) => {
           pickupDetails: cached.pickupDetails,
           shippingTimeline: cached.shippingTimeline,
           shippingAddress: cached.deliveryDetails
-        })
-      });
+        }),
+        false
+      );
+      return res.json({ success: true, data: trackingData });
     }
 
-    const trackingData = shippingService.getTrackingDetails(queryId, foundOrder);
-    res.json({ success: true, data: trackingData });
+    return res.status(404).json({
+      success: false,
+      message: 'No shipment found for the provided tracking identifier.'
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Tracking lookup failed: ' + error.message });
   }

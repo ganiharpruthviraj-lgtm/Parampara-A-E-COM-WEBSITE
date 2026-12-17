@@ -19,7 +19,11 @@
  */
 
 const request = require('supertest');
+const mongoose = require('mongoose');
+const jwt = require('jsonwebtoken');
 const app = require('../app');
+const Order = require('../models/Order');
+const User = require('../models/User');
 const { connectTestDB, closeTestDB, clearTestDB } = require('./setup');
 
 beforeAll(async () => {
@@ -194,6 +198,212 @@ describe('Shipping & Logistics API Engine (India Post & Shiprocket)', () => {
       expect(trackRes.body.data.courierPartner).toMatch(/India Post/i);
       expect(Array.isArray(trackRes.body.data.timeline)).toBe(true);
       expect(trackRes.body.data.timeline.length).toBeGreaterThanOrEqual(3);
+    });
+
+    it('should query MongoDB directly by { awb } without CastError for ordinary AWB numbers and redact recipient PII publicly', async () => {
+      const persistedAwb = 'IP881234567IN';
+      const savedOrder = await Order.create({
+        user: 'guest-collector-session',
+        orderItems: sampleOrderPayload.orderItems.map(item => ({
+          name: item.name,
+          qty: item.qty,
+          price: item.price,
+          artisanPayoutAmount: item.artisanPayoutAmount
+        })),
+        shippingAddress: {
+          fullName: 'Meera Nair',
+          address: '42 Heritage Courtyard',
+          city: 'Mysuru',
+          state: 'Karnataka',
+          postalCode: '570001',
+          country: 'India',
+          phone: '9876500001'
+        },
+        paymentMethod: 'COD',
+        totalPrice: 3400,
+        awb: persistedAwb,
+        courierPartner: 'India Post Speed Post',
+        orderStatus: 'Dispatched',
+        pickupDetails: { clusterLocation: 'Channapatna Toy Guild, Karnataka' },
+        shippingTimeline: [
+          {
+            status: 'Dispatched from Hub',
+            location: 'Bengaluru NSH',
+            timestamp: new Date(),
+            details: 'Consignment scanned and loaded for Mysuru delivery.'
+          }
+        ]
+      });
+
+      const findOneSpy = jest.spyOn(Order, 'findOne');
+      const findByIdSpy = jest.spyOn(Order, 'findById');
+
+      const res = await request(app).get(`/api/shipping/track/${persistedAwb}`);
+
+      expect(res.statusCode).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.awb).toBe(persistedAwb);
+      expect(String(res.body.data.orderId)).toBe(String(savedOrder._id));
+      expect(res.body.data.origin.cluster).toBe('Channapatna Toy Guild, Karnataka');
+      expect(res.body.data.destination.city).toBe('Mysuru');
+      expect(res.body.data.destination.state).toBe('Karnataka');
+      expect(res.body.data.destination.pincode).toBe('570001');
+      // Public unauthenticated AWB tracking must not leak recipient fullName
+      expect(res.body.data.destination.fullName).toBeUndefined();
+      // Verify conditional query used { awb } and never attempted ObjectId lookup
+      expect(findByIdSpy).not.toHaveBeenCalled();
+      expect(findOneSpy).toHaveBeenCalledWith({ awb: persistedAwb });
+
+      findOneSpy.mockRestore();
+      findByIdSpy.mockRestore();
+    });
+
+    it('should track an authenticated owner order by valid MongoDB ObjectId', async () => {
+      const secret = process.env.JWT_SECRET || 'parampara_secret_key_2026';
+      const owner = await User.create({
+        name: 'Ananya Rao',
+        email: 'ananya.track@example.com',
+        password: 'Password@123'
+      });
+      const ownerToken = jwt.sign({ id: owner._id, email: owner.email }, secret, { expiresIn: '1h' });
+
+      const savedOrder = await Order.create({
+        user: owner._id,
+        orderItems: [{ name: 'Jaipur Blue Pottery Vase', qty: 1, price: 3400, artisanPayoutAmount: 2380 }],
+        shippingAddress: {
+          fullName: 'Ananya Rao',
+          address: '10 Silk Road',
+          city: 'Jaipur',
+          state: 'Rajasthan',
+          postalCode: '302001',
+          country: 'India',
+          phone: '9876500002',
+          email: owner.email
+        },
+        paymentMethod: 'Razorpay UPI',
+        totalPrice: 3400,
+        awb: 'IP771234567IN',
+        courierPartner: 'India Post Speed Post',
+        orderStatus: 'Dispatched'
+      });
+
+      const res = await request(app)
+        .get(`/api/shipping/track/${savedOrder._id}`)
+        .set('Authorization', `Bearer ${ownerToken}`);
+
+      expect(res.statusCode).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(String(res.body.data.orderId)).toBe(String(savedOrder._id));
+      expect(res.body.data.awb).toBe('IP771234567IN');
+      expect(res.body.data.destination.fullName).toBe('Ananya Rao');
+      expect(res.body.data.destination.city).toBe('Jaipur');
+    });
+
+    it('should return 404 for an unknown AWB tracking number', async () => {
+      const res = await request(app).get('/api/shipping/track/IP999999999IN');
+      expect(res.statusCode).toBe(404);
+      expect(res.body.success).toBe(false);
+      expect(res.body.message).toMatch(/no shipment found/i);
+    });
+
+    it('should return 400 for an invalid tracking identifier format', async () => {
+      const res1 = await request(app).get('/api/shipping/track/ab');
+      expect(res1.statusCode).toBe(400);
+      expect(res1.body.success).toBe(false);
+      expect(res1.body.message).toMatch(/invalid tracking identifier/i);
+
+      const res2 = await request(app).get('/api/shipping/track/' + encodeURIComponent('$ne:null!'));
+      expect(res2.statusCode).toBe(400);
+      expect(res2.body.success).toBe(false);
+    });
+
+    it('should return 400 when tracking identifier is missing or whitespace', async () => {
+      const resMissing = await request(app).get('/api/shipping/track');
+      expect(resMissing.statusCode).toBe(400);
+      expect(resMissing.body.success).toBe(false);
+      expect(resMissing.body.message).toMatch(/required/i);
+
+      const resBlank = await request(app).get('/api/shipping/track/%20%20%20');
+      expect(resBlank.statusCode).toBe(400);
+      expect(resBlank.body.success).toBe(false);
+    });
+
+    it('should block unauthorized order access for another user order (401 unauthenticated ObjectId, 403 wrong user)', async () => {
+      const secret = process.env.JWT_SECRET || 'parampara_secret_key_2026';
+      const owner = await User.create({
+        name: 'Owner Collector',
+        email: 'owner.track@example.com',
+        password: 'Password@123'
+      });
+      const intruder = await User.create({
+        name: 'Other Collector',
+        email: 'intruder.track@example.com',
+        password: 'Password@123'
+      });
+      const intruderToken = jwt.sign({ id: intruder._id, email: intruder.email }, secret, { expiresIn: '1h' });
+
+      const privateOrder = await Order.create({
+        user: owner._id,
+        orderItems: [{ name: 'Bidriware Vase', qty: 1, price: 4200, artisanPayoutAmount: 2940 }],
+        shippingAddress: {
+          fullName: 'Owner Collector',
+          address: 'Private Lane 1',
+          city: 'Hyderabad',
+          state: 'Telangana',
+          postalCode: '500001',
+          country: 'India',
+          phone: '9876500003',
+          email: owner.email
+        },
+        paymentMethod: 'COD',
+        totalPrice: 4200,
+        awb: 'IP661234567IN',
+        orderStatus: 'Dispatched'
+      });
+
+      // Unauthenticated ObjectId lookup -> 401
+      const unauthRes = await request(app).get(`/api/shipping/track/${privateOrder._id}`);
+      expect(unauthRes.statusCode).toBe(401);
+      expect(unauthRes.body.success).toBe(false);
+
+      // Authenticated as different user (ObjectId) -> 403
+      const forbiddenObjRes = await request(app)
+        .get(`/api/shipping/track/${privateOrder._id}`)
+        .set('Authorization', `Bearer ${intruderToken}`);
+      expect(forbiddenObjRes.statusCode).toBe(403);
+      expect(forbiddenObjRes.body.success).toBe(false);
+
+      // Authenticated as different user (AWB) -> 403
+      const forbiddenAwbRes = await request(app)
+        .get(`/api/shipping/track/${privateOrder.awb}`)
+        .set('Authorization', `Bearer ${intruderToken}`);
+      expect(forbiddenAwbRes.statusCode).toBe(403);
+      expect(forbiddenAwbRes.body.success).toBe(false);
+
+      // Invalid Bearer token -> 401
+      const badTokenRes = await request(app)
+        .get(`/api/shipping/track/${privateOrder.awb}`)
+        .set('Authorization', 'Bearer invalid.jwt.token');
+      expect(badTokenRes.statusCode).toBe(401);
+      expect(badTokenRes.body.success).toBe(false);
+    });
+
+    it('should return 503 cleanly on database errors instead of swallowing failures', async () => {
+      const dbErrorSpy = jest.spyOn(Order, 'findOne').mockImplementationOnce(() => ({
+        select: () => ({
+          lean: () => Promise.reject(new Error('Simulated MongoDB topology failure'))
+        })
+      }));
+
+      const res = await request(app).get('/api/shipping/track/IP551234567IN');
+
+      expect(res.statusCode).toBe(503);
+      expect(res.body.success).toBe(false);
+      expect(res.body.message).toMatch(/temporarily unavailable/i);
+      // Never leak internal error stack/details
+      expect(res.body.message).not.toMatch(/topology failure/i);
+
+      dbErrorSpy.mockRestore();
     });
   });
 
