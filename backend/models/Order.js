@@ -128,8 +128,17 @@ const orderSchema = new mongoose.Schema(
     }
   },
   {
-    timestamps: true
+    timestamps: true,
+    // Never auto-build unapproved indexes during production startup (apply via controlled migration)
+    autoIndex: process.env.NODE_ENV !== 'production'
   }
 );
+
+// Step 24 targeted indexes based on actual Order query patterns (routes/orders.js, routes/shipping.js, routes/chat.js)
+orderSchema.index({ user: 1, createdAt: -1 }, { name: 'idx_order_user_created' });
+orderSchema.index({ createdAt: -1 }, { name: 'idx_order_created_desc' });
+orderSchema.index({ awb: 1 }, { sparse: true, name: 'idx_order_awb_sparse' });
+orderSchema.index({ 'paymentResult.utr': 1 }, { sparse: true, name: 'idx_order_utr_sparse' });
+orderSchema.index({ 'paymentResult.razorpayOrderId': 1 }, { sparse: true, name: 'idx_order_rzp_order_sparse' });
 
 module.exports = mongoose.model('Order', orderSchema);

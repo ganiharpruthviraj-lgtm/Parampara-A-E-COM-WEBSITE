@@ -47,7 +47,7 @@ const protect = async (req, res, next) => {
 
       if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(decoded.id)) {
         try {
-          req.user = await User.findById(decoded.id).select('-password');
+          req.user = await User.findById(decoded.id).select('-password').lean();
         } catch (dbErr) {
           req.user = null;
         }

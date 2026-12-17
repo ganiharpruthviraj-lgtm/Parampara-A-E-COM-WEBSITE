@@ -37,15 +37,10 @@ const shippingService = require('../services/shippingService');
 const shippingPolicy = require('../services/shippingPolicy');
 const smsService = require('../services/smsService');
 const { body, validationResult } = require('express-validator');
+const { getGiCatalog, findGiItemById } = require('../utils/giCatalogCache');
 
-let GI_CATALOG_BY_ID = new Map();
-try {
-  const giRaw = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/gi-database.json'), 'utf-8'));
-  giRaw.forEach(item => {
-    const key = String(item._id || item.id || '').trim();
-    if (key) GI_CATALOG_BY_ID.set(key, item);
-  });
-} catch (e) {}
+// Shared GI catalog reference (avoids duplicate fs.readFileSync)
+const GI_CATALOG_SIZE = getGiCatalog().length;
 
 // In-memory order fallback store for offline / memory execution
 const inMemoryOrders = new Map();
@@ -100,10 +95,39 @@ router.post('/', orderValidation, handleValidation, async (req, res) => {
       notes = {}
     } = req.body;
 
-    if (GI_CATALOG_BY_ID.size === 0 && mongoose.connection.readyState !== 1) {
+    if (GI_CATALOG_SIZE === 0 && mongoose.connection.readyState !== 1) {
       return res.status(503).json({
         message: 'Catalogue service is currently unavailable. Orders cannot be verified right now.'
       });
+    }
+
+    // Batch MongoDB product lookups in a single $in query (eliminates N+1 sequential findById calls)
+    const dbProductMap = new Map();
+    if (mongoose.connection.readyState === 1) {
+      const validObjectIds = [];
+      for (const rawItem of orderItems) {
+        const pid = String((rawItem && (rawItem.product || rawItem.id || rawItem._id)) || '').trim();
+        if (pid && mongoose.Types.ObjectId.isValid(pid)) {
+          validObjectIds.push(pid);
+        }
+      }
+      if (validObjectIds.length === 1) {
+        try {
+          const doc = await Product.findById(validObjectIds[0])
+            .select('name title price inStock isAvailable available stock image imageUrl')
+            .lean();
+          if (doc) dbProductMap.set(String(doc._id || validObjectIds[0]), doc);
+        } catch (e) {}
+      } else if (validObjectIds.length > 1) {
+        try {
+          const docs = await Product.find({ _id: { $in: validObjectIds } })
+            .select('name title price inStock isAvailable available stock image imageUrl')
+            .lean();
+          for (const d of docs) {
+            dbProductMap.set(String(d._id), d);
+          }
+        } catch (e) {}
+      }
     }
 
     const resolvedItems = [];
@@ -118,14 +142,9 @@ router.post('/', orderValidation, handleValidation, async (req, res) => {
         return res.status(400).json({ message: `Missing product identifier for order item ${idx + 1}.` });
       }
 
-      let trustedRecord = null;
-      if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(prodId)) {
-        try {
-          trustedRecord = await Product.findById(prodId).select('name title price inStock isAvailable available stock image imageUrl').lean();
-        } catch (e) {}
-      }
-      if (!trustedRecord && GI_CATALOG_BY_ID.has(prodId)) {
-        trustedRecord = GI_CATALOG_BY_ID.get(prodId);
+      let trustedRecord = dbProductMap.get(prodId) || null;
+      if (!trustedRecord) {
+        trustedRecord = findGiItemById(prodId);
       }
 
       if (!trustedRecord || !Number.isFinite(Number(trustedRecord.price)) || Number(trustedRecord.price) < 0) {
@@ -745,7 +764,7 @@ router.get('/artisan/stats', async (req, res) => {
 
     if (mongoose.connection.readyState === 1) {
       try {
-        allOrders = await Order.find({}).sort({ createdAt: -1 }).limit(50);
+        allOrders = await Order.find({}).sort({ createdAt: -1 }).limit(50).lean();
       } catch (e) {}
     }
 

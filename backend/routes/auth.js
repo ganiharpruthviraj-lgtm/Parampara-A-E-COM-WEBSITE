@@ -32,7 +32,14 @@ const { sendPasswordResetEmail } = require('../services/emailService');
 const { body, validationResult } = require('express-validator');
 
 // In-memory store for OTPs
-const otpStore = new Map();
+const { BoundedTtlMap } = require('../utils/boundedTtlMap');
+// TTL-swept in-memory store for ephemeral OTPs (preserves all valid unexpired OTPs)
+const otpStore = new BoundedTtlMap({
+  maxEntries: 5000,
+  ttlMs: 10 * 60 * 1000,
+  sweepIntervalMs: 60 * 1000,
+  evictActiveOnFull: false
+});
 
 const registerValidation = [
   body('name').trim().notEmpty().withMessage('Name is required').escape(),
@@ -85,7 +92,8 @@ async function handleSendPhoneOtp(req, res) {
       return res.status(429).json({ success: false, message: result.message });
     }
 
-    otpStore.set(cleanPhone, { otp: generatedOTP, expiresAt: Date.now() + 5 * 60 * 1000 });
+    const otpExpiry = Date.now() + 5 * 60 * 1000;
+    otpStore.set(cleanPhone, { otp: generatedOTP, expiresAt: otpExpiry }, otpExpiry);
 
     res.json({
       success: true,
@@ -187,7 +195,7 @@ router.post('/forgot-password', async (req, res) => {
     const expiry = Date.now() + 10 * 60 * 1000; // 10 minutes
 
     if (isEmail) {
-      otpStore.set(cleanInput, { otp, expiresAt: expiry, userEmail: cleanInput });
+      otpStore.set(cleanInput, { otp, expiresAt: expiry, userEmail: cleanInput }, expiry);
 
       const emailResult = await sendPasswordResetEmail(
         cleanInput,
@@ -207,7 +215,7 @@ router.post('/forgot-password', async (req, res) => {
         return res.status(400).json({ message: 'Please enter a valid 10-digit mobile number or email address.' });
       }
 
-      otpStore.set(cleanPhone, { otp, expiresAt: expiry, phone: cleanPhone });
+      otpStore.set(cleanPhone, { otp, expiresAt: expiry, phone: cleanPhone }, expiry);
       const smsResult = await sendSMS(cleanPhone, otp);
 
       return res.json({

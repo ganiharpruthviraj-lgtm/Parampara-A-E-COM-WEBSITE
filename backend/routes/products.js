@@ -21,43 +21,25 @@
 const express = require('express');
 const router = express.Router();
 const mongoose = require('mongoose');
-const path = require('path');
-const fs = require('fs');
 const Product = require('../models/Product');
 const {
   normalizeProduct,
-  buildCatalogVocabulary,
   suggestSpelling,
   rankCatalogItems,
   selectRelatedProducts,
   buildMongoQuery,
   queryCatalogItems
 } = require('../services/catalogService');
+const {
+  getGiCatalog,
+  findGiItemById,
+  getGiVocabulary
+} = require('../utils/giCatalogCache');
 
-// Master GI database as guaranteed catalog source
-let GI_DATA = [];
-try {
-  GI_DATA = JSON.parse(
-    fs.readFileSync(path.join(__dirname, '../data/gi-database.json'), 'utf-8')
-  );
-} catch (e) {
-  console.warn('Could not load gi-database.json:', e.message);
-}
+// Projection for listing/search responses (excludes heavy nested reviews arrays)
+const PRODUCT_LIST_PROJECTION = '_id name state region craft category price imageUrl badge description artisan giTagged giNumber inStock stockCount artisanPayoutAmount rating numReviews createdAt';
 
-const GI_VOCABULARY = buildCatalogVocabulary(GI_DATA);
-
-// Load Karnataka dataset
-let KARNATAKA_DATA = [];
-try {
-  const karnatakaPath = path.join(__dirname, '../../data/karnataka-products.json');
-  if (fs.existsSync(karnatakaPath)) {
-    KARNATAKA_DATA = JSON.parse(fs.readFileSync(karnatakaPath, 'utf-8'));
-  }
-} catch (e) {
-  console.warn('Could not load karnataka-products.json:', e.message);
-}
-
-// Format GI item or Karnataka product into full normalized product schema
+// Format GI item into full normalized product schema
 function giToProduct(item) {
   return normalizeProduct(item);
 }
@@ -110,16 +92,28 @@ router.get('/', async (req, res) => {
     // If MongoDB is connected and seeded, execute DB-side filtering, ranking & bounded related lookup
     if (mongoose.connection.readyState === 1) {
       try {
-        const dbHasProducts = await Product.estimatedDocumentCount().maxTimeMS(2000);
-        if (dbHasProducts > 0) {
-          // Pure browse/filter without text search: run counting, sort & pagination directly in MongoDB
-          if (tokens.length === 0) {
-            const total = await Product.countDocuments(mongoQuery).maxTimeMS(2000);
-            let cursor = Product.find(mongoQuery).sort(sortSpec).maxTimeMS(2000);
-            if (limit !== null) {
-              cursor = cursor.skip((page - 1) * limit).limit(limit);
-            }
-            const rawProducts = await cursor;
+        // Pure browse/filter without text search: run counting & lean find in parallel (no redundant upfront estimatedDocumentCount)
+        if (tokens.length === 0) {
+          let cursor = Product.find(mongoQuery)
+            .select(PRODUCT_LIST_PROJECTION)
+            .sort(sortSpec);
+          if (limit !== null) {
+            cursor = cursor.skip((page - 1) * limit).limit(limit);
+          }
+
+          const [total, rawProducts] = await Promise.all([
+            Product.countDocuments(mongoQuery).maxTimeMS(2000),
+            cursor.lean().maxTimeMS(2000)
+          ]);
+
+          // Only verify whether DB is unseeded when 0 rows matched
+          let useDbResult = total > 0;
+          if (!useDbResult) {
+            const dbHasProducts = await Product.estimatedDocumentCount().maxTimeMS(2000);
+            useDbResult = dbHasProducts > 0;
+          }
+
+          if (useDbResult) {
             const products = rawProducts.map(normalizeProduct);
             const totalPages = limit !== null ? Math.max(1, Math.ceil(total / limit)) : 1;
 
@@ -136,129 +130,149 @@ router.get('/', async (req, res) => {
               relatedProducts: []
             });
           }
+        } else {
+          // Text search: narrow direct candidates in MongoDB first with lean projection (no upfront count round-trip)
+          let rawDirect = await Product.find(mongoQuery)
+            .select(PRODUCT_LIST_PROJECTION)
+            .lean()
+            .maxTimeMS(2000);
 
-          // Text search: narrow direct candidates in MongoDB first (never load full catalogue)
-          let rawDirect = await Product.find(mongoQuery).maxTimeMS(2000);
-          let activeQueryStr = constraints.cleanedQuery;
-          let activeTokens = tokens;
-          let didYouMean = null;
-          let isTypoFallback = false;
-
-          if (rawDirect.length === 0) {
-            const spelling = suggestSpelling(constraints.cleanedQuery, GI_VOCABULARY);
-            if (spelling.didYouMean) {
-              const correctedSpec = buildMongoQuery({
-                ...filterOptions,
-                overrideTokens: spelling.correctedTokens
-              });
-              const typoDocs = await Product.find(correctedSpec.mongoQuery).maxTimeMS(2000);
-              if (typoDocs.length > 0) {
-                rawDirect = typoDocs;
-                activeQueryStr = spelling.didYouMean;
-                activeTokens = spelling.correctedTokens;
-                didYouMean = spelling.didYouMean;
-                isTypoFallback = true;
-              } else {
-                activeQueryStr = spelling.didYouMean;
-                activeTokens = spelling.correctedTokens;
-                didYouMean = spelling.didYouMean;
-              }
-            }
-          } else {
-            const spelling = suggestSpelling(constraints.cleanedQuery, GI_VOCABULARY);
-            if (spelling.didYouMean && spelling.didYouMean.toLowerCase() !== constraints.cleanedQuery.toLowerCase()) {
-              didYouMean = spelling.didYouMean;
-            }
+          let dbSeeded = rawDirect.length > 0;
+          if (!dbSeeded) {
+            const dbHasProducts = await Product.estimatedDocumentCount().maxTimeMS(2000);
+            dbSeeded = dbHasProducts > 0;
           }
 
-          const rankedDirect = rankCatalogItems(
-            rawDirect.map(normalizeProduct),
-            activeQueryStr,
-            activeTokens,
-            filterOptions.sort,
-            isTypoFallback
-          );
+          if (dbSeeded) {
+            const giVocab = getGiVocabulary();
+            let activeQueryStr = constraints.cleanedQuery;
+            let activeTokens = tokens;
+            let didYouMean = null;
+            let isTypoFallback = false;
 
-          const total = rankedDirect.length;
-          let paginatedDirect = rankedDirect;
-          let totalPages = 1;
-          if (limit !== null) {
-            totalPages = Math.max(1, Math.ceil(total / limit));
-            const offset = (page - 1) * limit;
-            paginatedDirect = rankedDirect.slice(offset, offset + limit);
-          }
-
-          // Bounded lookup for "You May Also Like" (token matches prioritized first, then category/state)
-          let relatedProducts = [];
-          if (activeTokens.length > 0) {
-            const relatedSpec = buildMongoQuery({
-              ...filterOptions,
-              overrideTokens: activeTokens,
-              tokenMatchMode: 'any'
-            });
-            const tokenRelatedQuery = { ...relatedSpec.mongoQuery };
-            if (rawDirect.length > 0) {
-              tokenRelatedQuery._id = { $nin: rawDirect.map(d => d._id) };
-            }
-            let rawRelated = await Product.find(tokenRelatedQuery)
-              .sort({ rating: -1, name: 1 })
-              .limit(12)
-              .maxTimeMS(2000);
-
-            const topDirect = rankedDirect[0];
-            if (rawRelated.length < 12 && topDirect && (topDirect.category || topDirect.state)) {
-              const seenIds = [...rawDirect.map(d => d._id), ...rawRelated.map(d => d._id)];
-              const contextRelatedSpec = buildMongoQuery({
-                ...filterOptions,
-                overrideTokens: []
-              });
-              const contextQuery = { ...contextRelatedSpec.mongoQuery };
-              if (seenIds.length > 0) {
-                contextQuery._id = { $nin: seenIds };
+            if (rawDirect.length === 0) {
+              const spelling = suggestSpelling(constraints.cleanedQuery, giVocab);
+              if (spelling.didYouMean) {
+                const correctedSpec = buildMongoQuery({
+                  ...filterOptions,
+                  overrideTokens: spelling.correctedTokens
+                });
+                const typoDocs = await Product.find(correctedSpec.mongoQuery)
+                  .select(PRODUCT_LIST_PROJECTION)
+                  .lean()
+                  .maxTimeMS(2000);
+                if (typoDocs.length > 0) {
+                  rawDirect = typoDocs;
+                  activeQueryStr = spelling.didYouMean;
+                  activeTokens = spelling.correctedTokens;
+                  didYouMean = spelling.didYouMean;
+                  isTypoFallback = true;
+                } else {
+                  activeQueryStr = spelling.didYouMean;
+                  activeTokens = spelling.correctedTokens;
+                  didYouMean = spelling.didYouMean;
+                }
               }
-              const contextOr = [];
-              if (topDirect.category) contextOr.push({ category: topDirect.category });
-              if (topDirect.state) contextOr.push({ state: topDirect.state });
-              if (contextQuery.$or) {
-                contextQuery.$and = [{ $or: contextQuery.$or }, { $or: contextOr }];
-                delete contextQuery.$or;
-              } else if (contextQuery.$and) {
-                contextQuery.$and.push({ $or: contextOr });
-              } else {
-                contextQuery.$or = contextOr;
+            } else {
+              const spelling = suggestSpelling(constraints.cleanedQuery, giVocab);
+              if (spelling.didYouMean && spelling.didYouMean.toLowerCase() !== constraints.cleanedQuery.toLowerCase()) {
+                didYouMean = spelling.didYouMean;
               }
-              const extraRelated = await Product.find(contextQuery)
-                .sort({ rating: -1, name: 1 })
-                .limit(12 - rawRelated.length)
-                .maxTimeMS(2000);
-              rawRelated = [...rawRelated, ...extraRelated];
             }
 
-            relatedProducts = selectRelatedProducts(
-              rawRelated.map(normalizeProduct),
-              rankedDirect,
+            const rankedDirect = rankCatalogItems(
+              rawDirect.map(normalizeProduct),
               activeQueryStr,
               activeTokens,
-              4
+              filterOptions.sort,
+              isTypoFallback
             );
-          }
 
-          if (total === 0 && relatedProducts.length === 0) {
-            didYouMean = null;
-          }
+            const total = rankedDirect.length;
+            let paginatedDirect = rankedDirect;
+            let totalPages = 1;
+            if (limit !== null) {
+              totalPages = Math.max(1, Math.ceil(total / limit));
+              const offset = (page - 1) * limit;
+              paginatedDirect = rankedDirect.slice(offset, offset + limit);
+            }
 
-          return res.json({
-            count: paginatedDirect.length,
-            total,
-            page: limit !== null ? page : 1,
-            limit,
-            totalPages,
-            originalQuery: constraints.originalQuery,
-            didYouMean,
-            effectiveFilters,
-            products: paginatedDirect,
-            relatedProducts
-          });
+            // Bounded lookup for "You May Also Like" (token matches prioritized first, then category/state)
+            let relatedProducts = [];
+            if (activeTokens.length > 0) {
+              const relatedSpec = buildMongoQuery({
+                ...filterOptions,
+                overrideTokens: activeTokens,
+                tokenMatchMode: 'any'
+              });
+              const tokenRelatedQuery = { ...relatedSpec.mongoQuery };
+              if (rawDirect.length > 0) {
+                tokenRelatedQuery._id = { $nin: rawDirect.map(d => d._id) };
+              }
+              let rawRelated = await Product.find(tokenRelatedQuery)
+                .select(PRODUCT_LIST_PROJECTION)
+                .sort({ rating: -1, name: 1 })
+                .limit(12)
+                .lean()
+                .maxTimeMS(2000);
+
+              const topDirect = rankedDirect[0];
+              if (rawRelated.length < 12 && topDirect && (topDirect.category || topDirect.state)) {
+                const seenIds = [...rawDirect.map(d => d._id), ...rawRelated.map(d => d._id)];
+                const contextRelatedSpec = buildMongoQuery({
+                  ...filterOptions,
+                  overrideTokens: []
+                });
+                const contextQuery = { ...contextRelatedSpec.mongoQuery };
+                if (seenIds.length > 0) {
+                  contextQuery._id = { $nin: seenIds };
+                }
+                const contextOr = [];
+                if (topDirect.category) contextOr.push({ category: topDirect.category });
+                if (topDirect.state) contextOr.push({ state: topDirect.state });
+                if (contextQuery.$or) {
+                  contextQuery.$and = [{ $or: contextQuery.$or }, { $or: contextOr }];
+                  delete contextQuery.$or;
+                } else if (contextQuery.$and) {
+                  contextQuery.$and.push({ $or: contextOr });
+                } else {
+                  contextQuery.$or = contextOr;
+                }
+                const extraRelated = await Product.find(contextQuery)
+                  .select(PRODUCT_LIST_PROJECTION)
+                  .sort({ rating: -1, name: 1 })
+                  .limit(12 - rawRelated.length)
+                  .lean()
+                  .maxTimeMS(2000);
+                rawRelated = [...rawRelated, ...extraRelated];
+              }
+
+              relatedProducts = selectRelatedProducts(
+                rawRelated.map(normalizeProduct),
+                rankedDirect,
+                activeQueryStr,
+                activeTokens,
+                4
+              );
+            }
+
+            if (total === 0 && relatedProducts.length === 0) {
+              didYouMean = null;
+            }
+
+            return res.json({
+              count: paginatedDirect.length,
+              total,
+              page: limit !== null ? page : 1,
+              limit,
+              totalPages,
+              originalQuery: constraints.originalQuery,
+              didYouMean,
+              effectiveFilters,
+              products: paginatedDirect,
+              relatedProducts
+            });
+          }
         }
       } catch (dbErr) {
         console.warn('DB query timed out or failed, falling back to GI master catalog:', dbErr.message);
@@ -266,7 +280,7 @@ router.get('/', async (req, res) => {
     }
 
     // Consistent fallback from master GI catalog using the exact same ranking & separation rules
-    const fallbackResult = queryCatalogItems(GI_DATA, filterOptions);
+    const fallbackResult = queryCatalogItems(getGiCatalog(), filterOptions);
     return res.json(fallbackResult);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -278,14 +292,14 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
-    if (mongoose.connection.readyState === 1) {
+    if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(req.params.id)) {
       try {
-        const product = await Product.findById(req.params.id).maxTimeMS(2000);
+        const product = await Product.findById(req.params.id).lean().maxTimeMS(2000);
         if (product) return res.json(product);
       } catch (err) {}
     }
 
-    const giItem = GI_DATA.find(item => item.id === req.params.id || item.giNumber === req.params.id);
+    const giItem = findGiItemById(req.params.id);
     if (giItem) {
       return res.json(giToProduct(giItem));
     }

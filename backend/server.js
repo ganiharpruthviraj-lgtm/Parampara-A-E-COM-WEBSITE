@@ -30,6 +30,28 @@ const connectDB = require('./config/db');
 connectDB();
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`🚀 Parampara Web Server running on http://localhost:${PORT}`);
 });
+
+// Graceful shutdown for Render redeploys / container signals
+const mongoose = require('mongoose');
+let isShuttingDown = false;
+function gracefulShutdown(signal) {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  console.log(`\nReceived ${signal}. Draining HTTP connections and closing MongoDB...`);
+  server.close(async () => {
+    try {
+      if (mongoose.connection.readyState !== 0) {
+        await mongoose.disconnect();
+      }
+    } catch (_) {}
+    process.exit(0);
+  });
+  const forceTimer = setTimeout(() => process.exit(1), 10000);
+  if (typeof forceTimer.unref === 'function') forceTimer.unref();
+}
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));

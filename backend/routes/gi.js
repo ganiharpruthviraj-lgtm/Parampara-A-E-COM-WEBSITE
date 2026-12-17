@@ -19,13 +19,64 @@
 
 const express = require('express');
 const router = express.Router();
-const path = require('path');
-const fs = require('fs');
+const { getGiCatalog, findGiItemById } = require('../utils/giCatalogCache');
 
-// Load GI database from JSON file
-const GI_DATA = JSON.parse(
-  fs.readFileSync(path.join(__dirname, '../data/gi-database.json'), 'utf-8')
-);
+// Reuse shared immutable GI database loaded once at startup
+const GI_DATA = getGiCatalog();
+
+// Precompute static aggregate stats & dropdown filter lists once
+const GI_STATS_CACHE = (() => {
+  const total = GI_DATA.length;
+  const categoryCounts = {};
+  const stateCounts = {};
+  const regionCounts = {};
+  const subCategoryCounts = {};
+  const yearDistribution = {};
+  let totalArtisans = 0;
+  let exportEligibleCount = 0;
+  let oldestRegistration = Infinity;
+  let latestRegistration = -Infinity;
+
+  GI_DATA.forEach(item => {
+    categoryCounts[item.category] = (categoryCounts[item.category] || 0) + 1;
+    stateCounts[item.state] = (stateCounts[item.state] || 0) + 1;
+    regionCounts[item.region] = (regionCounts[item.region] || 0) + 1;
+    subCategoryCounts[item.subCategory] = (subCategoryCounts[item.subCategory] || 0) + 1;
+    yearDistribution[item.registrationYear] = (yearDistribution[item.registrationYear] || 0) + 1;
+    totalArtisans += (item.artisanCount || 0);
+    if (item.exportEligible) exportEligibleCount++;
+    if (item.registrationYear < oldestRegistration) oldestRegistration = item.registrationYear;
+    if (item.registrationYear > latestRegistration) latestRegistration = item.registrationYear;
+  });
+
+  const topStates = Object.entries(stateCounts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([state, count]) => ({ state, count }));
+
+  return {
+    total,
+    totalArtisans,
+    exportEligibleCount,
+    exportEligiblePercent: total > 0 ? Math.round((exportEligibleCount / total) * 100) : 0,
+    categoryCounts,
+    regionCounts,
+    subCategoryCounts,
+    topStates,
+    yearDistribution,
+    statesRepresented: Object.keys(stateCounts).length,
+    oldestRegistration,
+    latestRegistration
+  };
+})();
+
+const GI_FILTERS_CACHE = {
+  categories: [...new Set(GI_DATA.map(i => i.category))].sort(),
+  states: [...new Set(GI_DATA.map(i => i.state))].sort(),
+  regions: [...new Set(GI_DATA.map(i => i.region))].sort(),
+  subCategories: [...new Set(GI_DATA.map(i => i.subCategory))].sort(),
+  years: [...new Set(GI_DATA.map(i => i.registrationYear))].sort()
+};
 
 /**
  * @route   GET /api/gi
@@ -36,6 +87,7 @@ const GI_DATA = JSON.parse(
  */
 router.get('/', (req, res) => {
   try {
+    res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
     const {
       q,
       category,
@@ -160,59 +212,11 @@ router.get('/', (req, res) => {
  * @access  Public
  */
 router.get('/stats', (req, res) => {
-  try {
-    const total = GI_DATA.length;
-    const categoryCounts = {};
-    const stateCounts = {};
-    const regionCounts = {};
-    const subCategoryCounts = {};
-    const yearDistribution = {};
-    let totalArtisans = 0;
-    let exportEligibleCount = 0;
-
-    GI_DATA.forEach(item => {
-      // Category
-      categoryCounts[item.category] = (categoryCounts[item.category] || 0) + 1;
-      // State
-      stateCounts[item.state] = (stateCounts[item.state] || 0) + 1;
-      // Region
-      regionCounts[item.region] = (regionCounts[item.region] || 0) + 1;
-      // Sub-category
-      subCategoryCounts[item.subCategory] = (subCategoryCounts[item.subCategory] || 0) + 1;
-      // Year
-      yearDistribution[item.registrationYear] = (yearDistribution[item.registrationYear] || 0) + 1;
-      // Artisans
-      totalArtisans += (item.artisanCount || 0);
-      // Export
-      if (item.exportEligible) exportEligibleCount++;
-    });
-
-    // Top states
-    const topStates = Object.entries(stateCounts)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 10)
-      .map(([state, count]) => ({ state, count }));
-
-    res.json({
-      success: true,
-      stats: {
-        total,
-        totalArtisans,
-        exportEligibleCount,
-        exportEligiblePercent: Math.round((exportEligibleCount / total) * 100),
-        categoryCounts,
-        regionCounts,
-        subCategoryCounts,
-        topStates,
-        yearDistribution,
-        statesRepresented: Object.keys(stateCounts).length,
-        oldestRegistration: Math.min(...GI_DATA.map(i => i.registrationYear)),
-        latestRegistration: Math.max(...GI_DATA.map(i => i.registrationYear))
-      }
-    });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
+  res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+  res.json({
+    success: true,
+    stats: GI_STATS_CACHE
+  });
 });
 
 /**
@@ -221,20 +225,11 @@ router.get('/stats', (req, res) => {
  * @access  Public
  */
 router.get('/filters', (req, res) => {
-  try {
-    const categories = [...new Set(GI_DATA.map(i => i.category))].sort();
-    const states = [...new Set(GI_DATA.map(i => i.state))].sort();
-    const regions = [...new Set(GI_DATA.map(i => i.region))].sort();
-    const subCategories = [...new Set(GI_DATA.map(i => i.subCategory))].sort();
-    const years = [...new Set(GI_DATA.map(i => i.registrationYear))].sort();
-
-    res.json({
-      success: true,
-      filters: { categories, states, regions, subCategories, years }
-    });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
+  res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+  res.json({
+    success: true,
+    filters: GI_FILTERS_CACHE
+  });
 });
 
 /**
@@ -244,16 +239,9 @@ router.get('/filters', (req, res) => {
  */
 router.get('/verify/:id', (req, res) => {
   try {
+    res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
     const rawId = req.params.id;
-    const cleanId = rawId.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
-    const item = GI_DATA.find(i => 
-      i.id === rawId || 
-      i.giNumber === rawId || 
-      i.giTag === rawId ||
-      (i.giNumber && i.giNumber.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() === cleanId) ||
-      (i.giTag && i.giTag.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() === cleanId) ||
-      (i.id && i.id.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() === cleanId)
-    );
+    const item = findGiItemById(rawId, { fuzzyClean: true });
 
     if (!item) {
       return res.status(404).json({
@@ -291,16 +279,9 @@ router.get('/verify/:id', (req, res) => {
  */
 router.get('/:id', (req, res) => {
   try {
+    res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
     const searchId = req.params.id;
-    const cleanId = searchId.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
-    const item = GI_DATA.find(i => 
-      i.id === searchId || 
-      i.giNumber === searchId || 
-      i.giTag === searchId ||
-      (i.giNumber && i.giNumber.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() === cleanId) ||
-      (i.giTag && i.giTag.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() === cleanId) ||
-      (searchId === 'GI-001' && i.id === 'hp-kullu-shawl-01')
-    );
+    const item = findGiItemById(searchId, { fuzzyClean: true });
     if (!item) {
       return res.status(404).json({ success: false, message: 'GI item not found' });
     }
