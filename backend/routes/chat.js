@@ -19,8 +19,9 @@
 
 const express = require('express');
 const router = express.Router();
-const path = require('path');
-const fs = require('fs');
+const mongoose = require('mongoose');
+const Product = require('../models/Product');
+const Order = require('../models/Order');
 const {
   parseBudgetQuery,
   resolveBudgetConstraints,
@@ -30,10 +31,17 @@ const {
   detectQueryLanguage
 } = require('../services/catalogService');
 const shippingPolicy = require('../services/shippingPolicy');
+const { getGiCatalog } = require('../utils/giCatalogCache');
+const { BoundedTtlMap } = require('../utils/boundedTtlMap');
 
-// Bounded per-session search context store (keyed strictly by sessionId)
+// Bounded + TTL per-session search context store (keyed strictly by sessionId)
 const MAX_SESSIONS = 500;
-const sessionContexts = new Map();
+const SESSION_TTL_MS = 30 * 60 * 1000; // 30 minutes idle expiry
+const sessionContexts = new BoundedTtlMap({
+  maxEntries: MAX_SESSIONS,
+  ttlMs: SESSION_TTL_MS,
+  sweepIntervalMs: 5 * 60 * 1000
+});
 let catalogOverrideFn = null;
 
 function createEmptySearchContext() {
@@ -53,8 +61,276 @@ function getFallbackCatalog() {
   if (typeof catalogOverrideFn === 'function') {
     return catalogOverrideFn();
   }
-  const dataPath = path.join(__dirname, '../data/gi-database.json');
-  return JSON.parse(fs.readFileSync(dataPath, 'utf-8'));
+  return getGiCatalog();
+}
+
+function escapeRegExp(str) {
+  return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// ── Pre-allocated module-level helpers & compiled regex dictionaries (Phase 4) ──
+function getLevenshtein(a, b) {
+  if (a.length === 0) return b.length;
+  if (b.length === 0) return a.length;
+  const d = [];
+  for (let i = 0; i <= b.length; i++) d[i] = [i];
+  for (let j = 0; j <= a.length; j++) d[0][j] = j;
+  for (let i = 1; i <= b.length; i++) {
+    for (let j = 1; j <= a.length; j++) {
+      d[i][j] = b.charAt(i - 1) === a.charAt(j - 1)
+        ? d[i - 1][j - 1]
+        : Math.min(d[i - 1][j - 1] + 1, d[i][j - 1] + 1, d[i - 1][j] + 1);
+    }
+  }
+  return d[b.length][a.length];
+}
+
+const STATE_ALIASES = {
+  'karnataka': 'Karnataka', 'karnatka': 'Karnataka', 'karnatak': 'Karnataka', 'kanataka': 'Karnataka', 'bangalore': 'Karnataka', 'bengaluru': 'Karnataka', 'mysore': 'Karnataka', 'mysuru': 'Karnataka',
+  'kashmir': 'Jammu and Kashmir', 'kasmir': 'Jammu and Kashmir', 'kashmeer': 'Jammu and Kashmir', 'jammu': 'Jammu and Kashmir', 'j&k': 'Jammu and Kashmir', 'jk': 'Jammu and Kashmir', 'srinagar': 'Jammu and Kashmir',
+  'rajasthan': 'Rajasthan', 'rajsthan': 'Rajasthan', 'rajastan': 'Rajasthan', 'jaipur': 'Rajasthan', 'jodhpur': 'Rajasthan', 'udaipur': 'Rajasthan',
+  'bengal': 'West Bengal', 'west bengal': 'West Bengal', 'kolkata': 'West Bengal', 'calcutta': 'West Bengal', 'darjeeling': 'West Bengal',
+  'up': 'Uttar Pradesh', 'uttar pradesh': 'Uttar Pradesh', 'uttarpradesh': 'Uttar Pradesh', 'varanasi': 'Uttar Pradesh', 'banaras': 'Uttar Pradesh', 'kashi': 'Uttar Pradesh', 'lucknow': 'Uttar Pradesh',
+  'mp': 'Madhya Pradesh', 'madhya pradesh': 'Madhya Pradesh', 'madhyapradesh': 'Madhya Pradesh', 'indore': 'Madhya Pradesh', 'bhopal': 'Madhya Pradesh',
+  'tn': 'Tamil Nadu', 'tamil nadu': 'Tamil Nadu', 'tamilnadu': 'Tamil Nadu', 'chennai': 'Tamil Nadu', 'thanjavur': 'Tamil Nadu', 'tanjore': 'Tamil Nadu',
+  'andhra': 'Andhra Pradesh', 'andhra pradesh': 'Andhra Pradesh', 'ap': 'Andhra Pradesh',
+  'maharashtra': 'Maharashtra', 'maharastra': 'Maharashtra', 'mh': 'Maharashtra', 'mumbai': 'Maharashtra', 'bombay': 'Maharashtra', 'pune': 'Maharashtra', 'kolhapur': 'Maharashtra',
+  'odisha': 'Odisha', 'orissa': 'Odisha', 'odisa': 'Odisha', 'bhubaneswar': 'Odisha', 'puri': 'Odisha',
+  'gujarat': 'Gujarat', 'gujrat': 'Gujarat', 'gujarath': 'Gujarat', 'ahmedabad': 'Gujarat', 'surat': 'Gujarat', 'patan': 'Gujarat', 'kutch': 'Gujarat',
+  'assam': 'Assam', 'asam': 'Assam', 'guwahati': 'Assam',
+  'bihar': 'Bihar', 'patna': 'Bihar', 'madhubani': 'Bihar',
+  'chhattisgarh': 'Chhattisgarh', 'chattisgarh': 'Chhattisgarh', 'bastar': 'Chhattisgarh',
+  'himachal': 'Himachal Pradesh', 'himachal pradesh': 'Himachal Pradesh', 'kullu': 'Himachal Pradesh', 'shimla': 'Himachal Pradesh',
+  'kerala': 'Kerala', 'cochin': 'Kerala', 'kochi': 'Kerala',
+  'punjab': 'Punjab', 'amritsar': 'Punjab', 'phulkari': 'Punjab',
+  'telangana': 'Telangana', 'hyderabad': 'Telangana', 'pochampally': 'Telangana'
+};
+
+const CRAFT_ALIASES = {
+  'pashmina': 'Pashmina', 'pashmeena': 'Pashmina', 'pashminaa': 'Pashmina', 'cashmere': 'Pashmina',
+  'bidri': 'Bidriware', 'bidriware': 'Bidriware', 'bidree': 'Bidriware',
+  'channapatna': 'Channapatna', 'chanapatna': 'Channapatna', 'channapatana': 'Channapatna',
+  'rosewood': 'Rosewood', 'sheesham': 'Rosewood', 'sandalwood': 'Wood', 'sandal': 'Wood', 'chandan': 'Wood',
+  'banarasi': 'Banarasi', 'banaras': 'Banarasi', 'kashi': 'Banarasi',
+  'blue pottery': 'Blue Pottery', 'bluepottery': 'Blue Pottery', 'quartz pottery': 'Quartz Pottery',
+  'kantha': 'Kantha', 'kanta': 'Kantha',
+  'madhubani': 'Madhubani', 'mithila': 'Madhubani',
+  'chikankari': 'Chikankari', 'chikan': 'Chikankari',
+  'kinhal': 'Kinhal', 'kinnal': 'Kinhal',
+  'ganjifa': 'Ganjifa', 'ganjifa cards': 'Ganjifa',
+  'navalgund': 'Navalgund', 'jamkhana': 'Navalgund',
+  'kasuti': 'Kasuti', 'kasuthi': 'Kasuti',
+  'lambani': 'Lambani', 'banjara': 'Lambani',
+  'sanganeri': 'Sanganeri', 'sanganer': 'Sanganeri',
+  'dokra': 'Lost-Wax', 'dhokra': 'Lost-Wax', 'lost wax': 'Lost-Wax', 'lost-wax': 'Lost-Wax',
+  'phulkari': 'Phulkari',
+  'thanjavur': 'Tanjore', 'tanjore': 'Tanjore',
+  'muga': 'Muga', 'muga silk': 'Muga',
+  'kanchipuram': 'Kanchipuram', 'kanjeevaram': 'Kanchipuram', 'kanchi': 'Kanchipuram',
+  'paithani': 'Paithani', 'yeola': 'Paithani',
+  'chanderi': 'Chanderi',
+  'baluchari': 'Baluchari',
+  'kosa': 'Kosa', 'tussar': 'Kosa',
+  'papier mache': 'Papier', 'papier-mache': 'Papier', 'naqashi': 'Papier',
+  'walnut': 'Walnut', 'walnut wood': 'Walnut',
+  'kolhapuri': 'Kolhapuri', 'chappal': 'Kolhapuri', 'sandals': 'Kolhapuri',
+  'pochampally': 'Pochampally', 'ikat': 'Ikat',
+  'saffron': 'Saffron', 'kesar': 'Saffron',
+  'tea': 'Tea', 'darjeeling': 'Tea', 'assam tea': 'Tea',
+  'sitar': 'Sitar', 'tanpura': 'Tanpura', 'miraj': 'Miraj',
+  'aranmula': 'Metal Mirror', 'kannadi': 'Metal Mirror',
+  'kasavu': 'Kasavu',
+  'solapur': 'Solapur', 'chaddar': 'Solapur',
+  'warli': 'Warli'
+};
+
+// Pre-sorted longest-first and pre-compiled once at startup (eliminates ~120 RegExp builds per turn)
+const SORTED_STATE_PATTERNS = Object.entries(STATE_ALIASES)
+  .sort((a, b) => b[0].length - a[0].length)
+  .map(([alias, realState]) => ({
+    alias,
+    realState,
+    testRx: new RegExp('\\b' + escapeRegExp(alias) + '\\b', 'i'),
+    stripRx: new RegExp('\\b' + escapeRegExp(alias) + '\\b', 'ig')
+  }));
+
+const SORTED_CRAFT_PATTERNS = Object.entries(CRAFT_ALIASES)
+  .sort((a, b) => b[0].length - a[0].length)
+  .map(([alias, realCraft]) => ({
+    alias,
+    realCraft,
+    testRx: new RegExp('\\b' + escapeRegExp(alias) + '\\b', 'i')
+  }));
+
+const CANONICAL_STATES = [
+  'Andhra Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Gujarat',
+  'Himachal Pradesh', 'Jammu and Kashmir', 'Karnataka', 'Kerala',
+  'Madhya Pradesh', 'Maharashtra', 'Odisha', 'Punjab', 'Rajasthan',
+  'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'West Bengal'
+].map(s => ({ canonical: s, lower: s.toLowerCase(), maxDist: s.length >= 7 ? 2 : 1 }));
+
+const CHAT_FILLER_WORDS = new Set([
+  'what', 'products', 'product', 'items', 'item', 'famous', 'best', 'tell', 'show', 'list',
+  'about', 'some', 'give', 'good', 'crafts', 'craft', 'from', 'with', 'have', 'there', 'please',
+  'where', 'when', 'which', 'made', 'make', 'makes', 'maker', 'who', 'how', 'much', 'cost', 'price',
+  'buy', 'shop', 'order', 'want', 'need', 'looking', 'find', 'get', 'help', 'can', 'you', 'are',
+  'policy', 'return', 'returns', 'refund', 'shipping', 'delivery', 'they', 'them', 'these', 'those',
+  'work', 'works', 'does', 'the', 'a', 'an', 'and', 'for', 'in', 'on', 'at', 'to', 'is', 'it',
+  'under', 'below', 'above', 'upto', 'within', 'dikhao', 'batao', 'chahiye', 'hoga', 'milega', 'aur',
+  'more', 'only', 'just', 'again', 'all', 'states', 'state', 'india', 'any', 'every',
+  'gift', 'gifts', 'present', 'presents', 'tohfa', 'something', 'anything', 'stuff', 'things',
+  'budget', 'rupees', 'rupee', 'rupaye', 'rupay', 'rs', 'inr', 'ke', 'se', 'andar', 'kam', 'tak', 'ka', 'ki',
+  'me', 'my', 'now', 'currently', 'available'
+]);
+
+const RX_RESET = /\b(start\s+over|clear\s+(?:my\s+)?(?:previous\s+)?search|reset\s+(?:my\s+)?search|new\s+search|clear\s+filters?)\b/i;
+const RX_CLEAR_STATE = /\b(all\s+states|any\s+state|all\s+india|remove\s+state(?:\s+filter)?|clear\s+state|every\s+state)\b/i;
+const RX_CLEAR_STATE_STRIP = /\b(all\s+states|any\s+state|all\s+india|remove\s+state(?:\s+filter)?|clear\s+state|every\s+state)\b/ig;
+const RX_PAGINATION = /^(show more|what else|more crafts|next|more items|show next|aur dikhao|aur batao|aur kya hai|other items|what other crafts)[\s.?!]*$/i;
+const RX_NEGATIVE_PRICE = /(?:under|below|less\s+than|at\s+most|up\s+to|upto|above|over|min(?:imum)?|max(?:imum)?)\s*(?:rs\.?|inr|₹)?\s*-\s*\d+/i;
+
+function isPaymentMethodQuery(textLower) {
+  const hasCurrencyContext = /\d\s*rupay(?:e)?\b/i.test(textLower)
+    || /\b(?:ke\s+andar|se\s+kam|tak|dikhao)\b/i.test(textLower);
+  const hasRuPayNetwork = !hasCurrencyContext && /\brupay\b/i.test(textLower);
+  return /\b(payments?|upi|cod|credit\s+cards?|debit\s+cards?|netbanking|payment\s+methods?|how\s+to\s+pay)\b/i.test(textLower)
+    || hasRuPayNetwork;
+}
+
+function isNonSearchUtilityTurn(textLower) {
+  return textLower.includes('database') || textLower.includes('db connected')
+    || /\b(return|refund|exchange)\b/i.test(textLower)
+    || /\b(shipping|delivery|courier)\b/i.test(textLower)
+    || isPaymentMethodQuery(textLower) || textLower.includes('70%')
+    || textLower.includes('fair trade') || textLower.includes('gi tag') || textLower.includes('authenticity')
+    || textLower.includes('what is in my bag') || textLower.includes('in my bag') || textLower.includes('clear bag')
+    || textLower.includes('who made') || textLower.includes('provenance') || textLower.includes('how to buy');
+}
+
+function extractTurnIntent(turnText) {
+  const raw = (turnText || '').trim();
+  const lower = raw.toLowerCase();
+
+  const isReset = RX_RESET.test(lower);
+  const clearState = RX_CLEAR_STATE.test(lower);
+  const isPagination = RX_PAGINATION.test(lower)
+    || lower.includes('show more') || lower.includes('what else') || lower.includes('more crafts') || lower.includes('aur dikhao') || lower.includes('other crafts');
+
+  let matchedState = null;
+  let matchedStateStripRx = null;
+  let matchedStateAlias = null;
+  for (let i = 0; i < SORTED_STATE_PATTERNS.length; i++) {
+    const entry = SORTED_STATE_PATTERNS[i];
+    if (entry.testRx.test(lower)) {
+      matchedState = entry.realState;
+      matchedStateAlias = entry.alias;
+      matchedStateStripRx = entry.stripRx;
+      break;
+    }
+  }
+
+  if (!matchedState && !clearState && !isReset) {
+    const queryWords = lower
+      .replace(/[^a-z\s]/g, '')
+      .split(/\s+/)
+      .filter(w => w.length >= 4 && !CHAT_FILLER_WORDS.has(w));
+    for (const w of queryWords) {
+      for (const st of CANONICAL_STATES) {
+        if (Math.abs(w.length - st.lower.length) > st.maxDist) continue;
+        if (getLevenshtein(w, st.lower) <= st.maxDist) {
+          matchedState = st.canonical;
+          matchedStateAlias = w;
+          break;
+        }
+      }
+      if (matchedState) break;
+    }
+  }
+
+  let matchedCraft = null;
+  for (let i = 0; i < SORTED_CRAFT_PATTERNS.length; i++) {
+    const entry = SORTED_CRAFT_PATTERNS[i];
+    if (entry.testRx.test(lower)) {
+      matchedCraft = entry.realCraft;
+      break;
+    }
+  }
+
+  const hasNegativePrice = RX_NEGATIVE_PRICE.test(lower);
+  const parsedBudget = parseBudgetQuery(raw);
+  const hasBudget = parsedBudget.minPrice !== null || parsedBudget.maxPrice !== null;
+  const budgetCheck = resolveBudgetConstraints({ q: raw });
+
+  let remaining = parsedBudget.cleanedQuery || '';
+  if (matchedStateStripRx) {
+    remaining = remaining.replace(matchedStateStripRx, ' ');
+  } else if (matchedStateAlias) {
+    remaining = remaining.replace(new RegExp('\\b' + escapeRegExp(matchedStateAlias) + '\\b', 'ig'), ' ');
+  }
+  if (clearState) {
+    remaining = remaining.replace(RX_CLEAR_STATE_STRIP, ' ');
+  }
+  const cleanTokens = remaining
+    .replace(/[^\p{L}\p{M}\p{N}\s-]/gu, ' ')
+    .split(/\s+/)
+    .map(t => t.trim())
+    .filter(t => t.length >= 2 && !CHAT_FILLER_WORDS.has(t.toLowerCase()) && !/^\d+$/.test(t));
+
+  const cleanedKeywords = cleanTokens.join(' ');
+  const isPureRefinement = !isReset && (
+    isPagination
+    || clearState
+    || (Boolean(matchedState) && !cleanedKeywords && !matchedCraft)
+    || (hasBudget && !cleanedKeywords && !matchedState && !matchedCraft)
+  );
+
+  return {
+    isReset,
+    clearState,
+    isPagination,
+    matchedState,
+    matchedCraft,
+    hasNegativePrice,
+    parsedBudget,
+    hasBudget,
+    impossibleRange: budgetCheck.impossibleRange,
+    conflictNotice: budgetCheck.conflictNotice,
+    cleanedKeywords,
+    isPureRefinement
+  };
+}
+
+function applyTurnToContext(ctx, turn) {
+  if (turn.isReset) {
+    return createEmptySearchContext();
+  }
+
+  const next = { ...ctx };
+  if (!turn.isPagination) {
+    next.alreadyShownCount = 0;
+  }
+
+  if (turn.clearState) {
+    next.state = null;
+  } else if (turn.matchedState) {
+    next.state = turn.matchedState;
+  } else if (!turn.isPureRefinement) {
+    next.state = null;
+  }
+
+  if (turn.hasBudget) {
+    next.minPrice = turn.parsedBudget.minPrice;
+    next.minInclusive = turn.parsedBudget.minInclusive;
+    next.maxPrice = turn.parsedBudget.maxPrice;
+    next.maxInclusive = turn.parsedBudget.maxInclusive;
+  }
+
+  if (!turn.isPureRefinement) {
+    next.craft = turn.matchedCraft;
+    next.queryText = turn.cleanedKeywords;
+  }
+
+  return next;
 }
 
 router._resetForTests = function () {
@@ -65,6 +341,12 @@ router._resetForTests = function () {
 router._setCatalogOverride = function (fn) {
   catalogOverrideFn = fn;
 };
+
+router._getSessionStoreStats = function () {
+  return sessionContexts.getStats();
+};
+
+router._sessionStore = sessionContexts;
 
 /**
  * @route   POST /api/chat
@@ -80,9 +362,6 @@ router.post('/', async (req, res) => {
   }
 
   const query = rawMessage.toLowerCase();
-  const Product = require('../models/Product');
-  const Order = require('../models/Order');
-  const mongoose = require('mongoose');
   const isDbConnected = mongoose.connection.readyState === 1;
   const sessionId = (typeof req.body.sessionId === 'string' && req.body.sessionId.trim())
     || (typeof req.headers['x-session-id'] === 'string' && req.headers['x-session-id'].trim())
@@ -90,250 +369,6 @@ router.post('/', async (req, res) => {
 
   let reply = '';
   let suggestions = [];
-
-  // ── Helper: Fast Levenshtein distance for fuzzy typo tolerance ──
-  function getLevenshtein(a, b) {
-    if (a.length === 0) return b.length;
-    if (b.length === 0) return a.length;
-    const d = [];
-    for (let i = 0; i <= b.length; i++) d[i] = [i];
-    for (let j = 0; j <= a.length; j++) d[0][j] = j;
-    for (let i = 1; i <= b.length; i++) {
-      for (let j = 1; j <= a.length; j++) {
-        d[i][j] = b.charAt(i - 1) === a.charAt(j - 1)
-          ? d[i - 1][j - 1]
-          : Math.min(d[i - 1][j - 1] + 1, d[i][j - 1] + 1, d[i - 1][j] + 1);
-      }
-    }
-    return d[b.length][a.length];
-  }
-
-  // ── Canonical State & Craft Aliases (Handling Common Indian Typos & Dialects) ──
-  const stateAliases = {
-    'karnataka': 'Karnataka', 'karnatka': 'Karnataka', 'karnatak': 'Karnataka', 'kanataka': 'Karnataka', 'bangalore': 'Karnataka', 'bengaluru': 'Karnataka', 'mysore': 'Karnataka', 'mysuru': 'Karnataka',
-    'kashmir': 'Jammu and Kashmir', 'kasmir': 'Jammu and Kashmir', 'kashmeer': 'Jammu and Kashmir', 'jammu': 'Jammu and Kashmir', 'j&k': 'Jammu and Kashmir', 'jk': 'Jammu and Kashmir', 'srinagar': 'Jammu and Kashmir',
-    'rajasthan': 'Rajasthan', 'rajsthan': 'Rajasthan', 'rajastan': 'Rajasthan', 'jaipur': 'Rajasthan', 'jodhpur': 'Rajasthan', 'udaipur': 'Rajasthan',
-    'bengal': 'West Bengal', 'west bengal': 'West Bengal', 'kolkata': 'West Bengal', 'calcutta': 'West Bengal', 'darjeeling': 'West Bengal',
-    'up': 'Uttar Pradesh', 'uttar pradesh': 'Uttar Pradesh', 'uttarpradesh': 'Uttar Pradesh', 'varanasi': 'Uttar Pradesh', 'banaras': 'Uttar Pradesh', 'kashi': 'Uttar Pradesh', 'lucknow': 'Uttar Pradesh',
-    'mp': 'Madhya Pradesh', 'madhya pradesh': 'Madhya Pradesh', 'madhyapradesh': 'Madhya Pradesh', 'indore': 'Madhya Pradesh', 'bhopal': 'Madhya Pradesh',
-    'tn': 'Tamil Nadu', 'tamil nadu': 'Tamil Nadu', 'tamilnadu': 'Tamil Nadu', 'chennai': 'Tamil Nadu', 'thanjavur': 'Tamil Nadu', 'tanjore': 'Tamil Nadu',
-    'andhra': 'Andhra Pradesh', 'andhra pradesh': 'Andhra Pradesh', 'ap': 'Andhra Pradesh',
-    'maharashtra': 'Maharashtra', 'maharastra': 'Maharashtra', 'mh': 'Maharashtra', 'mumbai': 'Maharashtra', 'bombay': 'Maharashtra', 'pune': 'Maharashtra', 'kolhapur': 'Maharashtra',
-    'odisha': 'Odisha', 'orissa': 'Odisha', 'odisa': 'Odisha', 'bhubaneswar': 'Odisha', 'puri': 'Odisha',
-    'gujarat': 'Gujarat', 'gujrat': 'Gujarat', 'gujarath': 'Gujarat', 'ahmedabad': 'Gujarat', 'surat': 'Gujarat', 'patan': 'Gujarat', 'kutch': 'Gujarat',
-    'assam': 'Assam', 'asam': 'Assam', 'guwahati': 'Assam',
-    'bihar': 'Bihar', 'patna': 'Bihar', 'madhubani': 'Bihar',
-    'chhattisgarh': 'Chhattisgarh', 'chattisgarh': 'Chhattisgarh', 'bastar': 'Chhattisgarh',
-    'himachal': 'Himachal Pradesh', 'himachal pradesh': 'Himachal Pradesh', 'kullu': 'Himachal Pradesh', 'shimla': 'Himachal Pradesh',
-    'kerala': 'Kerala', 'cochin': 'Kerala', 'kochi': 'Kerala',
-    'punjab': 'Punjab', 'amritsar': 'Punjab', 'phulkari': 'Punjab',
-    'telangana': 'Telangana', 'hyderabad': 'Telangana', 'pochampally': 'Telangana'
-  };
-
-  const craftAliases = {
-    'pashmina': 'Pashmina', 'pashmeena': 'Pashmina', 'pashminaa': 'Pashmina', 'cashmere': 'Pashmina',
-    'bidri': 'Bidriware', 'bidriware': 'Bidriware', 'bidree': 'Bidriware',
-    'channapatna': 'Channapatna', 'chanapatna': 'Channapatna', 'channapatana': 'Channapatna',
-    'rosewood': 'Rosewood', 'sheesham': 'Rosewood', 'sandalwood': 'Wood', 'sandal': 'Wood', 'chandan': 'Wood',
-    'banarasi': 'Banarasi', 'banaras': 'Banarasi', 'kashi': 'Banarasi',
-    'blue pottery': 'Blue Pottery', 'bluepottery': 'Blue Pottery', 'quartz pottery': 'Quartz Pottery',
-    'kantha': 'Kantha', 'kanta': 'Kantha',
-    'madhubani': 'Madhubani', 'mithila': 'Madhubani',
-    'chikankari': 'Chikankari', 'chikan': 'Chikankari',
-    'kinhal': 'Kinhal', 'kinnal': 'Kinhal',
-    'ganjifa': 'Ganjifa', 'ganjifa cards': 'Ganjifa',
-    'navalgund': 'Navalgund', 'jamkhana': 'Navalgund',
-    'kasuti': 'Kasuti', 'kasuthi': 'Kasuti',
-    'lambani': 'Lambani', 'banjara': 'Lambani',
-    'sanganeri': 'Sanganeri', 'sanganer': 'Sanganeri',
-    'dokra': 'Lost-Wax', 'dhokra': 'Lost-Wax', 'lost wax': 'Lost-Wax', 'lost-wax': 'Lost-Wax',
-    'phulkari': 'Phulkari',
-    'thanjavur': 'Tanjore', 'tanjore': 'Tanjore',
-    'muga': 'Muga', 'muga silk': 'Muga',
-    'kanchipuram': 'Kanchipuram', 'kanjeevaram': 'Kanchipuram', 'kanchi': 'Kanchipuram',
-    'paithani': 'Paithani', 'yeola': 'Paithani',
-    'chanderi': 'Chanderi',
-    'baluchari': 'Baluchari',
-    'kosa': 'Kosa', 'tussar': 'Kosa',
-    'papier mache': 'Papier', 'papier-mache': 'Papier', 'naqashi': 'Papier',
-    'walnut': 'Walnut', 'walnut wood': 'Walnut',
-    'kolhapuri': 'Kolhapuri', 'chappal': 'Kolhapuri', 'sandals': 'Kolhapuri',
-    'pochampally': 'Pochampally', 'ikat': 'Ikat',
-    'saffron': 'Saffron', 'kesar': 'Saffron',
-    'tea': 'Tea', 'darjeeling': 'Tea', 'assam tea': 'Tea',
-    'sitar': 'Sitar', 'tanpura': 'Tanpura', 'miraj': 'Miraj',
-    'aranmula': 'Metal Mirror', 'kannadi': 'Metal Mirror',
-    'kasavu': 'Kasavu',
-    'solapur': 'Solapur', 'chaddar': 'Solapur',
-    'warli': 'Warli'
-  };
-
-  const canonicalStates = [
-    'Andhra Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Gujarat',
-    'Himachal Pradesh', 'Jammu and Kashmir', 'Karnataka', 'Kerala',
-    'Madhya Pradesh', 'Maharashtra', 'Odisha', 'Punjab', 'Rajasthan',
-    'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'West Bengal'
-  ];
-
-  const CHAT_FILLER_WORDS = new Set([
-    'what', 'products', 'product', 'items', 'item', 'famous', 'best', 'tell', 'show', 'list',
-    'about', 'some', 'give', 'good', 'crafts', 'craft', 'from', 'with', 'have', 'there', 'please',
-    'where', 'when', 'which', 'made', 'make', 'makes', 'maker', 'who', 'how', 'much', 'cost', 'price',
-    'buy', 'shop', 'order', 'want', 'need', 'looking', 'find', 'get', 'help', 'can', 'you', 'are',
-    'policy', 'return', 'returns', 'refund', 'shipping', 'delivery', 'they', 'them', 'these', 'those',
-    'work', 'works', 'does', 'the', 'a', 'an', 'and', 'for', 'in', 'on', 'at', 'to', 'is', 'it',
-    'under', 'below', 'above', 'upto', 'within', 'dikhao', 'batao', 'chahiye', 'hoga', 'milega', 'aur',
-    'more', 'only', 'just', 'again', 'all', 'states', 'state', 'india', 'any', 'every',
-    'gift', 'gifts', 'present', 'presents', 'tohfa', 'something', 'anything', 'stuff', 'things',
-    'budget', 'rupees', 'rupee', 'rupaye', 'rupay', 'rs', 'inr', 'ke', 'se', 'andar', 'kam', 'tak', 'ka', 'ki',
-    'me', 'my', 'now', 'currently', 'available'
-  ]);
-
-  function isPaymentMethodQuery(textLower) {
-    const hasCurrencyContext = /\d\s*rupay(?:e)?\b/i.test(textLower)
-      || /\b(?:ke\s+andar|se\s+kam|tak|dikhao)\b/i.test(textLower);
-    const hasRuPayNetwork = !hasCurrencyContext && /\brupay\b/i.test(textLower);
-    return /\b(payments?|upi|cod|credit\s+cards?|debit\s+cards?|netbanking|payment\s+methods?|how\s+to\s+pay)\b/i.test(textLower)
-      || hasRuPayNetwork;
-  }
-
-  function isNonSearchUtilityTurn(textLower) {
-    return textLower.includes('database') || textLower.includes('db connected')
-      || /\b(return|refund|exchange)\b/i.test(textLower)
-      || /\b(shipping|delivery|courier)\b/i.test(textLower)
-      || isPaymentMethodQuery(textLower) || textLower.includes('70%')
-      || textLower.includes('fair trade') || textLower.includes('gi tag') || textLower.includes('authenticity')
-      || textLower.includes('what is in my bag') || textLower.includes('in my bag') || textLower.includes('clear bag')
-      || textLower.includes('who made') || textLower.includes('provenance') || textLower.includes('how to buy');
-  }
-
-  function extractTurnIntent(turnText) {
-    const raw = (turnText || '').trim();
-    const lower = raw.toLowerCase();
-
-    const isReset = /\b(start\s+over|clear\s+(?:my\s+)?(?:previous\s+)?search|reset\s+(?:my\s+)?search|new\s+search|clear\s+filters?)\b/i.test(lower);
-    const clearState = /\b(all\s+states|any\s+state|all\s+india|remove\s+state(?:\s+filter)?|clear\s+state|every\s+state)\b/i.test(lower);
-    const isPagination = /^(show more|what else|more crafts|next|more items|show next|aur dikhao|aur batao|aur kya hai|other items|what other crafts)[\s.?!]*$/i.test(lower)
-      || lower.includes('show more') || lower.includes('what else') || lower.includes('more crafts') || lower.includes('aur dikhao') || lower.includes('other crafts');
-
-    // Match state alias (longest first to handle "west bengal" before "bengal")
-    let matchedState = null;
-    let matchedStateAlias = null;
-    const sortedStateAliases = Object.entries(stateAliases).sort((a, b) => b[0].length - a[0].length);
-    for (const [alias, realState] of sortedStateAliases) {
-      if (new RegExp('\\b' + alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(lower)) {
-        matchedState = realState;
-        matchedStateAlias = alias;
-        break;
-      }
-    }
-
-    // Fuzzy Levenshtein fallback for state typos (skip stop/filler words like 'dikhao')
-    if (!matchedState && !clearState && !isReset) {
-      const queryWords = lower
-        .replace(/[^a-z\s]/g, '')
-        .split(/\s+/)
-        .filter(w => w.length >= 4 && !CHAT_FILLER_WORDS.has(w));
-      for (const w of queryWords) {
-        for (const realState of canonicalStates) {
-          const stateLower = realState.toLowerCase();
-          const maxDist = stateLower.length >= 7 ? 2 : 1;
-          const dist = getLevenshtein(w, stateLower);
-          if (dist <= maxDist) {
-            matchedState = realState;
-            matchedStateAlias = w;
-            break;
-          }
-        }
-        if (matchedState) break;
-      }
-    }
-
-    // Match craft alias
-    let matchedCraft = null;
-    const sortedCraftAliases = Object.entries(craftAliases).sort((a, b) => b[0].length - a[0].length);
-    for (const [alias, realCraft] of sortedCraftAliases) {
-      if (new RegExp('\\b' + alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(lower)) {
-        matchedCraft = realCraft;
-        break;
-      }
-    }
-
-    const hasNegativePrice = /(?:under|below|less\s+than|at\s+most|up\s+to|upto|above|over|min(?:imum)?|max(?:imum)?)\s*(?:rs\.?|inr|₹)?\s*-\s*\d+/i.test(lower);
-    const parsedBudget = parseBudgetQuery(raw);
-    const hasBudget = parsedBudget.minPrice !== null || parsedBudget.maxPrice !== null;
-    const budgetCheck = resolveBudgetConstraints({ q: raw });
-
-    // Extract remaining meaningful search keywords (excluding state aliases, budget clauses, and filler)
-    let remaining = parsedBudget.cleanedQuery || '';
-    if (matchedStateAlias) {
-      remaining = remaining.replace(new RegExp('\\b' + matchedStateAlias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'ig'), ' ');
-    }
-    if (clearState) {
-      remaining = remaining.replace(/\b(all\s+states|any\s+state|all\s+india|remove\s+state(?:\s+filter)?|clear\s+state|every\s+state)\b/ig, ' ');
-    }
-    const cleanTokens = remaining
-      .replace(/[^\p{L}\p{M}\p{N}\s-]/gu, ' ')
-      .split(/\s+/)
-      .map(t => t.trim())
-      .filter(t => t.length >= 2 && !CHAT_FILLER_WORDS.has(t.toLowerCase()) && !/^\d+$/.test(t));
-
-    const cleanedKeywords = cleanTokens.join(' ');
-    const isPureRefinement = !isReset && (
-      isPagination
-      || clearState
-      || (Boolean(matchedState) && !cleanedKeywords && !matchedCraft)
-      || (hasBudget && !cleanedKeywords && !matchedState && !matchedCraft)
-    );
-
-    return {
-      isReset,
-      clearState,
-      isPagination,
-      matchedState,
-      matchedCraft,
-      hasNegativePrice,
-      parsedBudget,
-      hasBudget,
-      impossibleRange: budgetCheck.impossibleRange,
-      conflictNotice: budgetCheck.conflictNotice,
-      cleanedKeywords,
-      isPureRefinement
-    };
-  }
-
-  function applyTurnToContext(ctx, turn) {
-    if (turn.isReset) {
-      return createEmptySearchContext();
-    }
-
-    const next = { ...ctx };
-    if (!turn.isPagination) {
-      next.alreadyShownCount = 0;
-    }
-
-    if (turn.clearState) {
-      next.state = null;
-    } else if (turn.matchedState) {
-      next.state = turn.matchedState;
-    } else if (!turn.isPureRefinement) {
-      next.state = null;
-    }
-
-    if (turn.hasBudget) {
-      next.minPrice = turn.parsedBudget.minPrice;
-      next.minInclusive = turn.parsedBudget.minInclusive;
-      next.maxPrice = turn.parsedBudget.maxPrice;
-      next.maxInclusive = turn.parsedBudget.maxInclusive;
-    }
-
-    if (!turn.isPureRefinement) {
-      next.craft = turn.matchedCraft;
-      next.queryText = turn.cleanedKeywords;
-    }
-
-    return next;
-  }
 
   function buildSearchContextFromSession() {
     let ctx = createEmptySearchContext();
@@ -364,8 +399,11 @@ router.post('/', async (req, res) => {
       return ctx;
     }
 
-    if (sessionId && sessionContexts.has(sessionId)) {
-      return { ...sessionContexts.get(sessionId) };
+    if (sessionId) {
+      const stored = sessionContexts.get(sessionId);
+      if (stored) {
+        return { ...stored };
+      }
     }
 
     return ctx;
@@ -373,10 +411,6 @@ router.post('/', async (req, res) => {
 
   function saveSessionContext(ctx) {
     if (!sessionId) return;
-    if (sessionContexts.size >= MAX_SESSIONS && !sessionContexts.has(sessionId)) {
-      const oldestKey = sessionContexts.keys().next().value;
-      sessionContexts.delete(oldestKey);
-    }
     sessionContexts.set(sessionId, { ...ctx });
   }
 
@@ -468,14 +502,15 @@ router.post('/', async (req, res) => {
     const rawTarget = query.replace(/add|to|my|the|cart|bag|basket|in|into|daal|do|rakh|me/gi, '').trim();
     if (rawTarget.length > 2) {
       try {
+        const safeTargetRx = new RegExp(escapeRegExp(rawTarget), 'i');
         const prodToAdd = await Product.findOne({
           inStock: { $ne: false },
           $or: [
-            { craft: new RegExp(rawTarget, 'i') },
-            { name: new RegExp(rawTarget, 'i') },
-            { state: new RegExp(rawTarget, 'i') }
+            { craft: safeTargetRx },
+            { name: safeTargetRx },
+            { state: safeTargetRx }
           ]
-        });
+        }).select('_id name price state craft').lean();
         if (prodToAdd) {
           const safeName = prodToAdd.name.replace(/\|/g, '-');
           reply = `🛍️ **Added to Your Shopping Bag!**\n\nI have added **${prodToAdd.name}** (₹${prodToAdd.price.toLocaleString('en-IN')}) from **${prodToAdd.state}** to your bag.\n\n• **70% Direct Artisan Share:** ₹${Math.round(prodToAdd.price * 0.7).toLocaleString('en-IN')}\n• **GI Certified Authenticity:** Verified ✓\n\n[action:add-to-cart|${prodToAdd._id}|${safeName}|${prodToAdd.price}]`;
@@ -566,14 +601,15 @@ router.post('/', async (req, res) => {
       try {
         const craftKeywords = query.replace(/who|made|makes|artisan|for|the|of|this|piece|craft|kisne|banaya/gi, '').trim();
         if (craftKeywords.length > 2) {
+          const safeCraftRx = new RegExp(escapeRegExp(craftKeywords), 'i');
           const product = await Product.findOne({
             inStock: { $ne: false },
             $or: [
-              { craft: new RegExp(craftKeywords, 'i') },
-              { name: new RegExp(craftKeywords, 'i') },
-              { state: new RegExp(craftKeywords, 'i') }
+              { craft: safeCraftRx },
+              { name: safeCraftRx },
+              { state: safeCraftRx }
             ]
-          });
+          }).select('_id name state craft price artisan giTagged imageUrl').lean();
           if (product && product.artisan) {
             const masterpieceUrl = `masterpiece.html?id=${product._id}`;
             const safeImg = product.imageUrl || 'assets/products/blue_pottery_vase.webp';
@@ -689,16 +725,26 @@ router.post('/', async (req, res) => {
 
     if (isDbConnected) {
       try {
-        const dbHasProducts = await Product.estimatedDocumentCount().maxTimeMS(2000);
-        if (dbHasProducts > 0) {
-          const { mongoQuery, sortSpec } = buildMongoQuery(filterOptions);
-          totalMatching = await Product.countDocuments(mongoQuery).maxTimeMS(2000);
-          const rawDocs = await Product.find(mongoQuery)
+        const { mongoQuery, sortSpec } = buildMongoQuery(filterOptions);
+        const [counted, rawDocs] = await Promise.all([
+          Product.countDocuments(mongoQuery).maxTimeMS(2000),
+          Product.find(mongoQuery)
             .sort(sortSpec)
             .skip(skipOffset)
             .limit(pageSize)
             .select('_id name state craft category price artisan giTagged inStock imageUrl')
-            .maxTimeMS(2000);
+            .lean()
+            .maxTimeMS(2000)
+        ]);
+
+        let dbSeeded = counted > 0;
+        if (!dbSeeded) {
+          const dbHasProducts = await Product.estimatedDocumentCount().maxTimeMS(2000);
+          dbSeeded = dbHasProducts > 0;
+        }
+
+        if (dbSeeded) {
+          totalMatching = counted;
           matchedProducts = rawDocs.map(normalizeProduct);
         } else {
           usedFallback = true;

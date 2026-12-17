@@ -26,10 +26,18 @@ const helmet = require('helmet');
 const compression = require('compression');
 const rateLimit = require('express-rate-limit');
 const path = require('path');
+const { resolveTrustProxyConfig } = require('./utils/proxyConfig');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 require('dotenv').config();
 
 const app = express();
+
+// Verified proxy topology configuration (Phase 6):
+// Render direct traffic traverses 1 managed ingress hop; local dev/tests use 0 (false).
+// Never uses boolean `true` to prevent client X-Forwarded-For spoofing.
+const trustProxyConfig = resolveTrustProxyConfig(process.env);
+app.set('trust proxy', trustProxyConfig.setting);
+app._trustProxyConfig = trustProxyConfig;
 
 // Middleware
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
@@ -143,16 +151,36 @@ app.use(cors({
   credentials: true
 }));
 
-const isTestEnv = () => process.env.NODE_ENV === 'test';
+const isTestEnv = () => process.env.NODE_ENV === 'test' && process.env.ENABLE_RATE_LIMIT_IN_TEST !== 'true';
 
-// --- Global API Rate Limiter ---
+// --- Public Catalogue / Directory Read Rate Limiter ---
+const publicReadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  skip: (req) => isTestEnv() || req.method !== 'GET',
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many browsing requests from this IP, please try again after 15 minutes.' }
+});
+
+// --- Global / Interactive API Rate Limiter ---
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: 120,
   skip: isTestEnv,
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: 'Too many requests from this IP, please try again after 15 minutes.' }
+});
+
+// --- Write-Only Rate Limiter for Public Read Routes ---
+const writeApiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  skip: (req) => isTestEnv() || req.method === 'GET' || req.method === 'HEAD',
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many write requests from this IP, please try again after 15 minutes.' }
 });
 
 // --- Auth-Specific Rate Limiter ---
@@ -166,13 +194,16 @@ const authLimiter = rateLimit({
 });
 
 app.use(compression());
-app.use(express.json({
-  limit: '10mb',
+// Capture rawBody ONLY on Razorpay webhook endpoint (avoids per-request Buffer copy across all API routes)
+const webhookJsonParser = express.json({
+  limit: '2mb',
   verify: (req, res, buf) => {
     req.rawBody = buf;
   }
-}));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+});
+app.use('/webhook/razorpay', webhookJsonParser);
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // --- Startup Production Readiness Warnings ---
 (function checkProductionReadiness() {
@@ -213,12 +244,14 @@ app.post('/webhook/razorpay', ordersRouter.handleRazorpayWebhook);
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 app.use('/api/auth/google', authLimiter);
+app.use('/api/auth/send-otp', authLimiter);
+app.use('/api/auth/forgot-password', authLimiter);
 app.use('/api/health', require('./routes/health'));
 app.use('/api/auth', apiLimiter, require('./routes/auth'));
-app.use('/api/products', apiLimiter, require('./routes/products'));
-app.use('/api/artisans', apiLimiter, require('./routes/artisans'));
+app.use('/api/products', publicReadLimiter, writeApiLimiter, require('./routes/products'));
+app.use('/api/artisans', publicReadLimiter, require('./routes/artisans'));
 app.use('/api/saathi', apiLimiter, require('./routes/saathi'));
-app.use('/api/gi', apiLimiter, require('./routes/gi'));
+app.use('/api/gi', publicReadLimiter, require('./routes/gi'));
 app.use('/api/orders', apiLimiter, ordersRouter);
 app.use('/api/shipping', apiLimiter, require('./routes/shipping'));
 

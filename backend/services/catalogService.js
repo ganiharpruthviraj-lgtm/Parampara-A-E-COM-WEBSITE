@@ -359,8 +359,104 @@
     ['stole', 'shawl', 'saree', 'dupatta'],
     ['doll', 'toy', 'figurine', 'deity', 'musician']
   ];
+  const TYPE_NOUNS_SET = new Set(PRODUCT_TYPE_GROUPS.flat());
 
-  const INDEX_CACHE = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  // Bounded, GC-safe caches keyed by caller's catalogue array reference (zero cross-catalogue contamination)
+  let INDEX_CACHE = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  let VOCAB_CACHE = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  let CATALOG_STATE_CACHE = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+
+  const CACHE_STATS = {
+    indexHits: 0,
+    indexMisses: 0,
+    indexInvalidations: 0,
+    indexBuilds: 0,
+    lastIndexBuildMs: 0,
+    totalIndexBuildMs: 0,
+    vocabHits: 0,
+    vocabMisses: 0,
+    vocabBuilds: 0
+  };
+
+  function nowMs() {
+    if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+      return performance.now();
+    }
+    return Date.now();
+  }
+
+  function getCatalogCacheStats() {
+    const totalIndexLookups = CACHE_STATS.indexHits + CACHE_STATS.indexMisses;
+    const totalVocabLookups = CACHE_STATS.vocabHits + CACHE_STATS.vocabMisses;
+    return {
+      ...CACHE_STATS,
+      hitRatePct: totalIndexLookups > 0
+        ? Number(((CACHE_STATS.indexHits / totalIndexLookups) * 100).toFixed(2))
+        : 0,
+      vocabHitRatePct: totalVocabLookups > 0
+        ? Number(((CACHE_STATS.vocabHits / totalVocabLookups) * 100).toFixed(2))
+        : 0
+    };
+  }
+
+  function resetCatalogCacheStats() {
+    CACHE_STATS.indexHits = 0;
+    CACHE_STATS.indexMisses = 0;
+    CACHE_STATS.indexInvalidations = 0;
+    CACHE_STATS.indexBuilds = 0;
+    CACHE_STATS.lastIndexBuildMs = 0;
+    CACHE_STATS.totalIndexBuildMs = 0;
+    CACHE_STATS.vocabHits = 0;
+    CACHE_STATS.vocabMisses = 0;
+    CACHE_STATS.vocabBuilds = 0;
+  }
+
+  function clearCatalogCaches() {
+    if (typeof WeakMap !== 'undefined') {
+      INDEX_CACHE = new WeakMap();
+      VOCAB_CACHE = new WeakMap();
+      CATALOG_STATE_CACHE = new WeakMap();
+    }
+  }
+
+  // Canonical state equality variants for index-friendly MongoDB B-tree queries (Phase 2)
+  const CANONICAL_STATE_VARIANTS = new Map([
+    ['andhra pradesh', ['Andhra Pradesh']],
+    ['arunachal pradesh', ['Arunachal Pradesh']],
+    ['assam', ['Assam']],
+    ['bihar', ['Bihar']],
+    ['chandigarh', ['Chandigarh']],
+    ['chhattisgarh', ['Chhattisgarh']],
+    ['delhi', ['Delhi']],
+    ['goa', ['Goa']],
+    ['gujarat', ['Gujarat']],
+    ['haryana', ['Haryana']],
+    ['himachal pradesh', ['Himachal Pradesh']],
+    ['jammu and kashmir', ['Jammu and Kashmir', 'Jammu & Kashmir']],
+    ['jammu & kashmir', ['Jammu and Kashmir', 'Jammu & Kashmir']],
+    ['jharkhand', ['Jharkhand']],
+    ['karnataka', ['Karnataka']],
+    ['kerala', ['Kerala']],
+    ['ladakh', ['Ladakh']],
+    ['madhya pradesh', ['Madhya Pradesh']],
+    ['maharashtra', ['Maharashtra']],
+    ['manipur', ['Manipur']],
+    ['meghalaya', ['Meghalaya']],
+    ['mizoram', ['Mizoram']],
+    ['nagaland', ['Nagaland']],
+    ['odisha', ['Odisha', 'Orissa']],
+    ['orissa', ['Odisha', 'Orissa']],
+    ['puducherry', ['Puducherry']],
+    ['punjab', ['Punjab']],
+    ['rajasthan', ['Rajasthan']],
+    ['sikkim', ['Sikkim']],
+    ['tamil nadu', ['Tamil Nadu']],
+    ['telangana', ['Telangana']],
+    ['tripura', ['Tripura']],
+    ['uttar pradesh', ['Uttar Pradesh']],
+    ['uttarakhand', ['Uttarakhand']],
+    ['west bengal', ['West Bengal']]
+  ]);
 
   const DOMAIN_VOCAB_SEEDS = [
     'karnataka', 'rajasthan', 'kashmir', 'maharashtra', 'gujarat', 'odisha', 'assam',
@@ -370,8 +466,6 @@
     'sambalpuri', 'phulkari', 'kolhapuri', 'thanjavur', 'pottery', 'handicrafts', 'dolls',
     'toys', 'vase', 'shawl', 'saree', 'silk', 'jewelry', 'wood', 'brass', 'silver'
   ];
-
-  const VOCAB_CACHE = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
 
   function escapeRegex(str) {
     return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -901,9 +995,15 @@
    */
   function buildCatalogVocabulary(items) {
     if (Array.isArray(items) && VOCAB_CACHE && VOCAB_CACHE.has(items)) {
-      return VOCAB_CACHE.get(items);
+      const cached = VOCAB_CACHE.get(items);
+      if (cached && cached.length === items.length) {
+        CACHE_STATS.vocabHits++;
+        return cached.vocab;
+      }
     }
 
+    CACHE_STATS.vocabMisses++;
+    CACHE_STATS.vocabBuilds++;
     const vocab = new Map();
     const addWord = (w, weight) => {
       const clean = w.toLowerCase().trim();
@@ -934,7 +1034,7 @@
     }
 
     if (Array.isArray(items) && VOCAB_CACHE) {
-      VOCAB_CACHE.set(items, vocab);
+      VOCAB_CACHE.set(items, { length: items.length, vocab });
     }
     return vocab;
   }
@@ -943,14 +1043,14 @@
    * Generates a controlled "Did you mean?" query when exact tokens miss,
    * rejecting low-confidence corrections for gibberish/unrelated terms.
    */
-  function suggestSpelling(cleanedQuery, vocabInput) {
+  function suggestSpelling(cleanedQuery, vocabInput, prebuiltEntries = null) {
     const tokens = extractSearchTokens(cleanedQuery);
     if (tokens.length === 0) {
       return { didYouMean: null, correctedTokens: [], typoTokens: [] };
     }
 
     const vocab = vocabInput instanceof Map ? vocabInput : buildCatalogVocabulary(vocabInput || []);
-    const vocabEntries = Array.from(vocab.entries());
+    let vocabEntries = prebuiltEntries;
     const correctedTokens = [];
     const typoTokens = [];
     let changed = false;
@@ -962,6 +1062,10 @@
       if (lower.length < 4 || vocab.has(lower) || vocab.has(stem) || vocab.has(lower + 's')) {
         correctedTokens.push(lower);
         continue;
+      }
+
+      if (!vocabEntries) {
+        vocabEntries = Array.from(vocab.entries());
       }
 
       const maxAllowedDist = lower.length <= 5 ? 1 : 2;
@@ -1221,12 +1325,22 @@
 
   function getOrBuildCatalogIndex(normalizedItems) {
     if (INDEX_CACHE && Array.isArray(normalizedItems) && INDEX_CACHE.has(normalizedItems)) {
-      return INDEX_CACHE.get(normalizedItems);
+      const cached = INDEX_CACHE.get(normalizedItems);
+      if (cached && cached.size === normalizedItems.length) {
+        CACHE_STATS.indexHits++;
+        return cached;
+      }
     }
+    CACHE_STATS.indexMisses++;
+    CACHE_STATS.indexBuilds++;
+    const t0 = nowMs();
     const docs = new Map();
+    const docList = new Array(normalizedItems.length);
+    const postings = new Map();
     const df = new Map();
     const N = normalizedItems.length || 1;
-    for (const item of normalizedItems) {
+    for (let idx = 0; idx < normalizedItems.length; idx++) {
+      const item = normalizedItems[idx];
       const fieldsText = [
         item.name,
         item.craft,
@@ -1242,20 +1356,324 @@
       for (const t of terms) {
         tfMap.set(t, (tfMap.get(t) || 0) + 1);
       }
-      docs.set(String(item.id || item._id), { tfMap, length: terms.length });
+      const identityTerms = new Set([
+        ...splitAndStemText(item.name),
+        ...splitAndStemText(item.craft),
+        ...splitAndStemText(item.category)
+      ]);
+      const docEntry = { idx, tfMap, identityTerms, length: terms.length };
+      docList[idx] = docEntry;
+      docs.set(String(item.id || item._id), docEntry);
       for (const t of tfMap.keys()) {
         df.set(t, (df.get(t) || 0) + 1);
+        let list = postings.get(t);
+        if (!list) {
+          list = [];
+          postings.set(t, list);
+        }
+        list.push(idx);
       }
     }
     const idf = new Map();
     for (const [t, freq] of df.entries()) {
       idf.set(t, Math.log((N - freq + 0.5) / (freq + 0.5) + 1));
     }
-    const built = { docs, idf, vocab: [...idf.keys()].filter(t => t.length >= 3) };
+    const buildMs = nowMs() - t0;
+    CACHE_STATS.lastIndexBuildMs = Number(buildMs.toFixed(3));
+    CACHE_STATS.totalIndexBuildMs = Number((CACHE_STATS.totalIndexBuildMs + buildMs).toFixed(3));
+    const built = {
+      size: normalizedItems.length,
+      docs,
+      docList,
+      postings,
+      idf,
+      vocab: [...idf.keys()].filter(t => t.length >= 3)
+    };
     if (INDEX_CACHE && Array.isArray(normalizedItems)) {
       INDEX_CACHE.set(normalizedItems, built);
     }
     return built;
+  }
+
+  /**
+   * Checks whether a cached catalogue state still matches the raw items array
+   * using O(N) scalar pointer/primitive comparisons (zero JSON serialization or hashing).
+   * Detects additions, deletions, item replacements, price changes, stock toggles,
+   * and any metadata/text updates immediately.
+   */
+  function isCatalogStateFresh(rawItems, state) {
+    const len = rawItems.length;
+    if (len !== state.rawLength) return false;
+    const refs = state.rawRefs;
+    const snap = state.snap;
+    for (let i = 0; i < len; i++) {
+      const r = rawItems[i];
+      if (r !== refs[i]) return false;
+      if (!r) continue;
+      if (
+        r.price !== snap.price[i] ||
+        r.inStock !== snap.inStock[i] ||
+        r.isAvailable !== snap.isAvailable[i] ||
+        r.available !== snap.available[i] ||
+        r.stock !== snap.stock[i] ||
+        r.stockCount !== snap.stockCount[i] ||
+        r.name !== snap.name[i] ||
+        r.title !== snap.title[i] ||
+        r.craft !== snap.craft[i] ||
+        r.giTag !== snap.giTag[i] ||
+        r.state !== snap.state[i] ||
+        r.region !== snap.region[i] ||
+        r.category !== snap.category[i] ||
+        r.district !== snap.district[i] ||
+        r.originHub !== snap.originHub[i] ||
+        r.description !== snap.description[i] ||
+        r.badge !== snap.badge[i] ||
+        r.artisan !== snap.artisan[i] ||
+        r.giNumber !== snap.giNumber[i] ||
+        r.giTagged !== snap.giTagged[i] ||
+        r.rating !== snap.rating[i] ||
+        r.id !== snap.id[i] ||
+        r._id !== snap._id[i]
+      ) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function getOrBuildCatalogState(rawItems, needsTextIndex = false) {
+    const isArr = Array.isArray(rawItems);
+    const cached = isArr && CATALOG_STATE_CACHE ? CATALOG_STATE_CACHE.get(rawItems) : null;
+
+    if (cached && isCatalogStateFresh(rawItems, cached)) {
+      if (!needsTextIndex) {
+        return cached;
+      }
+      if (cached.index) {
+        CACHE_STATS.indexHits++;
+        return cached;
+      }
+      // Lazily build text index + vocab on first text query against this already-normalized state
+      buildStateTextIndex(cached);
+      return cached;
+    }
+
+    if (cached) {
+      CACHE_STATS.indexInvalidations++;
+    }
+
+    const len = isArr ? rawItems.length : 0;
+    const rawRefs = new Array(len);
+    const snap = {
+      price: new Array(len),
+      inStock: new Array(len),
+      isAvailable: new Array(len),
+      available: new Array(len),
+      stock: new Array(len),
+      stockCount: new Array(len),
+      name: new Array(len),
+      title: new Array(len),
+      craft: new Array(len),
+      giTag: new Array(len),
+      state: new Array(len),
+      region: new Array(len),
+      category: new Array(len),
+      district: new Array(len),
+      originHub: new Array(len),
+      description: new Array(len),
+      badge: new Array(len),
+      artisan: new Array(len),
+      giNumber: new Array(len),
+      giTagged: new Array(len),
+      rating: new Array(len),
+      id: new Array(len),
+      _id: new Array(len)
+    };
+
+    const normalized = [];
+    const meta = [];
+    const byState = new Map();
+    const byCategory = new Map();
+
+    for (let i = 0; i < len; i++) {
+      const r = rawItems[i];
+      rawRefs[i] = r;
+      if (r) {
+        snap.price[i] = r.price;
+        snap.inStock[i] = r.inStock;
+        snap.isAvailable[i] = r.isAvailable;
+        snap.available[i] = r.available;
+        snap.stock[i] = r.stock;
+        snap.stockCount[i] = r.stockCount;
+        snap.name[i] = r.name;
+        snap.title[i] = r.title;
+        snap.craft[i] = r.craft;
+        snap.giTag[i] = r.giTag;
+        snap.state[i] = r.state;
+        snap.region[i] = r.region;
+        snap.category[i] = r.category;
+        snap.district[i] = r.district;
+        snap.originHub[i] = r.originHub;
+        snap.description[i] = r.description;
+        snap.badge[i] = r.badge;
+        snap.artisan[i] = r.artisan;
+        snap.giNumber[i] = r.giNumber;
+        snap.giTagged[i] = r.giTagged;
+        snap.rating[i] = r.rating;
+        snap.id[i] = r.id;
+        snap._id[i] = r._id;
+      }
+      const norm = normalizeProduct(r);
+      if (!norm) continue;
+      const nIdx = normalized.length;
+      normalized.push(norm);
+      const stateLower = String(norm.state || '').toLowerCase();
+      const catLower = String(norm.category || '').toLowerCase();
+      meta.push({
+        idx: nIdx,
+        priceMinor: toMinorUnits(norm.price),
+        nameLower: String(norm.name || '').toLowerCase(),
+        craftLower: String(norm.craft || '').toLowerCase(),
+        giTagLower: String(norm.giTag || '').toLowerCase(),
+        stateLower,
+        regionLower: String(norm.region || '').toLowerCase(),
+        districtLower: String(norm.district || norm.originHub || '').toLowerCase(),
+        categoryLower: catLower,
+        descLower: String(norm.description || '').toLowerCase(),
+        relatedText: `${norm.name} ${norm.craft} ${norm.state} ${norm.category}`
+      });
+      if (stateLower) {
+        let sList = byState.get(stateLower);
+        if (!sList) { sList = []; byState.set(stateLower, sList); }
+        sList.push(nIdx);
+      }
+      if (catLower) {
+        let cList = byCategory.get(catLower);
+        if (!cList) { cList = []; byCategory.set(catLower, cList); }
+        cList.push(nIdx);
+      }
+    }
+
+    const state = {
+      rawLength: len,
+      rawRefs,
+      snap,
+      normalized,
+      meta,
+      byState,
+      byCategory,
+      index: null,
+      vocab: null,
+      vocabEntries: null
+    };
+
+    if (needsTextIndex) {
+      buildStateTextIndex(state);
+    }
+
+    if (isArr && CATALOG_STATE_CACHE) {
+      CATALOG_STATE_CACHE.set(rawItems, state);
+    }
+    return state;
+  }
+
+  function buildStateTextIndex(state) {
+    CACHE_STATS.indexMisses++;
+    CACHE_STATS.indexBuilds++;
+    const t0 = nowMs();
+    const normalizedItems = state.normalized;
+    const docs = new Map();
+    const docList = new Array(normalizedItems.length);
+    const postings = new Map();
+    const df = new Map();
+    const N = normalizedItems.length || 1;
+
+    for (let idx = 0; idx < normalizedItems.length; idx++) {
+      const item = normalizedItems[idx];
+      const fieldsText = [
+        item.name,
+        item.craft,
+        item.giTag,
+        item.category,
+        item.state,
+        item.district,
+        item.originHub,
+        item.description
+      ].join(' ');
+      const terms = splitAndStemText(fieldsText);
+      const tfMap = new Map();
+      for (const t of terms) {
+        tfMap.set(t, (tfMap.get(t) || 0) + 1);
+      }
+      const identityTerms = new Set([
+        ...splitAndStemText(item.name),
+        ...splitAndStemText(item.craft),
+        ...splitAndStemText(item.category)
+      ]);
+      const docEntry = { idx, tfMap, identityTerms, length: terms.length };
+      docList[idx] = docEntry;
+      docs.set(String(item.id || item._id), docEntry);
+      for (const t of tfMap.keys()) {
+        df.set(t, (df.get(t) || 0) + 1);
+        let list = postings.get(t);
+        if (!list) {
+          list = [];
+          postings.set(t, list);
+        }
+        list.push(idx);
+      }
+    }
+
+    const idf = new Map();
+    for (const [t, freq] of df.entries()) {
+      idf.set(t, Math.log((N - freq + 0.5) / (freq + 0.5) + 1));
+    }
+
+    const buildMs = nowMs() - t0;
+    CACHE_STATS.lastIndexBuildMs = Number(buildMs.toFixed(3));
+    CACHE_STATS.totalIndexBuildMs = Number((CACHE_STATS.totalIndexBuildMs + buildMs).toFixed(3));
+
+    state.index = {
+      size: normalizedItems.length,
+      docs,
+      docList,
+      postings,
+      idf,
+      vocab: [...idf.keys()].filter(t => t.length >= 3)
+    };
+  }
+
+  function getStateVocabulary(state) {
+    if (state.vocab) {
+      CACHE_STATS.vocabHits++;
+      return { vocab: state.vocab, entries: state.vocabEntries };
+    }
+    CACHE_STATS.vocabMisses++;
+    CACHE_STATS.vocabBuilds++;
+    const vocab = new Map();
+    const addWord = (w, weight) => {
+      const clean = w.toLowerCase().trim();
+      if (clean.length < 4 || STOP_WORDS.has(clean) || /^\d+$/.test(clean)) return;
+      vocab.set(clean, (vocab.get(clean) || 0) + weight);
+    };
+    for (const seed of DOMAIN_VOCAB_SEEDS) addWord(seed, 5);
+    for (const raw of state.normalized) {
+      const fields = [
+        [raw.state, 6],
+        [raw.craft || raw.giTag, 5],
+        [raw.name || raw.title, 4],
+        [raw.district || raw.originHub, 4],
+        [raw.category, 3]
+      ];
+      for (const [text, weight] of fields) {
+        if (!text) continue;
+        const words = String(text).toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/);
+        for (const w of words) addWord(w, weight);
+      }
+    }
+    state.vocab = vocab;
+    state.vocabEntries = Array.from(vocab.entries());
+    return { vocab: state.vocab, entries: state.vocabEntries };
   }
 
   function expandExcludedTerm(term) {
@@ -1421,43 +1839,91 @@
     return excludedTokens.some(t => identityWords.has(t));
   }
 
-  function matchesHardConstraints(item, options, constraints, analysis) {
-    if (!item || item.inStock === false) return false;
-    if (constraints.impossibleRange) return false;
-    if (!matchesPriceBounds(item.price, constraints)) return false;
+  function compileHardConstraintPredicates(options, constraints, analysis) {
+    const minMinor = constraints.minPrice !== null ? toMinorUnits(constraints.minPrice) : null;
+    const maxMinor = constraints.maxPrice !== null ? toMinorUnits(constraints.maxPrice) : null;
 
     const effectiveState = (options.state && String(options.state).trim())
       ? String(options.state).trim()
       : (analysis && analysis.detectedState ? analysis.detectedState : '');
+    let stateRegex = null;
     if (effectiveState && effectiveState.toLowerCase() !== 'all') {
       const statePattern = escapeRegex(effectiveState).replace(/\b(and|&)\b/gi, '(and|&)');
-      const stateRegex = new RegExp(statePattern, 'i');
-      if (!stateRegex.test(item.state || '')) return false;
+      stateRegex = new RegExp(statePattern, 'i');
     }
 
-    if (analysis && itemMatchesExcludedTerms(item, analysis.excludedTokens)) {
-      return false;
-    }
+    const excludedTokens = (analysis && Array.isArray(analysis.excludedTokens) && analysis.excludedTokens.length > 0)
+      ? analysis.excludedTokens
+      : null;
 
+    let regLower = null;
+    let statesForRegionLower = null;
     if (options.region && String(options.region).trim() && String(options.region).toLowerCase() !== 'all regions') {
       const reg = String(options.region).trim();
-      const statesForRegion = REGION_STATES[reg] || [];
-      const regLower = reg.toLowerCase();
-      const itemRegLower = String(item.region || '').toLowerCase();
-      const matchesRegField = itemRegLower === regLower || itemRegLower.includes(regLower);
-      const matchesStateList = statesForRegion.some(s => (item.state || '').toLowerCase().includes(s.toLowerCase()));
+      regLower = reg.toLowerCase();
+      statesForRegionLower = (REGION_STATES[reg] || []).map(s => s.toLowerCase());
+    }
+
+    const hasCategory = Boolean(options.category && String(options.category).trim() && String(options.category).toLowerCase() !== 'all');
+    const hasCert = Boolean(options.cert && normalizeCertParam(options.cert));
+
+    return {
+      impossibleRange: constraints.impossibleRange,
+      minMinor,
+      minInclusive: constraints.minInclusive,
+      maxMinor,
+      maxInclusive: constraints.maxInclusive,
+      stateRegex,
+      excludedTokens,
+      regLower,
+      statesForRegionLower,
+      hasCategory,
+      category: options.category,
+      hasCert,
+      cert: options.cert
+    };
+  }
+
+  function matchesHardConstraintsFast(item, itemMeta, docEntry, pred) {
+    if (!item || item.inStock === false) return false;
+    if (pred.impossibleRange) return false;
+
+    const priceMinor = itemMeta ? itemMeta.priceMinor : toMinorUnits(item.price);
+    if (priceMinor === null) return false;
+    if (pred.minMinor !== null) {
+      if (pred.minInclusive ? priceMinor < pred.minMinor : priceMinor <= pred.minMinor) return false;
+    }
+    if (pred.maxMinor !== null) {
+      if (pred.maxInclusive ? priceMinor > pred.maxMinor : priceMinor >= pred.maxMinor) return false;
+    }
+
+    if (pred.stateRegex && !pred.stateRegex.test(item.state || '')) return false;
+
+    if (pred.excludedTokens) {
+      if (docEntry && docEntry.identityTerms) {
+        if (pred.excludedTokens.some(t => docEntry.identityTerms.has(t))) return false;
+      } else if (itemMatchesExcludedTerms(item, pred.excludedTokens)) {
+        return false;
+      }
+    }
+
+    if (pred.regLower) {
+      const itemRegLower = itemMeta ? itemMeta.regionLower : String(item.region || '').toLowerCase();
+      const itemStateLower = itemMeta ? itemMeta.stateLower : String(item.state || '').toLowerCase();
+      const matchesRegField = itemRegLower === pred.regLower || itemRegLower.includes(pred.regLower);
+      const matchesStateList = pred.statesForRegionLower.some(s => itemStateLower.includes(s));
       if (!matchesRegField && !matchesStateList) return false;
     }
 
-    if (!matchesCategoryFilter(item.category, options.category)) {
-      return false;
-    }
-
-    if (!matchesCertFilter(item, options.cert)) {
-      return false;
-    }
+    if (pred.hasCategory && !matchesCategoryFilter(item.category, pred.category)) return false;
+    if (pred.hasCert && !matchesCertFilter(item, pred.cert)) return false;
 
     return true;
+  }
+
+  function matchesHardConstraints(item, options, constraints, analysis) {
+    const pred = compileHardConstraintPredicates(options, constraints, analysis);
+    return matchesHardConstraintsFast(item, null, null, pred);
   }
 
   function itemMatchesAllTokens(item, tokens) {
@@ -1485,8 +1951,8 @@
    * 5. Weighted per-token field matches (+45 name, +38 craft, +28 geo, +20 category, +8 desc)
    * 6. Controlled spelling match penalty (-30 if via typo fallback)
    */
-  function scoreProductMatch(item, queryStr, tokens, isTypoMatch = false, preferenceTokens = []) {
-    const qNorm = String(queryStr || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  function scoreProductMatch(item, queryStr, tokens, isTypoMatch = false, preferenceTokens = [], precompiled = null) {
+    const qNorm = precompiled ? precompiled.qNorm : String(queryStr || '').toLowerCase().replace(/\s+/g, ' ').trim();
     const nameLower = String(item.name || '').toLowerCase();
     const craftLower = String(item.craft || '').toLowerCase();
     const giTagLower = String(item.giTag || '').toLowerCase();
@@ -1517,8 +1983,12 @@
     let matchedGeoToken = false;
     let matchedTokenCount = 0;
 
-    for (const tok of tokens) {
-      const rx = new RegExp(tokenToPattern(tok), 'i');
+    const tokenRegexes = precompiled
+      ? precompiled.tokenRegexes
+      : (tokens || []).map(tok => new RegExp(tokenToPattern(tok), 'i'));
+
+    for (let i = 0; i < tokenRegexes.length; i++) {
+      const rx = tokenRegexes[i];
       let tokenMatched = false;
 
       if (rx.test(nameLower)) { score += 45; tokenMatched = true; matchedCraftOrNameToken = true; }
@@ -1531,12 +2001,12 @@
     }
 
     // Tier 4: Craft + geographical origin match
-    if (tokens.length >= 2 && matchedCraftOrNameToken && matchedGeoToken) {
+    if (tokenRegexes.length >= 2 && matchedCraftOrNameToken && matchedGeoToken) {
       score += 300;
     }
 
     // Bonus for matching every query token
-    if (tokens.length > 0 && matchedTokenCount === tokens.length) {
+    if (tokenRegexes.length > 0 && matchedTokenCount === tokenRegexes.length) {
       score += 80;
     }
 
@@ -1553,8 +2023,10 @@
         ...splitAndStemText(item.category),
         ...splitAndStemText(item.description)
       ]);
-      for (const pt of preferenceTokens) {
-        const variants = [pt, ...(BILINGUAL_SYNONYMS[pt] || []).map(stemWord)].filter(Boolean);
+      const prefVariantLists = precompiled
+        ? precompiled.prefVariantLists
+        : preferenceTokens.map(pt => [pt, ...(BILINGUAL_SYNONYMS[pt] || []).map(stemWord)].filter(Boolean));
+      for (const variants of prefVariantLists) {
         if (variants.some(v => itemTerms.has(v))) {
           score += 120;
         }
@@ -1587,9 +2059,15 @@
       return list;
     }
 
+    const precompiled = {
+      qNorm: String(queryStr || '').toLowerCase().replace(/\s+/g, ' ').trim(),
+      tokenRegexes: (tokens || []).map(tok => new RegExp(tokenToPattern(tok), 'i')),
+      prefVariantLists: (preferenceTokens || []).map(pt => [pt, ...(BILINGUAL_SYNONYMS[pt] || []).map(stemWord)].filter(Boolean))
+    };
+
     // Default / 'relevance' deterministic scoring
     return list
-      .map(item => ({ item, score: scoreProductMatch(item, queryStr, tokens, isTypoMatch, preferenceTokens) }))
+      .map(item => ({ item, score: scoreProductMatch(item, queryStr, tokens, isTypoMatch, preferenceTokens, precompiled) }))
       .sort((a, b) => (b.score - a.score) || stableTieBreak(a.item, b.item))
       .map(entry => entry.item);
   }
@@ -1602,6 +2080,9 @@
     if (!tokens || tokens.length === 0) return [];
     const directIds = new Set(directItems.map(p => String(p._id || p.id || p.name)));
     const topDirect = directItems[0] || null;
+    const topCatLower = topDirect && topDirect.category ? topDirect.category.toLowerCase() : '';
+    const topStateLower = topDirect && topDirect.state ? topDirect.state.toLowerCase() : '';
+    const tokenRegexes = tokens.map(tok => new RegExp(tokenToPattern(tok), 'i'));
     const scored = [];
 
     for (const item of candidates) {
@@ -1610,16 +2091,16 @@
 
       let relScore = 0;
       const textFields = `${item.name} ${item.craft} ${item.state} ${item.category}`;
-      for (const tok of tokens) {
-        if (new RegExp(tokenToPattern(tok), 'i').test(textFields)) {
+      for (let i = 0; i < tokenRegexes.length; i++) {
+        if (tokenRegexes[i].test(textFields)) {
           relScore += 25;
         }
       }
       if (topDirect) {
-        if (item.category && topDirect.category && item.category.toLowerCase() === topDirect.category.toLowerCase()) {
+        if (topCatLower && item.category && item.category.toLowerCase() === topCatLower) {
           relScore += 20;
         }
-        if (item.state && topDirect.state && item.state.toLowerCase() === topDirect.state.toLowerCase()) {
+        if (topStateLower && item.state && item.state.toLowerCase() === topStateLower) {
           relScore += 15;
         }
       }
@@ -1671,8 +2152,16 @@
       : (analysis.detectedState || '');
 
     if (effectiveState && effectiveState.toLowerCase() !== 'all') {
-      const statePattern = escapeRegex(effectiveState).replace(/\b(and|&)\b/gi, '(and|&)');
-      mongoQuery.state = { $regex: statePattern, $options: 'i' };
+      const stateKey = effectiveState.toLowerCase().trim();
+      const canonicalVariants = CANONICAL_STATE_VARIANTS.get(stateKey);
+      if (canonicalVariants && canonicalVariants.length === 1) {
+        mongoQuery.state = canonicalVariants[0];
+      } else if (canonicalVariants && canonicalVariants.length > 1) {
+        mongoQuery.state = { $in: canonicalVariants };
+      } else {
+        const statePattern = escapeRegex(effectiveState).replace(/\b(and|&)\b/gi, '(and|&)');
+        mongoQuery.state = { $regex: statePattern, $options: 'i' };
+      }
     }
 
     if (analysis.excludedTokens.length > 0) {
@@ -1797,13 +2286,11 @@
     const { page, limit } = parsePagination(options);
     const sortMode = options.sort || 'relevance';
 
-    const normalized = (Array.isArray(items) ? items : [])
-      .map(normalizeProduct)
-      .filter(Boolean);
-
     const analysis = analyzeSearchQuery(constraints.cleanedQuery, options);
-    const hardFiltered = normalized.filter(item => matchesHardConstraints(item, options, constraints, analysis));
     const tokens = analysis.tokens;
+    const state = getOrBuildCatalogState(items, tokens.length > 0);
+    const normalized = state.normalized;
+    const pred = compileHardConstraintPredicates(options, constraints, analysis);
 
     let directMatches = [];
     let activeQueryStr = analysis.mandatoryText || constraints.cleanedQuery;
@@ -1812,14 +2299,18 @@
     let isTypoFallback = false;
 
     if (tokens.length === 0) {
-      directMatches = hardFiltered;
+      for (let i = 0; i < normalized.length; i++) {
+        const docEntry = state.index ? state.index.docList[i] : null;
+        if (matchesHardConstraintsFast(normalized[i], state.meta[i], docEntry, pred)) {
+          directMatches.push(normalized[i]);
+        }
+      }
     } else {
-      const index = getOrBuildCatalogIndex(normalized);
+      const index = state.index;
       const expandedTokens = tokens.map(t => ({ orig: t, variants: expandTokenVariants(t, index.vocab, index.idf) }));
-      const TYPE_NOUNS = new Set(PRODUCT_TYPE_GROUPS.flat());
 
       const requiredIdentityTokens = expandedTokens.filter(et =>
-        !et.variants.some(v => TYPE_NOUNS.has(v.term))
+        !et.variants.some(v => TYPE_NOUNS_SET.has(v.term))
         && et.variants.some(v => !v.isTypo && (index.idf.get(v.term) || 0) >= 3.15)
       );
 
@@ -1831,15 +2322,58 @@
         expandedTokens.some(et => et.variants.some(v => grp.includes(v.term)))
       );
 
+      // Build candidate index set via inverted posting lists (100% mathematically equivalent to full scan)
+      let candidateIndices = null;
+      if (requiredIdentityTokens.length > 0) {
+        // Intersect required identity token posting sets starting from smallest
+        let smallestSet = null;
+        for (const et of requiredIdentityTokens) {
+          const unionForToken = new Set();
+          for (const v of et.variants) {
+            const plist = index.postings.get(v.term);
+            if (plist) {
+              for (let j = 0; j < plist.length; j++) unionForToken.add(plist[j]);
+            }
+          }
+          if (unionForToken.size === 0) {
+            smallestSet = unionForToken;
+            break;
+          }
+          if (!smallestSet || unionForToken.size < smallestSet.size) {
+            smallestSet = unionForToken;
+          }
+        }
+        candidateIndices = smallestSet || new Set();
+      } else {
+        candidateIndices = new Set();
+        for (const et of expandedTokens) {
+          for (const v of et.variants) {
+            const plist = index.postings.get(v.term);
+            if (plist) {
+              for (let j = 0; j < plist.length; j++) candidateIndices.add(plist[j]);
+            }
+          }
+        }
+      }
+
+      // Precompute token weights once per query
+      const tokenWeights = expandedTokens.map(et =>
+        Math.max(...et.variants.filter(v => !v.isTypo).map(v => index.idf.get(v.term) || 1.5), 1.5)
+      );
+      const tokenHasTypeNoun = expandedTokens.map(et => et.variants.some(v => TYPE_NOUNS_SET.has(v.term)));
+      const totalWeight = tokenWeights.reduce((a, b) => a + b, 0);
+
       const matchedEntries = [];
       let usedTypoExpansion = false;
 
-      for (const item of hardFiltered) {
-        const doc = index.docs.get(String(item.id || item._id));
+      for (const idx of candidateIndices) {
+        const item = normalized[idx];
+        const doc = index.docList[idx];
         if (!doc) continue;
+        if (!matchesHardConstraintsFast(item, state.meta[idx], doc, pred)) continue;
 
         // 1. Named Craft/Origin Identity Gate
-        if (requiredIdentityTokens.length > 0) {
+        if (requiredIdentityTokens.length > 1) {
           const matchesAllIdentities = requiredIdentityTokens.every(et =>
             et.variants.some(v => doc.tfMap.has(v.term))
           );
@@ -1847,21 +2381,20 @@
         }
 
         // 2. Weighted meaningful token coverage
-        let totalWeight = 0;
         let matchedWeight = 0;
         let matchedCount = 0;
         let hasStrongIdentity = false;
 
-        for (const et of expandedTokens) {
-          const exactIdf = Math.max(...et.variants.filter(v => !v.isTypo).map(v => index.idf.get(v.term) || 1.5), 1.5);
-          totalWeight += exactIdf;
+        for (let tIdx = 0; tIdx < expandedTokens.length; tIdx++) {
+          const et = expandedTokens[tIdx];
+          const exactIdf = tokenWeights[tIdx];
           const exactHit = et.variants.some(v => !v.isTypo && doc.tfMap.has(v.term));
           const typoHit = !exactHit && et.variants.some(v => v.isTypo && doc.tfMap.has(v.term));
           if (exactHit || typoHit) {
             matchedCount++;
             matchedWeight += exactIdf;
             if (typoHit) usedTypoExpansion = true;
-            if (!et.variants.some(v => TYPE_NOUNS.has(v.term)) && exactIdf >= 3.15) {
+            if (!tokenHasTypeNoun[tIdx] && exactIdf >= 3.15) {
               hasStrongIdentity = true;
             }
           }
@@ -1877,14 +2410,9 @@
           : (hasStrongIdentity || weightedCov >= 0.45);
         if (!passes) continue;
 
-        // 3. Product-type consistency guard
+        // 3. Product-type consistency guard (reuses pre-stemmed identityTerms)
         if (requestedTypeGroup && tokens.length >= 2) {
-          const titleCraftCat = new Set([
-            ...splitAndStemText(item.name),
-            ...splitAndStemText(item.craft),
-            ...splitAndStemText(item.category)
-          ]);
-          const hasType = requestedTypeGroup.some(t => titleCraftCat.has(t));
+          const hasType = requestedTypeGroup.some(t => doc.identityTerms.has(t));
           if (!hasType) continue;
         }
 
@@ -1895,16 +2423,35 @@
 
       if (usedTypoExpansion && directMatches.length > 0) {
         isTypoFallback = true;
-        const vocab = buildCatalogVocabulary(normalized);
-        const spelling = suggestSpelling(activeQueryStr, vocab);
+        const { vocab, entries } = getStateVocabulary(state);
+        const spelling = suggestSpelling(activeQueryStr, vocab, entries);
         if (spelling.didYouMean) {
           didYouMean = spelling.didYouMean;
         }
       } else if (directMatches.length === 0) {
-        const vocab = buildCatalogVocabulary(normalized);
-        const spelling = suggestSpelling(activeQueryStr, vocab);
+        const { vocab, entries } = getStateVocabulary(state);
+        const spelling = suggestSpelling(activeQueryStr, vocab, entries);
         if (spelling.didYouMean) {
-          const typoMatches = hardFiltered.filter(item => itemMatchesAllTokens(item, spelling.correctedTokens));
+          // Use posting lists + regex verification for corrected tokens
+          const corrCandidateIdx = new Set();
+          for (const ct of spelling.correctedTokens) {
+            const st = stemWord(ct);
+            const pl = index.postings.get(st) || index.postings.get(ct);
+            if (pl) {
+              for (let j = 0; j < pl.length; j++) corrCandidateIdx.add(pl[j]);
+            }
+          }
+          const corrRegexes = spelling.correctedTokens.map(tok => new RegExp(tokenToPattern(tok), 'i'));
+          const typoMatches = [];
+          const checkIdxList = corrCandidateIdx.size > 0 ? corrCandidateIdx : null;
+          if (checkIdxList) {
+            for (const idx of checkIdxList) {
+              const item = normalized[idx];
+              if (!matchesHardConstraintsFast(item, state.meta[idx], index.docList[idx], pred)) continue;
+              const hay = `${item.name} ${item.title} ${item.craft} ${item.giTag} ${item.state} ${item.category} ${item.district} ${item.originHub} ${item.description}`;
+              if (corrRegexes.every(rx => rx.test(hay))) typoMatches.push(item);
+            }
+          }
           if (typoMatches.length > 0) {
             directMatches = typoMatches;
             activeQueryStr = spelling.didYouMean;
@@ -1912,7 +2459,13 @@
             didYouMean = spelling.didYouMean;
             isTypoFallback = true;
           } else {
-            const partialOnCorrected = selectRelatedProducts(hardFiltered, [], spelling.didYouMean, spelling.correctedTokens, 4);
+            const corrRelCandidates = [];
+            for (const idx of corrCandidateIdx) {
+              if (matchesHardConstraintsFast(normalized[idx], state.meta[idx], index.docList[idx], pred)) {
+                corrRelCandidates.push(normalized[idx]);
+              }
+            }
+            const partialOnCorrected = selectRelatedProducts(corrRelCandidates, [], spelling.didYouMean, spelling.correctedTokens, 4);
             if (partialOnCorrected.length > 0) {
               didYouMean = spelling.didYouMean;
               activeQueryStr = spelling.didYouMean;
@@ -1934,11 +2487,40 @@
       paginated = rankedDirect.slice(offset, offset + limit);
     }
 
-    const relatedProducts = selectRelatedProducts(hardFiltered, rankedDirect, activeQueryStr, activeTokens, 4);
+    // Gather bounded related candidates via posting lists + topDirect category/state buckets
+    let relatedProducts = [];
+    if (activeTokens.length > 0 && state.index) {
+      const relIdxSet = new Set();
+      for (const tok of activeTokens) {
+        const st = stemWord(tok);
+        const pl1 = state.index.postings.get(st);
+        if (pl1) for (let j = 0; j < pl1.length; j++) relIdxSet.add(pl1[j]);
+        const pl2 = tok !== st ? state.index.postings.get(tok) : null;
+        if (pl2) for (let j = 0; j < pl2.length; j++) relIdxSet.add(pl2[j]);
+      }
+      const topDirect = rankedDirect[0] || null;
+      if (topDirect) {
+        if (topDirect.category) {
+          const cList = state.byCategory.get(topDirect.category.toLowerCase());
+          if (cList) for (let j = 0; j < cList.length; j++) relIdxSet.add(cList[j]);
+        }
+        if (topDirect.state) {
+          const sList = state.byState.get(topDirect.state.toLowerCase());
+          if (sList) for (let j = 0; j < sList.length; j++) relIdxSet.add(sList[j]);
+        }
+      }
+      const relCandidates = [];
+      for (const idx of relIdxSet) {
+        if (matchesHardConstraintsFast(normalized[idx], state.meta[idx], state.index.docList[idx], pred)) {
+          relCandidates.push(normalized[idx]);
+        }
+      }
+      relatedProducts = selectRelatedProducts(relCandidates, rankedDirect, activeQueryStr, activeTokens, 4);
+    }
 
     if (!didYouMean && activeQueryStr) {
-      const vocab = buildCatalogVocabulary(normalized);
-      const rawSpelling = suggestSpelling(constraints.cleanedQuery, vocab);
+      const { vocab, entries } = getStateVocabulary(state);
+      const rawSpelling = suggestSpelling(constraints.cleanedQuery, vocab, entries);
       if (rawSpelling.didYouMean && rawSpelling.didYouMean.toLowerCase() !== constraints.cleanedQuery.toLowerCase()) {
         didYouMean = rawSpelling.didYouMean;
       }
@@ -1994,6 +2576,9 @@
     queryCatalogItems,
     detectQueryLanguage,
     normalizeIndicNumerals,
-    analyzeSearchQuery
+    analyzeSearchQuery,
+    getCatalogCacheStats,
+    resetCatalogCacheStats,
+    clearCatalogCaches
   };
 }));

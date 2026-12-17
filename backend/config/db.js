@@ -32,7 +32,8 @@ const connectDB = async () => {
         serverSelectionTimeoutMS: 5000,
         maxPoolSize: 10,
         minPoolSize: 2,
-        socketTimeoutMS: 45000
+        socketTimeoutMS: 45000,
+        autoIndex: process.env.NODE_ENV !== 'production'
       });
       console.log(`MongoDB Connected (Remote): ${conn.connection.host} ✓`);
       return;

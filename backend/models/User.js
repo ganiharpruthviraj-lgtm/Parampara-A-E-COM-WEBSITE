@@ -76,8 +76,13 @@ const userSchema = new mongoose.Schema({
     default: Date.now
   }
 }, {
-  timestamps: true
+  timestamps: true,
+  // Never auto-build unapproved indexes during production startup (apply via controlled migration)
+  autoIndex: process.env.NODE_ENV !== 'production'
 });
+
+// Phone OTP lookup index (routes/auth.js)
+userSchema.index({ phone: 1 }, { sparse: true, name: 'idx_user_phone_sparse' });
 
 // Encrypt password using bcrypt
 userSchema.pre('save', async function () {

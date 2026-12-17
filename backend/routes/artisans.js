@@ -34,6 +34,8 @@ const path = require('path');
 const fs = require('fs');
 
 let ARTISANS_CACHE = [];
+let ARTISAN_BY_ID = new Map();
+let ARTISANS_STATS_CACHE = null;
 
 function loadArtisans() {
   try {
@@ -50,6 +52,26 @@ function loadArtisans() {
     console.error('Failed to load artisans.json:', err.message);
     ARTISANS_CACHE = [];
   }
+
+  ARTISAN_BY_ID = new Map();
+  const states = new Set();
+  const crafts = new Set();
+  const regions = new Set();
+  for (const a of ARTISANS_CACHE) {
+    if (a && a.id) ARTISAN_BY_ID.set(a.id, a);
+    if (a && a.state) states.add(a.state);
+    if (a && a.craft) crafts.add(a.craft);
+    if (a && a.region) regions.add(a.region);
+  }
+  ARTISANS_STATS_CACHE = {
+    success: true,
+    totalArtisans: ARTISANS_CACHE.length,
+    statesCovered: states.size,
+    craftsCovered: crafts.size,
+    regionsCovered: regions.size,
+    remunerationPledge: "70% Direct Payout to Master Craftsmen",
+    giVerifiedPercent: 100
+  };
 }
 
 // Initial load
@@ -61,20 +83,8 @@ loadArtisans();
  */
 router.get('/stats', (req, res) => {
   if (ARTISANS_CACHE.length === 0) loadArtisans();
-
-  const states = new Set(ARTISANS_CACHE.map(a => a.state));
-  const crafts = new Set(ARTISANS_CACHE.map(a => a.craft));
-  const regions = new Set(ARTISANS_CACHE.map(a => a.region));
-
-  res.json({
-    success: true,
-    totalArtisans: ARTISANS_CACHE.length,
-    statesCovered: states.size,
-    craftsCovered: crafts.size,
-    regionsCovered: regions.size,
-    remunerationPledge: "70% Direct Payout to Master Craftsmen",
-    giVerifiedPercent: 100
-  });
+  res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+  res.json(ARTISANS_STATS_CACHE);
 });
 
 /**
@@ -87,6 +97,7 @@ router.get('/stats', (req, res) => {
  */
 router.get('/', (req, res) => {
   if (ARTISANS_CACHE.length === 0) loadArtisans();
+  res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
 
   const { state, region, category, q } = req.query;
   let results = [...ARTISANS_CACHE];
@@ -133,8 +144,9 @@ router.get('/', (req, res) => {
  */
 router.get('/:id', (req, res) => {
   if (ARTISANS_CACHE.length === 0) loadArtisans();
+  res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
 
-  const artisan = ARTISANS_CACHE.find(a => a.id === req.params.id);
+  const artisan = ARTISAN_BY_ID.get(req.params.id);
   if (!artisan) {
     return res.status(404).json({
       success: false,

@@ -23,8 +23,16 @@
  * Supports Fast2SMS (India Domestic Default), Twilio (Global Fallback), and Local Simulation Mode.
  */
 
-// In-memory rate limiting map for OTP requests: Map<phone, { count: number, resetAt: number }>
-const rateLimitMap = new Map();
+const { BoundedTtlMap } = require('../utils/boundedTtlMap');
+
+// TTL-swept in-memory rate limiting map for OTP requests: Map<phone, { count: number, resetAt: number }>
+// evictActiveOnFull: false ensures active 10-minute rate-limit windows are never evicted early.
+const rateLimitMap = new BoundedTtlMap({
+  maxEntries: 5000,
+  ttlMs: 10 * 60 * 1000,
+  sweepIntervalMs: 60 * 1000,
+  evictActiveOnFull: false
+});
 
 /**
  * Check if phone number is rate-limited (max 5 requests per 10 minutes)
@@ -33,7 +41,8 @@ function checkRateLimit(cleanPhone) {
   const now = Date.now();
   const entry = rateLimitMap.get(cleanPhone);
   if (!entry || now > entry.resetAt) {
-    rateLimitMap.set(cleanPhone, { count: 1, resetAt: now + 10 * 60 * 1000 });
+    const resetAt = now + 10 * 60 * 1000;
+    rateLimitMap.set(cleanPhone, { count: 1, resetAt }, resetAt);
     return { allowed: true, remaining: 4 };
   }
   if (entry.count >= 5) {

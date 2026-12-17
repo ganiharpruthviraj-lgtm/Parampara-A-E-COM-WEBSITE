@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const { normalizeProduct } = require('./catalogService');
+const { getGiCatalog, findGiItemById } = require('../utils/giCatalogCache');
+const { BoundedTtlMap } = require('../utils/boundedTtlMap');
 
 const SIMULATOR_ITEMS = {
   'demo-sambalpuri': {
@@ -285,14 +287,26 @@ const KNOWLEDGE_BASE = {
   }
 };
 
-// Per-session isolated context store
-const sessionStore = new Map();
+// Bounded + TTL per-session isolated context store (prevents unbounded growth)
+const SAATHI_MAX_SESSIONS = 500;
+const SAATHI_SESSION_TTL_MS = 30 * 60 * 1000;
+const sessionStore = new BoundedTtlMap({
+  maxEntries: SAATHI_MAX_SESSIONS,
+  ttlMs: SAATHI_SESSION_TTL_MS,
+  sweepIntervalMs: 5 * 60 * 1000
+});
+
+let cachedDefaultCatalogSummary = null;
 
 function defaultProductsLoader() {
-  return require('../data/gi-database.json');
+  return getGiCatalog();
 }
 
 function getAllCatalogSummary(options = {}) {
+  const isDefault = !options.productsLoader;
+  if (isDefault && cachedDefaultCatalogSummary) {
+    return cachedDefaultCatalogSummary;
+  }
   const loader = options.productsLoader || defaultProductsLoader;
   const raw = loader();
   const catalogItems = (Array.isArray(raw) ? raw : []).map(item => {
@@ -313,7 +327,11 @@ function getAllCatalogSummary(options = {}) {
     };
   });
   const simulatorItems = Object.values(SIMULATOR_ITEMS);
-  return { catalogItems, simulatorItems };
+  const result = { catalogItems, simulatorItems };
+  if (isDefault) {
+    cachedDefaultCatalogSummary = result;
+  }
+  return result;
 }
 
 async function resolveProductContext(input = {}, options = {}) {
@@ -344,45 +362,52 @@ async function resolveProductContext(input = {}, options = {}) {
       };
     }
 
-    // 1. Live MongoDB lookup if connected
+    // 1. Live MongoDB lookup if connected (guard ObjectId before default findById + use lean)
     if (!forceOffline && mongoose.connection && mongoose.connection.readyState === 1) {
-      try {
-        const dbFinder = options.dbFinder || (id => Product.findById(id).maxTimeMS(2000));
-        const dbDoc = await dbFinder(cleanId);
-        if (dbDoc) {
-          const norm = normalizeProduct(dbDoc.toObject ? dbDoc.toObject() : dbDoc);
-          return {
-            found: true,
-            product: {
-              ...norm,
-              id: norm.id || String(norm._id || cleanId),
+      const canQueryDb = Boolean(options.dbFinder) || mongoose.Types.ObjectId.isValid(cleanId);
+      if (canQueryDb) {
+        try {
+          const dbFinder = options.dbFinder || (id => Product.findById(id).lean().maxTimeMS(2000));
+          const dbDoc = await dbFinder(cleanId);
+          if (dbDoc) {
+            const norm = normalizeProduct(dbDoc.toObject ? dbDoc.toObject() : dbDoc);
+            return {
+              found: true,
+              product: {
+                ...norm,
+                id: norm.id || String(norm._id || cleanId),
+                isDemo: false,
+                sourceType: 'database'
+              },
               isDemo: false,
-              sourceType: 'database'
-            },
-            isDemo: false,
-            isOfflineFallback: false
-          };
+              isOfflineFallback: false
+            };
+          }
+        } catch (err) {
+          // Fall through to local catalog fallback
         }
-      } catch (err) {
-        // Fall through to local catalog fallback
       }
     }
 
-    // 2. Local GI catalog fallback
-    let catalog;
-    try {
-      catalog = loader();
-    } catch (err) {
-      return {
-        found: false,
-        errorCode: 'RETRIEVAL_UNAVAILABLE',
-        message: 'Catalogue retrieval is temporarily unavailable. Please retry shortly.'
-      };
+    // 2. Local GI catalog fallback (O(1) cached lookup for default catalog, linear for custom loader)
+    let match = null;
+    if (!options.productsLoader) {
+      match = findGiItemById(cleanId);
+    } else {
+      let catalog;
+      try {
+        catalog = loader();
+      } catch (err) {
+        return {
+          found: false,
+          errorCode: 'RETRIEVAL_UNAVAILABLE',
+          message: 'Catalogue retrieval is temporarily unavailable. Please retry shortly.'
+        };
+      }
+      match = (Array.isArray(catalog) ? catalog : []).find(
+        item => item.id === cleanId || String(item._id || '') === cleanId || item.giNumber === cleanId
+      );
     }
-
-    const match = (Array.isArray(catalog) ? catalog : []).find(
-      item => item.id === cleanId || String(item._id || '') === cleanId || item.giNumber === cleanId
-    );
     if (match) {
       const norm = normalizeProduct(match);
       return {
@@ -674,6 +699,14 @@ function generateSaathiAnswer({ message, productContext, knowledge = {} }) {
   };
 }
 
+function getSessionStoreStats() {
+  return sessionStore.getStats();
+}
+
+function _resetSessionsForTests() {
+  sessionStore.clear();
+}
+
 module.exports = {
   SIMULATOR_ITEMS,
   KNOWLEDGE_BASE,
@@ -683,5 +716,8 @@ module.exports = {
   calculateIllustrativeArtisanEstimate,
   buildSourceReferences,
   updateSessionContext,
-  generateSaathiAnswer
+  generateSaathiAnswer,
+  getSessionStoreStats,
+  _resetSessionsForTests,
+  _sessionStore: sessionStore
 };
